@@ -153,15 +153,24 @@ Built for farmers who find reading and typing hard:
 - **Read alerts aloud:** optional; new bids and other alerts are spoken as they arrive.
 - **Language picker** shows, per language, whether this device can read aloud and hear you.
 
-Engines, per language, best first (`frontend/src/lib/voice.js`, `backend/app/routers/voice.py`):
+Engines, best first (`backend/app/routers/voice.py`, `frontend/src/lib/voice.js`); each is enabled by setting its key:
 
-| | 1st choice | Fallback | If neither |
+| | Bhashini (`BHASHINI_USER_ID`, `BHASHINI_API_KEY`) | Sarvam AI (`SARVAM_API_KEY`) | Device (no key) |
 |---|---|---|---|
-| Speech → text | Bhashini ASR | Browser recogniser (Chrome/Edge/Android: en, hi, bn, gu, kn, ml, mr, ta, te, ur, ne, pa) | Type instead (the app says so) |
-| Text → speech | Bhashini TTS | A voice of the same language installed on the device | The app says no voice is available (it never reads one language with another language's voice) |
-| Translation of text to be spoken | Bhashini | Claude | Read in English, with a note |
+| Speech → text | per available model | **all 22 + English** (`saaras:v4`) | browser recogniser: en, hi, bn, gu, kn, ml, mr, ta, te, ur, ne, pa |
+| Text → speech | per available model | own voice for 11 (en, hi, bn, ta, te, gu, kn, ml, mr, pa, or) | installed voices |
+| Translation | per available model | **all 22 + English** (`sarvam-translate:v1`) | — (Claude if `ANTHROPIC_API_KEY`) |
 
-Without Bhashini keys only the device's voices are used, so coverage depends on the phone or browser: Edge and Android cover more Indian languages than desktop Chrome. To cover all 22 scheduled languages, register at [bhashini.gov.in](https://bhashini.gov.in) (free) and set `BHASHINI_USER_ID` and `BHASHINI_API_KEY` on the backend. `/voice/languages` then reports exactly which languages Bhashini serves.
+With Sarvam, every language can be read aloud, and the app labels anything that is not the language's own voice:
+
+| Languages | How they are read aloud |
+|---|---|
+| English, Hindi, Bengali, Tamil, Telugu, Gujarati, Kannada, Malayalam, Marathi, Punjabi, Odia | own voice |
+| Nepali, Konkani, Maithili, Dogri, Bodo, Sanskrit (Devanagari) | Hindi voice reading the text ("Read with the Hindi voice…") |
+| Assamese | Bengali voice reading the text |
+| Urdu, Kashmiri, Sindhi, Santali, Manipuri | translated to Hindi and read in Hindi ("There is no … voice yet, so this was read aloud in Hindi.") |
+
+Screen text is still English until the UI translations exist, so it is translated just before it is spoken. Krishi Mitra's basic mode (no `ANTHROPIC_API_KEY`) answers from real data, and its answers are translated into the farmer's language. Recent audio and translations are cached, so replaying a phrase costs no credits.
 
 ## Crop catalogue
 About **1,250 crops** are built from the *World Agricultural Master Catalogue* (30 categories, 1,691 entries) by `scripts/build_crop_catalogue.py`:

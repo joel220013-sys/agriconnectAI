@@ -70,5 +70,5 @@ def offline_reply(message: str, user_id: str, role: str) -> dict:
     else:
         reply = ("I can tell you mandi prices (e.g. 'tomato price'), price forecasts, your bids, reward points "
                  "and wallet. Registration and selling on AgriConnect are free — no commission.")
-    return {"reply": reply + "\n\n(Basic mode: add an AI API key for full multilingual answers.)",
-            "actions": actions, "tools_used": tools, "stop_reason": "offline"}
+    # stop_reason "offline" tells the app this came from basic mode; farmers never see a setup note
+    return {"reply": reply, "actions": actions, "tools_used": tools, "stop_reason": "offline"}

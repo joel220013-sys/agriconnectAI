@@ -30,3 +30,5 @@ services:
         sync: false
       - key: BHASHINI_API_KEY
         sync: false
+      - key: SARVAM_API_KEY         # optional: Indian-language speech + translation (Sarvam AI)
+        sync: false

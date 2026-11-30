@@ -37,6 +37,9 @@ BHASHINI_USER_ID = _get("BHASHINI_USER_ID")
 BHASHINI_API_KEY = _get("BHASHINI_API_KEY")
 BHASHINI_PIPELINE_ID = _get("BHASHINI_PIPELINE_ID", "64392f96daac500b55c543cd")
 
+# Sarvam AI (speech-to-text for 22 languages, text-to-speech for 11, translation for 22)
+SARVAM_API_KEY = _get("SARVAM_API_KEY")
+
 # data.gov.in (Agmarknet daily prices)
 DATA_GOV_API_KEY = _get("DATA_GOV_API_KEY")
 

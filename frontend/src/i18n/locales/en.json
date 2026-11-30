@@ -548,6 +548,10 @@
     "noVoice": "This phone has no {{lang}} voice yet, so it cannot read aloud in {{lang}}.",
     "readInEnglish": "Read in English — translation for your language is not set up yet.",
     "micDenied": "Please allow the microphone to speak to the app.",
-    "notHeard": "I did not hear anything. Tap and try again."
+    "notHeard": "I did not hear anything. Tap and try again.",
+    "readWithVoice": "Read with the {{voice}} voice — there is no {{lang}} voice yet.",
+    "badgeSpeakVia": "Reads aloud ({{voice}} voice)",
+    "readTranslated": "There is no {{lang}} voice yet, so this was read aloud in {{voice}}.",
+    "badgeSpeakIn": "Reads aloud in {{voice}}"
   }
 }

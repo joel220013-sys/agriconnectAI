@@ -27,7 +27,7 @@ export function useVoiceInput(lang, { onFinal }) {
     const name = langInfo(lang).name
     if (!sup.listen) { setError(t('voice.cantListen', { lang: name })); return }
     try {
-      if (sup.listen === 'bhashini') {
+      if (sup.listen === 'server') {
         const rec = await recordWav()
         setListening(true)
         const timer = setTimeout(() => stopRef.current?.(), MAX_SECONDS * 1000)

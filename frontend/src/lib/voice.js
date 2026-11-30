@@ -42,13 +42,21 @@ function deviceVoiceFor(voices, lang) {
 const DEVICE_STT = new Set(['en', 'hi', 'bn', 'gu', 'kn', 'ml', 'mr', 'ta', 'te', 'ur', 'ne', 'pa'])
 export const browserSttSupported = () => Boolean(window.SpeechRecognition || window.webkitSpeechRecognition)
 
-/** { speak, listen, translate } for one language; speak/listen are 'bhashini' | 'device' | null. */
+/**
+ * { speak, listen, translate, speakVia } for one language. speak/listen are 'server' | 'device' | null;
+ * speakVia is the language whose voice reads it (e.g. Maithili is read with the Hindi voice).
+ */
 export async function voiceSupport(lang) {
   const [server, voices] = await Promise.all([serverVoice(), deviceVoices()])
   const s = server.languages?.[lang] || {}
+  const native = s.tts && s.tts_voice === lang
+  const device = deviceVoiceFor(voices, lang)
   return {
-    speak: s.tts ? 'bhashini' : deviceVoiceFor(voices, lang) ? 'device' : null,
-    listen: s.asr ? 'bhashini' : browserSttSupported() && DEVICE_STT.has(lang) ? 'device' : null,
+    // a native voice on the server or device beats a neighbouring language's voice
+    speak: native ? 'server' : device ? 'device' : s.tts ? 'server' : null,
+    speakVia: native || device ? lang : s.tts ? s.tts_voice : null,
+    speakTranslated: !native && !device && !!s.tts_translated,
+    listen: s.asr ? 'server' : browserSttSupported() && DEVICE_STT.has(lang) ? 'device' : null,
     translate: lang === 'en' || hasUiTranslation(lang) || !!s.translation,
   }
 }
@@ -96,25 +104,29 @@ export async function speak(text, lang, { textLang = lang, onEnd: onEndRaw } = {
   let say = clean(text)
   if (!say) { onEnd(); return { ok: false, reason: 'empty' } }
   let sayLang = textLang
+  // languages with no voice of their own (e.g. Kashmiri) are spoken in the language the server reads them in
+  const want = await voiceSupport(lang)
+  const speakLang = want.speakTranslated ? want.speakVia : lang
 
-  if (textLang !== lang) {                                   // translate first so the voice matches the words
+  if (textLang !== speakLang) {                              // translate first so the voice matches the words
     try {
-      say = clean((await api('/voice/translate', { method: 'POST', body: { text: say, source: textLang, target: lang } })).text)
-      sayLang = lang
+      say = clean((await api('/voice/translate', { method: 'POST', body: { text: say, source: textLang, target: speakLang } })).text)
+      sayLang = speakLang
     } catch { /* no translation engine: read it in the language it is written in */ }
   }
   if (token !== speakToken) return { ok: false, reason: 'cancelled' }
 
   const sup = await voiceSupport(sayLang)
-  if (sup.speak === 'bhashini') {
+  if (sup.speak === 'server') {
     try {
-      const { audio_base64 } = await api('/voice/tts', { method: 'POST', body: { text: say, language: sayLang } })
+      const r = await api('/voice/tts', { method: 'POST', body: { text: say, language: sayLang } })
       if (token !== speakToken) return { ok: false, reason: 'cancelled' }
-      currentAudio = new Audio(`data:audio/wav;base64,${audio_base64}`)
+      const mime = r.format === 'mp3' ? 'audio/mpeg' : 'audio/wav'
+      currentAudio = new Audio(`data:${mime};base64,${r.audio_base64}`)
       currentAudio.onended = onEnd
       currentAudio.onerror = onEnd
       await currentAudio.play()
-      return { ok: true, engine: 'bhashini', lang: sayLang }
+      return { ok: true, engine: 'server', lang: sayLang, voiceLang: r.voice_language || sayLang, translated: !!r.translated }
     } catch { /* fall through to the device voice */ }
   }
   const voice = deviceVoiceFor(await deviceVoices(), sayLang)
@@ -128,7 +140,7 @@ export async function speak(text, lang, { textLang = lang, onEnd: onEndRaw } = {
     if (i === pieces.length - 1) { u.onend = onEnd; u.onerror = onEnd }
     speechSynthesis.speak(u)
   })
-  return { ok: true, engine: 'device', lang: sayLang }
+  return { ok: true, engine: 'device', lang: sayLang, voiceLang: sayLang }
 }
 
 const stopListeners = new Set()

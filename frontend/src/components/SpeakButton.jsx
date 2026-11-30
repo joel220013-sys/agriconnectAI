@@ -38,7 +38,12 @@ export default function SpeakButton({ text, textLang, label, className = '', com
       return
     }
     if (!done) setState('speaking')
-    if (r.lang !== lang) setNote(t('voice.readInEnglish'))
+    const names = { lang: langInfo(lang).name }
+    if (r.lang !== lang) {          // spoken in another language: untranslated English, or e.g. Hindi for Kashmiri
+      setNote(r.lang === 'en' ? t('voice.readInEnglish') : t('voice.readTranslated', { ...names, voice: langInfo(r.lang).name }))
+    } else if (r.voiceLang && r.voiceLang !== lang) {
+      setNote(t(r.translated ? 'voice.readTranslated' : 'voice.readWithVoice', { ...names, voice: langInfo(r.voiceLang).name }))
+    }
   }
 
   return (
