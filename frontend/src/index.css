@@ -1,0 +1,16 @@
+@import "tailwindcss";
+
+@theme {
+  --font-sans: "Noto Sans", "Noto Sans Devanagari", "Noto Sans Kannada", "Noto Sans Tamil", "Noto Sans Telugu",
+    "Noto Sans Malayalam", "Noto Sans Bengali", "Noto Sans Gujarati", "Noto Sans Gurmukhi", "Noto Sans Oriya",
+    "Noto Nastaliq Urdu", "Noto Sans Ol Chiki", "Noto Sans Meetei Mayek", system-ui, sans-serif;
+}
+
+html { -webkit-tap-highlight-color: transparent; }
+body { @apply bg-stone-50 text-stone-900 antialiased; }
+input, select, textarea, button { font-size: 16px; } /* avoid zoom on mobile */
+
+@keyframes flash { from { background-color: #fef3c7; } to { background-color: transparent; } }
+.flash { animation: flash 2s ease-out; }
+@keyframes pulse-dot { 0%, 100% { opacity: 1 } 50% { opacity: .3 } }
+.live-dot { animation: pulse-dot 1.2s infinite; }

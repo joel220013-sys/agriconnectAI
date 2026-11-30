@@ -1,0 +1,97 @@
+import { useEffect, useState } from 'react'
+import { Link } from 'react-router-dom'
+import { useTranslation } from 'react-i18next'
+import { supabase, rpc } from '../../lib/supabase'
+import { useAuth } from '../../context/AuthContext'
+import { Button, Card, Empty, Loading, Stat } from '../../components/ui'
+import ListingCard from '../../components/ListingCard'
+import { num, rupees, timeAgo } from '../../lib/format'
+
+export default function FarmerDashboard() {
+  const { t } = useTranslation()
+  const { profile, refreshProfile } = useAuth()
+  const [listings, setListings] = useState(null)
+  const [earned, setEarned] = useState(0)
+  const [ledger, setLedger] = useState([])
+  const [flashId, setFlashId] = useState(null)
+  const [checkin, setCheckin] = useState(null)
+
+  const load = async () => {
+    const [{ data: ls }, { data: tx }, { data: lg }] = await Promise.all([
+      supabase.from('listings').select('*').eq('farmer_id', profile.id).order('created_at', { ascending: false }),
+      supabase.from('transactions').select('total_amount,status').eq('farmer_id', profile.id).in('status', ['paid', 'completed']),
+      supabase.from('reward_ledger').select('*').order('created_at', { ascending: false }).limit(5),
+    ])
+    setListings(ls || [])
+    setEarned((tx || []).reduce((s, x) => s + Number(x.total_amount), 0))
+    setLedger(lg || [])
+  }
+
+  useEffect(() => {
+    load()
+    // live: bid counts / highest bid update on my listings
+    const ch = supabase.channel('my-listings')
+      .on('postgres_changes', { event: 'UPDATE', schema: 'public', table: 'listings', filter: `farmer_id=eq.${profile.id}` }, (p) => {
+        setListings((xs) => xs?.map((l) => (l.id === p.new.id ? p.new : l)))
+        setFlashId(p.new.id); setTimeout(() => setFlashId(null), 2000)
+      })
+      .subscribe()
+    return () => { supabase.removeChannel(ch) }
+  }, [profile.id])
+
+  const doCheckin = async () => {
+    const pts = await rpc('claim_daily_checkin')
+    setCheckin(pts > 0 ? `+${pts}` : 'done')
+    refreshProfile(); load()
+  }
+
+  if (!listings) return <Loading />
+  const active = listings.filter((l) => l.status === 'active')
+  const liveBids = active.reduce((s, l) => s + l.bid_count, 0)
+
+  return (
+    <div className="space-y-6">
+      <div className="flex flex-wrap items-center justify-between gap-3">
+        <h1 className="text-2xl font-bold">🙏 {t('farmer.hello', { name: profile.full_name || '' })}</h1>
+        <Button variant="amber" size="sm" onClick={doCheckin} disabled={!!checkin}>{checkin ? `✅ ${t('farmer.checkedIn')}` : `⭐ ${t('farmer.checkin')}`}</Button>
+      </div>
+
+      {!profile.profile_completed && (
+        <Link to="/profile" className="block rounded-2xl bg-amber-50 border border-amber-200 px-4 py-3 text-amber-900 font-medium">⭐ {t('profile.complete', { points: 100 })} →</Link>
+      )}
+
+      <div className="grid grid-cols-2 lg:grid-cols-4 gap-3">
+        <Stat icon="📦" label={t('farmer.activeListings')} value={num(active.length)} />
+        <Stat icon="🔔" label={t('farmer.liveBids')} value={num(liveBids)} tone="sky" />
+        <Stat icon="💰" label={t('farmer.earned')} value={rupees(earned)} tone="green" />
+        <Stat icon="⭐" label={t('farmer.points')} value={num(profile.farmer?.reward_points)} tone="amber" />
+      </div>
+
+      <Link to="/sell" className="block rounded-2xl bg-green-700 text-white p-6 hover:bg-green-800">
+        <div className="text-2xl font-bold">➕ {t('farmer.sellNow')}</div>
+        <div className="text-green-100">{t('farmer.sellNowSub')}</div>
+      </Link>
+
+      <section>
+        <h2 className="text-lg font-bold mb-3">{t('nav.myListings')}</h2>
+        {listings.length === 0
+          ? <Card><Empty icon="🌾">{t('farmer.noListings')}</Empty></Card>
+          : <div className="grid sm:grid-cols-2 lg:grid-cols-3 gap-4">{listings.map((l) => <ListingCard key={l.id} l={l} flash={flashId === l.id} />)}</div>}
+      </section>
+
+      {ledger.length > 0 && (
+        <section>
+          <h2 className="text-lg font-bold mb-3">{t('farmer.recentActivity')}</h2>
+          <Card className="divide-y divide-stone-100">
+            {ledger.map((r) => (
+              <div key={r.id} className="px-4 py-3 flex justify-between gap-3">
+                <span>{r.reason} <span className="text-xs text-stone-400">{timeAgo(r.created_at)}</span></span>
+                <b className={`tabular-nums ${r.points > 0 ? 'text-green-700' : 'text-red-600'}`}>{r.points > 0 ? '+' : ''}{r.points}</b>
+              </div>
+            ))}
+          </Card>
+        </section>
+      )}
+    </div>
+  )
+}

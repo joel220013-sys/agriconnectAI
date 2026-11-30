@@ -1,0 +1,22 @@
+{
+  "model": "xgboost-v1",
+  "trained_at": "2026-11-30T15:00:52",
+  "horizons": {
+    "day_1": {
+      "mape_model_pct": 1.81,
+      "mape_naive_pct": 1.79,
+      "improvement_pct": -1.1
+    },
+    "day_7": {
+      "mape_model_pct": 4.29,
+      "mape_naive_pct": 4.44,
+      "improvement_pct": 3.2
+    },
+    "day_14": {
+      "mape_model_pct": 5.76,
+      "mape_naive_pct": 6.08,
+      "improvement_pct": 5.2
+    }
+  },
+  "test_origins": 4356
+}

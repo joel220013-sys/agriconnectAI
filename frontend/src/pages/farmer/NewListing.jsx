@@ -1,0 +1,176 @@
+import { useEffect, useState } from 'react'
+import { useLocation, useNavigate } from 'react-router-dom'
+import { useTranslation } from 'react-i18next'
+import { supabase, unwrap, publicUrl } from '../../lib/supabase'
+import { api } from '../../lib/api'
+import { useAuth } from '../../context/AuthContext'
+import { Button, Card, ErrorBox, Field, inputCls, PageTitle, Success } from '../../components/ui'
+import { cropEmoji, rupees } from '../../lib/format'
+
+const DELIVERY = [['farm_pickup', 'farmPickup'], ['deliver_to_buyer', 'deliverToBuyer'], ['mandi_handover', 'mandiHandover']]
+
+export default function NewListing() {
+  const { t } = useTranslation()
+  const nav = useNavigate()
+  const { state } = useLocation()            // prefill from the AI assistant
+  const { profile } = useAuth()
+  const [crops, setCrops] = useState([])
+  const [f, setF] = useState({
+    crop_id: '', variety: '', quantity: '', unit: 'quintal', quality_grade: 'B', harvest_date: '',
+    expected_price: '', min_price: '', description: '', delivery_options: ['farm_pickup'], bid_end_at: '',
+    ...(state?.prefill || {}),
+  })
+  const [files, setFiles] = useState([])
+  const [hint, setHint] = useState(null)
+  const [quality, setQuality] = useState(null)
+  const [busy, setBusy] = useState(false)
+  const [aiBusy, setAiBusy] = useState(false)
+  const [error, setError] = useState(null)
+
+  useEffect(() => { supabase.from('crops').select('id, default_unit').order('name_en').then(({ data }) => setCrops(data || [])) }, [])
+  const set = (k) => (e) => setF({ ...f, [k]: e.target.value })
+  const unitFactor = { kg: 0.01, quintal: 1, tonne: 10 }[f.unit]
+
+  const suggest = async () => {
+    if (!f.crop_id) return
+    setAiBusy(true); setError(null)
+    try {
+      const d = await api(`/market/insights?crop=${f.crop_id}`)
+      if (!d.markets?.length) throw new Error('No market data for this crop yet')
+      const best = Math.max(...d.markets.map((m) => m.modal_price))
+      const g = { A: 1.08, B: 1, C: 0.88 }[f.quality_grade]
+      setF((x) => ({ ...x, expected_price: Math.round(best * g * unitFactor * 100) / 100,
+        min_price: Math.round(d.average_price * g * 0.95 * unitFactor * 100) / 100 }))
+      setHint(t('listing.suggested', { avg: rupees(d.average_price), best: rupees(best) }))
+    } catch (e) { setError(e) } finally { setAiBusy(false) }
+  }
+
+  const checkQuality = async () => {
+    if (!files[0]) return
+    setAiBusy(true); setError(null)
+    try {
+      const form = new FormData(); form.append('image', files[0])
+      const q = await api('/quality/grade', { method: 'POST', form })
+      setQuality(q)
+      if (q.grade) setF((x) => ({ ...x, quality_grade: q.grade }))
+    } catch (e) { setError(e) } finally { setAiBusy(false) }
+  }
+
+  const submit = async (e) => {
+    e.preventDefault()
+    setBusy(true); setError(null)
+    try {
+      const images = []
+      for (const file of files.slice(0, 5)) {
+        const path = `${profile.id}/${Date.now()}-${file.name.replace(/[^\w.-]/g, '_')}`
+        unwrap(await supabase.storage.from('listing-images').upload(path, file, { contentType: file.type }))
+        images.push(publicUrl('listing-images', path))
+      }
+      const row = unwrap(await supabase.from('listings').insert({
+        farmer_id: profile.id, crop_id: f.crop_id, variety: f.variety || null, quantity: Number(f.quantity), unit: f.unit,
+        quality_grade: f.quality_grade, harvest_date: f.harvest_date || null, expected_price: Number(f.expected_price),
+        min_price: Number(f.min_price), description: f.description || null, delivery_options: f.delivery_options, images,
+        bid_end_at: f.bid_end_at ? new Date(f.bid_end_at).toISOString() : null,
+      }).select('id').single())
+      nav(`/listing/${row.id}`, { state: { justPublished: true } })
+    } catch (err) { setError(err) } finally { setBusy(false) }
+  }
+
+  return (
+    <div className="max-w-3xl">
+      <PageTitle>➕ {t('listing.new')}</PageTitle>
+      <form onSubmit={submit} className="space-y-4">
+        <Card className="p-5 space-y-4">
+          <Field label={t('listing.crop')}>
+            <div className="grid grid-cols-3 sm:grid-cols-5 gap-2 max-h-64 overflow-auto p-1">
+              {crops.map((c) => (
+                <button type="button" key={c.id} aria-pressed={f.crop_id === c.id}
+                  onClick={() => setF({ ...f, crop_id: c.id, unit: c.default_unit })}
+                  className={`rounded-xl border-2 p-2 text-center ${f.crop_id === c.id ? 'border-green-700 bg-green-50' : 'border-stone-200'}`}>
+                  <span className="block text-3xl" aria-hidden>{cropEmoji(c.id)}</span>
+                  <span className="block text-xs font-medium leading-tight mt-1">{t(`crops.${c.id}`)}</span>
+                </button>
+              ))}
+            </div>
+          </Field>
+          <div className="grid sm:grid-cols-3 gap-4">
+            <Field label={t('listing.quantity')}><input className={inputCls} type="number" min="0.01" step="0.01" value={f.quantity} onChange={set('quantity')} required /></Field>
+            <Field label={t('listing.unit')}>
+              <select className={inputCls} value={f.unit} onChange={set('unit')}>{['kg', 'quintal', 'tonne'].map((u) => <option key={u} value={u}>{t(`common.${u}`)}</option>)}</select>
+            </Field>
+            <Field label={t('listing.variety')}><input className={inputCls} value={f.variety} onChange={set('variety')} placeholder={t('common.optional')} /></Field>
+          </div>
+          <div className="grid sm:grid-cols-2 gap-4">
+            <Field label={t('listing.grade')}>
+              <div className="grid grid-cols-3 gap-2">
+                {['A', 'B', 'C'].map((g) => (
+                  <button type="button" key={g} aria-pressed={f.quality_grade === g} onClick={() => setF({ ...f, quality_grade: g })}
+                    className={`rounded-xl border-2 py-2 text-sm font-semibold ${f.quality_grade === g ? 'border-green-700 bg-green-50' : 'border-stone-200'}`}>{t(`listing.grade${g}`)}</button>
+                ))}
+              </div>
+            </Field>
+            <Field label={t('listing.harvestDate')}><input className={inputCls} type="date" value={f.harvest_date} onChange={set('harvest_date')} /></Field>
+          </div>
+        </Card>
+
+        <Card className="p-5 space-y-3">
+          <Field label={t('listing.photos')}>
+            <input type="file" accept="image/*" capture="environment" multiple className={inputCls}
+              onChange={(e) => { setFiles([...e.target.files]); setQuality(null) }} />
+          </Field>
+          {files.length > 0 && (
+            <div className="flex gap-2 overflow-x-auto">{files.map((fl, i) => <img key={i} src={URL.createObjectURL(fl)} alt="" className="w-20 h-20 object-cover rounded-lg" />)}</div>
+          )}
+          {files.length > 0 && <Button type="button" variant="secondary" size="sm" onClick={checkQuality} loading={aiBusy}>🔍 {t('listing.checkQuality')}</Button>}
+          {quality && (
+            <div className="rounded-xl bg-violet-50 border border-violet-200 p-3 text-sm text-violet-900">
+              {quality.grade ? t('listing.qualityResult', { grade: quality.grade, score: quality.score }) : quality.message}
+              {quality.tips?.map((tip) => <div key={tip}>• {tip}</div>)}
+            </div>
+          )}
+        </Card>
+
+        <Card className="p-5 space-y-4">
+          <div className="flex flex-wrap items-center justify-between gap-2">
+            <b>{t('common.price')}</b>
+            <Button type="button" variant="secondary" size="sm" onClick={suggest} loading={aiBusy} disabled={!f.crop_id}>🤖 {t('listing.suggest')}</Button>
+          </div>
+          {hint && <Success>{hint}</Success>}
+          <div className="grid sm:grid-cols-2 gap-4">
+            <Field label={t('listing.expectedPrice', { unit: t(`common.${f.unit}`) })}>
+              <input className={inputCls} type="number" min="1" step="0.01" value={f.expected_price} onChange={set('expected_price')} required />
+            </Field>
+            <Field label={t('listing.minPrice', { unit: t(`common.${f.unit}`) })} hint={t('listing.minHelp')}>
+              <input className={inputCls} type="number" min="1" step="0.01" max={f.expected_price || undefined} value={f.min_price} onChange={set('min_price')} required />
+            </Field>
+          </div>
+          {f.quantity && f.expected_price && <p className="text-sm text-stone-600">{t('common.total')}: <b className="tabular-nums">{rupees(f.quantity * f.expected_price)}</b></p>}
+        </Card>
+
+        <Card className="p-5 space-y-4">
+          <Field label={t('listing.delivery')}>
+            <div className="flex flex-wrap gap-2">
+              {DELIVERY.map(([v, k]) => {
+                const on = f.delivery_options.includes(v)
+                return (
+                  <button type="button" key={v} aria-pressed={on}
+                    onClick={() => setF({ ...f, delivery_options: on ? f.delivery_options.filter((x) => x !== v) : [...f.delivery_options, v] })}
+                    className={`px-3 py-2 rounded-xl border text-sm ${on ? 'bg-green-700 text-white border-green-700' : 'border-stone-300'}`}>{t(`listing.${k}`)}</button>
+                )
+              })}
+            </div>
+          </Field>
+          <div className="grid sm:grid-cols-2 gap-4">
+            <Field label={t('listing.deadline')} hint={t('listing.noDeadline') + ' = ' + t('common.optional')}>
+              <input className={inputCls} type="datetime-local" value={f.bid_end_at} onChange={set('bid_end_at')} />
+            </Field>
+            <Field label={t('listing.description')}><textarea className={inputCls} rows={2} value={f.description} onChange={set('description')} /></Field>
+          </div>
+        </Card>
+
+        <ErrorBox error={error} />
+        <Button type="submit" size="lg" className="w-full" loading={busy} disabled={!f.crop_id}>{busy ? t('listing.publishing') : `🚀 ${t('listing.publish')}`}</Button>
+      </form>
+    </div>
+  )
+}

@@ -1,0 +1,161 @@
+# AgriConnect AI 🌾
+**An intelligent farmer-to-market direct trading and bidding platform**
+
+Farmers list produce for free, and verified buyers compete in a **stock-market-style live bidding** order book. The farmer accepts the most suitable bid, the buyer's prepaid wallet pays into **escrow**, and the money is released once the buyer confirms delivery. Farmers earn **reward points** they can spend in a company-sponsored **Agri Store**. **Krishi Mitra**, a multilingual AI agent with voice, explains prices, recommends where to sell and compares bids. It works in all **22 scheduled Indian languages**.
+
+> Domain: Agriculture · Themes: Agentic AI, GenAI, Machine Learning, Multilingual NLP, Digital Agriculture, E-Commerce, FinTech
+
+---
+
+## Features by module
+
+| # | Module | What's implemented |
+|---|---|---|
+| 1 | Registration & profile | Mobile + OTP login (Supabase Auth), **free** for farmers, role chosen at signup, profile (location/GPS, crops, land, farming type, preferred language), dashboards |
+| 2 | Direct marketplace | Crop listings with photos, quantity, grade, harvest date, expected and minimum price, delivery options; buyer search by crop, district, grade, quantity and price; contact details shared only after a deal |
+| 3 | Live bidding | Real-time order book over WebSockets, buyers can only **raise** their own bids, minimum-price enforcement, outbid alerts, farmer accepts or rejects, accepting closes the listing and creates a transaction, full `bid_events` history and chart |
+| 4 | AI agent | **LangGraph** agent using **Claude** with 11 tools (prices, best market, forecast, my listings and bids, compare bids, rewards, offers, wallet, deals, listing draft). Tools run under the user's own database permissions |
+| 5 | Multilingual voice | UI in 22 languages plus English (with RTL layout for Urdu, Kashmiri and Sindhi), agent replies in the user's language, speech-to-text and text-to-speech via **Bhashini** with the browser Web Speech API as fallback |
+| 6 | Rewards | Points ledger with caps (registration, profile, listing, sale, delivery, accurate info, check-in, assistant use); points are loyalty credits, **not cash** |
+| 7 | Agri Store | Seeds, fertilizer, tools, equipment and irrigation products; farmer-exclusive prices; company offers unlocked with points; points at checkout (max 20%); product comparison; crop-based recommendations; order tracking |
+| 8 | Market intelligence | Prices across 18 mandis, 7- and 30-day change, demand signal, **XGBoost** 14-day forecast, net-price market recommendation (transport + commission), OpenStreetMap view |
+| 9 | Buyer wallet | Prepaid wallet, sandbox payment gateway with **HMAC signature verification**, escrow hold → release / refund, receipts, low-balance and payment notifications |
+| 13 | Admin | Stats, buyer verification, suspend users, cancel listings or deals, live bid feed, order status updates |
+| + | Image check | OpenCV heuristic suggests a quality grade from a produce photo |
+
+## Architecture
+
+```mermaid
+flowchart LR
+  subgraph Browser["React (Vite) frontend"]
+    UI[Pages: farmer / buyer / admin] --- I18N[i18next · 23 locales]
+    UI --- VOICE[Web Speech API]
+  end
+  subgraph Supabase
+    AUTH[Auth: phone OTP · JWT ES256]
+    PG[(PostgreSQL<br/>RLS + RPC functions)]
+    RT[Realtime WebSockets]
+    ST[Storage: photos]
+  end
+  subgraph API["FastAPI backend (Python)"]
+    AG[LangGraph agent] --> CL[Claude API]
+    ML[XGBoost forecasts]
+    PAY[Payment sandbox<br/>HMAC verify]
+    MK[Market intelligence]
+    VO[Bhashini ASR/TTS proxy]
+    QC[OpenCV quality check]
+  end
+  UI -- supabase-js --> AUTH & PG & ST
+  RT -- live bids, notifications --> UI
+  UI -- Bearer JWT --> API
+  AG -- tools as the user (RLS) --> PG
+  PAY -- credit_wallet_topup() --> PG
+  ML --> PG
+```
+
+**Design principles**
+- **Business rules live in the database.** Bidding, acceptance, escrow, refunds, points and orders are atomic Postgres functions (`supabase/migrations/…_functions.sql`). The browser cannot change balances, points or bid status directly: column-level grants and Row Level Security block it, and `supabase/tests/demo_flow_test.py` proves it.
+- **Only the backend can credit a wallet**, and only after verifying the payment signature (`credit_wallet_topup` is executable by the service role only).
+- **The AI agent cannot see more than its user.** Every tool query runs with the caller's JWT claims, so RLS applies.
+
+## Tech stack (as suggested in the problem statement)
+
+| Layer | Used |
+|---|---|
+| Frontend | React 19, Vite, Tailwind CSS, react-router, react-i18next, Chart.js, Leaflet + OpenStreetMap |
+| Backend | Python FastAPI, psycopg 3 |
+| Database / Auth / Realtime / Storage | Supabase (PostgreSQL 17, phone OTP, JWT, WebSockets) |
+| AI agent | LangGraph + Claude (`claude-opus-5-5`, Anthropic SDK) |
+| ML | XGBoost, scikit-learn, pandas |
+| NLP / speech | Bhashini (ULCA) ASR, TTS, translation; browser Web Speech fallback |
+| Payments | Sandbox gateway (Razorpay-compatible signature flow); Razorpay test mode supported |
+| Image processing | OpenCV |
+
+## Repository layout
+
+```
+backend/app/          FastAPI app
+  agent/              LangGraph graph, tools, offline fallback
+  ml/                 XGBoost training -> price_forecasts (+ metrics.json)
+  routers/            agent, market, payments, voice, quality
+  services/market.py  insights, recommendation, forecast queries
+frontend/src/         React app (pages/, components/, i18n/locales/)
+supabase/migrations/  schema, business logic, security (RLS), reference data
+supabase/tests/       end-to-end DB test of the demo flow
+scripts/              migrate, seed prices, seed demo marketplace, translate UI, make admin
+```
+
+## Run it locally
+
+**Prerequisites:** Python 3.11+, Node 20+, and a Supabase project.
+
+1. **Configure.** Copy `.env.example` to `.env` and fill in the Supabase URL, anon key and database URLs (Supabase → Project Settings). `.env` is git-ignored.
+2. **Supabase dashboard → Authentication → Providers → Phone:** enable it. For demos, add *test phone numbers* with fixed OTPs (e.g. `919999999991=123456`) so no SMS provider is needed.
+3. **Backend and database**
+   ```bash
+   python -m venv .venv && .venv/Scripts/activate        # Windows (Linux/macOS: source .venv/bin/activate)
+   pip install -r backend/requirements.txt
+   python scripts/db_migrate.py                           # schema, functions, RLS, reference data
+   python scripts/seed_market_prices.py                   # 1 year of mandi prices
+   python -m backend.app.ml.train_price_model             # train XGBoost, write forecasts
+   python scripts/seed_demo_marketplace.py                # optional demo listings & bids
+   python supabase/tests/demo_flow_test.py                # optional: verify the demo flow (rolled back)
+   python -m uvicorn backend.app.main:app --reload --port 8000
+   ```
+   API docs: <http://localhost:8000/docs>
+4. **Frontend**
+   ```bash
+   cd frontend && npm install && npm run dev               # http://localhost:5173
+   ```
+5. **Admin:** log in once with a number, then run `python scripts/make_admin.py 9999999990`.
+6. **Optional:**
+   - `ANTHROPIC_API_KEY` enables the full AI agent (without it, a keyword-based basic mode answers).
+   - `python scripts/translate_ui.py` generates the 22 UI translations.
+   - `BHASHINI_*` keys enable server-side Indian-language speech.
+   - `PAYMENT_PROVIDER=razorpay` plus test keys switches to Razorpay test mode.
+
+## Demo script (matches the problem statement)
+1. **Farmer** registers with phone + OTP (free, +50 points), completes the profile (+100) and lists *Tomato, 20 quintal, grade A*. "Suggest price with AI" fills in market-based prices (+10 points).
+2. **Buyer A** and **Buyer B** (two other browser windows) open the listing and bid. The farmer's order book updates live, and Buyer B gets an "outbid" alert when A raises.
+3. **Buyer A wallet:** *Add money* → sandbox UPI → signature verified → balance and history update, receipt shown.
+4. **Farmer** accepts the best bid. The listing closes, a transaction (`TXN-…`) is created, the buyer's money moves to escrow, the farmer gets +100 points, and other bidders are notified.
+5. **Buyer** confirms delivery. Escrow is released to the farmer, who gets +50 and +25 points.
+6. **Farmer** unlocks a company coupon with points and buys seeds in the Agri Store using coupon + points. The admin moves the order to *shipped* and the farmer sees the tracking update.
+7. **Krishi Mitra**: tap 🎤 and ask in Kannada, *"ಈರುಳ್ಳಿ ಎಲ್ಲಿ ಮಾರಿದರೆ ಹೆಚ್ಚು ಬೆಲೆ?"* ("Where will onions fetch a better price?"). The answer comes back in Kannada with net prices per mandi.
+
+## API documentation
+
+**FastAPI** (interactive docs at `/docs`, OpenAPI at `/openapi.json`):
+
+| Method | Path | Purpose |
+|---|---|---|
+| POST | `/agent/chat` | AI agent: `{message, conversation_id?, language?, voice?}` → `{reply, actions, tools_used}` |
+| GET | `/market/crops`, `/market/insights?crop=`, `/market/history?crop=`, `/market/forecast?crop=` | Market intelligence |
+| GET | `/market/recommend?crop=&quantity=&unit=&lat=&lng=` | Best mandis by net price |
+| POST | `/payments/topup/order` → `/payments/sandbox/pay` → `/payments/topup/verify` | Wallet top-up with signature verification |
+| GET | `/payments/receipt/{entry_id}` | Wallet receipt |
+| GET/POST | `/voice/status`, `/voice/asr`, `/voice/tts`, `/voice/translate` | Bhashini speech and translation |
+| POST | `/quality/grade` | Produce photo → suggested grade |
+
+**Database RPC** (called from the browser with `supabase.rpc`; every function checks the caller):
+`place_bid`, `withdraw_bid`, `reject_bid`, `accept_bid`, `pay_transaction`, `confirm_delivery`, `cancel_transaction`, `cancel_listing`, `redeem_offer`, `place_order`, `cancel_order`, `claim_daily_checkin`, `request_buyer_verification`, `get_counterparty_contact`, `platform_trade_stats`, and for admins `admin_stats`, `admin_set_buyer_verification`, `admin_set_suspended`, `admin_update_order_status`.
+
+## ML model
+`backend/app/ml/train_price_model.py` trains one gradient-boosted model per forecast horizon (1–14 trading days) across all mandi/crop series. It uses scale-free features (returns over 1/7/14/28 days, moving-average gaps, volatility, arrivals, seasonality) and is evaluated on the last 30 trading days against a naive "price stays the same" baseline (`models/metrics.json`). On the current demo data it is **3% better than naive at 7 days and 5% better at 14 days**. Forecasts are shown with a 95% band and labelled as estimates.
+
+## Datasets & attribution
+- **Mandi prices:** the repository ships **synthetic** data (`source='synthetic'`) shaped like **Agmarknet** (Directorate of Marketing & Inspection, Govt. of India) daily prices, so it runs without keys. Real data: the *Current Daily Price of Various Commodities from Various Markets (Mandi)* dataset on **data.gov.in**, published under the Government Open Data License – India.
+- **Mandi locations:** approximate public coordinates of APMC markets.
+- **Map tiles:** © OpenStreetMap contributors (ODbL).
+- **Speech/translation:** Bhashini (MeitY, Govt. of India), optional.
+- **Sponsor companies and products** in the store are **fictional** demo data.
+- **UI translations** are machine-generated with Claude (`scripts/translate_ui.py`) and should be reviewed by native speakers.
+
+## Security notes
+- No secrets in the repository: `.env` is git-ignored, and `.env.example` documents every variable.
+- Row Level Security is on for every table, and writes to money, points and bid state go only through checked RPC functions.
+- Admin cannot be self-assigned at signup. Payments are verified with HMAC-SHA256 and credited idempotently.
+- Phone numbers are never stored in public profile tables. They are revealed only to the two parties of a deal.
+
+## Screenshots
+Put screenshots or a demo video in `docs/screenshots/` before submission.

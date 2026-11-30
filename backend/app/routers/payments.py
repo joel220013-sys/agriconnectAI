@@ -1,0 +1,126 @@
+"""Module 9 — buyer wallet top-ups through a payment gateway sandbox.
+
+Flow (same shape as Razorpay Checkout):
+  1. POST /payments/topup/order      -> backend creates a payment order
+  2. buyer pays on the gateway        -> sandbox: POST /payments/sandbox/pay
+                                         razorpay: Razorpay Checkout in the browser
+  3. POST /payments/topup/verify      -> backend checks the HMAC-SHA256 signature
+                                         (order_id|payment_id) and only then credits
+                                         the wallet via credit_wallet_topup()
+The wallet can never be credited from the browser directly (DB function is
+service-only), which is the "payment security and transaction verification"
+the problem statement asks for.
+"""
+import hashlib
+import hmac
+import secrets
+
+import httpx
+from fastapi import APIRouter, Depends, HTTPException
+from pydantic import BaseModel, Field
+
+from .. import config
+from ..auth import User, require_role
+from ..db import service_tx, user_tx
+
+router = APIRouter(prefix="/payments", tags=["payments"])
+buyer = require_role("buyer")
+
+
+def _secret() -> str:
+    return config.RAZORPAY_KEY_SECRET if config.PAYMENT_PROVIDER == "razorpay" else config.SANDBOX_GATEWAY_SECRET
+
+
+def _sign(order_id: str, payment_id: str, secret: str) -> str:
+    return hmac.new(secret.encode(), f"{order_id}|{payment_id}".encode(), hashlib.sha256).hexdigest()
+
+
+class TopupIn(BaseModel):
+    amount: float = Field(ge=100, le=1_000_000)
+
+
+@router.post("/topup/order")
+def create_order(body: TopupIn, user: User = Depends(buyer)):
+    amount = round(body.amount, 2)
+    if config.PAYMENT_PROVIDER == "razorpay":
+        if not (config.RAZORPAY_KEY_ID and config.RAZORPAY_KEY_SECRET):
+            raise HTTPException(500, "Razorpay keys not configured")
+        r = httpx.post("https://api.razorpay.com/v1/orders", timeout=20,
+                       auth=(config.RAZORPAY_KEY_ID, config.RAZORPAY_KEY_SECRET),
+                       json={"amount": int(amount * 100), "currency": "INR", "receipt": f"wallet-{user.id[:8]}"})
+        if r.status_code >= 300:
+            raise HTTPException(502, f"Razorpay error: {r.text}")
+        provider_order_id = r.json()["id"]
+    else:
+        provider_order_id = "order_sbx_" + secrets.token_hex(8)
+
+    with service_tx() as cur:
+        cur.execute("""insert into payment_orders (buyer_id, amount, provider, provider_order_id)
+                       values (%s, %s, %s, %s) returning id""",
+                    (user.id, amount, config.PAYMENT_PROVIDER, provider_order_id))
+        po = cur.fetchone()["id"]
+    return {"payment_order_id": str(po), "provider": config.PAYMENT_PROVIDER, "provider_order_id": provider_order_id,
+            "amount": amount, "currency": "INR",
+            "razorpay_key_id": config.RAZORPAY_KEY_ID if config.PAYMENT_PROVIDER == "razorpay" else None}
+
+
+class SandboxPayIn(BaseModel):
+    provider_order_id: str
+    method: str = Field(default="upi", pattern="^(upi|card|netbanking)$")
+    outcome: str = Field(default="success", pattern="^(success|failure)$")
+
+
+@router.post("/sandbox/pay")
+def sandbox_pay(body: SandboxPayIn, user: User = Depends(buyer)):
+    """Simulated gateway: plays the role of the bank/UPI app. Test mode only."""
+    if config.PAYMENT_PROVIDER != "sandbox":
+        raise HTTPException(400, "Sandbox gateway disabled")
+    with service_tx() as cur:
+        cur.execute("select id, status from payment_orders where provider_order_id = %s and buyer_id = %s",
+                    (body.provider_order_id, user.id))
+        po = cur.fetchone()
+        if not po or po["status"] != "created":
+            raise HTTPException(404, "Payment order not found or already processed")
+        if body.outcome == "failure":
+            cur.execute("update payment_orders set status = 'failed' where id = %s", (po["id"],))
+            return {"status": "failed", "reason": "Payment declined by bank (simulated)"}
+    payment_id = "pay_sbx_" + secrets.token_hex(8)
+    return {"status": "success", "provider_order_id": body.provider_order_id, "provider_payment_id": payment_id,
+            "signature": _sign(body.provider_order_id, payment_id, config.SANDBOX_GATEWAY_SECRET), "method": body.method}
+
+
+class VerifyIn(BaseModel):
+    provider_order_id: str
+    provider_payment_id: str
+    signature: str
+
+
+@router.post("/topup/verify")
+def verify(body: VerifyIn, user: User = Depends(buyer)):
+    expected = _sign(body.provider_order_id, body.provider_payment_id, _secret())
+    if not hmac.compare_digest(expected, body.signature):
+        raise HTTPException(400, "Payment signature verification failed")
+    with service_tx() as cur:
+        cur.execute("select id from payment_orders where provider_order_id = %s and buyer_id = %s",
+                    (body.provider_order_id, user.id))
+        po = cur.fetchone()
+        if not po:
+            raise HTTPException(404, "Payment order not found")
+        cur.execute("select * from credit_wallet_topup(%s, %s)", (po["id"], body.provider_payment_id))
+        entry = cur.fetchone()
+    return {"status": "credited", "receipt_no": entry["receipt_no"], "amount": float(entry["amount"]),
+            "balance": float(entry["balance_after"]), "wallet_entry_id": str(entry["id"])}
+
+
+@router.get("/receipt/{entry_id}")
+def receipt(entry_id: str, user: User = Depends(require_role("buyer"))):
+    with user_tx(user.id) as cur:
+        cur.execute("""select e.*, p.provider, p.provider_payment_id, t.receipt_no as deal_receipt
+                         from wallet_entries e
+                         left join payment_orders p on p.id = e.payment_order_id
+                         left join transactions t on t.id = e.transaction_id
+                        where e.id = %s""", (entry_id,))
+        row = cur.fetchone()
+    if not row:
+        raise HTTPException(404, "Receipt not found")
+    return row

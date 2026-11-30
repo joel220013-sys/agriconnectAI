@@ -1,0 +1,81 @@
+import { useEffect, useState } from 'react'
+import { Link } from 'react-router-dom'
+import { useTranslation } from 'react-i18next'
+import { supabase } from '../../lib/supabase'
+import { useAuth } from '../../context/AuthContext'
+import { Badge, Card, Empty, Loading, Stat } from '../../components/ui'
+import { cropEmoji, num, rupees, timeAgo } from '../../lib/format'
+
+export default function BuyerDashboard() {
+  const { t } = useTranslation()
+  const { profile } = useAuth()
+  const [bids, setBids] = useState(null)
+  const [deals, setDeals] = useState([])
+
+  const load = async () => {
+    const [{ data: b }, { data: d }] = await Promise.all([
+      supabase.from('bids').select('*, listings(id, crop_id, unit, highest_bid, status, district)').eq('buyer_id', profile.id).eq('status', 'active').order('updated_at', { ascending: false }),
+      supabase.from('transactions').select('*').eq('buyer_id', profile.id).order('created_at', { ascending: false }).limit(5),
+    ])
+    setBids(b || []); setDeals(d || [])
+  }
+  useEffect(() => {
+    load()
+    const ch = supabase.channel('buyer-dash')
+      .on('postgres_changes', { event: '*', schema: 'public', table: 'bids' }, load)
+      .on('postgres_changes', { event: '*', schema: 'public', table: 'transactions' }, load)
+      .subscribe()
+    return () => { supabase.removeChannel(ch) }
+  }, [profile.id])
+
+  if (!bids) return <Loading />
+  const w = profile.wallet || {}
+  const pending = deals.filter((d) => d.status === 'pending_payment')
+
+  return (
+    <div className="space-y-6">
+      <h1 className="text-2xl font-bold">🙏 {t('buyer.hello', { name: profile.buyer?.business_name || profile.full_name || '' })}</h1>
+      <div className="grid grid-cols-2 lg:grid-cols-4 gap-3">
+        <Stat icon="💳" label={t('wallet.balance')} value={rupees(w.balance)} />
+        <Stat icon="🔒" label={t('wallet.held')} value={rupees(w.held)} tone="sky" />
+        <Stat icon="📊" label={t('buyer.myBids')} value={num(bids.length)} tone="amber" />
+        <Stat icon="🤝" label={t('buyer.wonDeals')} value={num(deals.length)} tone="stone" />
+      </div>
+
+      {pending.length > 0 && (
+        <Link to="/deals" className="block rounded-2xl bg-amber-50 border border-amber-300 p-4 font-semibold text-amber-900">
+          ⏳ {t('deal.status_pending_payment')}: {pending.map((d) => `${d.receipt_no} (${rupees(d.total_amount)})`).join(', ')} →
+        </Link>
+      )}
+
+      <div className="flex gap-3">
+        <Link to="/browse" className="flex-1 rounded-2xl bg-green-700 text-white p-5 font-bold text-lg hover:bg-green-800">🔎 {t('buyer.find')}</Link>
+        <Link to="/wallet" className="flex-1 rounded-2xl bg-white border border-stone-200 p-5 font-bold text-lg hover:border-green-700">💳 {t('wallet.add')}</Link>
+      </div>
+
+      <section>
+        <h2 className="text-lg font-bold mb-3">{t('buyer.myBids')}</h2>
+        {bids.length === 0 ? <Card><Empty icon="📊">{t('common.none')}</Empty></Card> : (
+          <Card className="divide-y divide-stone-100">
+            {bids.map((b) => {
+              const l = b.listings
+              const leading = Number(l.highest_bid) <= Number(b.price_per_unit)
+              return (
+                <Link key={b.id} to={`/listing/${l.id}`} className="flex items-center justify-between gap-3 px-4 py-3 hover:bg-stone-50">
+                  <div>
+                    <div className="font-semibold">{cropEmoji(l.crop_id)} {t(`crops.${l.crop_id}`)} · {num(b.quantity)} {t(`common.${l.unit}`)}</div>
+                    <div className="text-xs text-stone-500">{l.district} · {timeAgo(b.updated_at)}</div>
+                  </div>
+                  <div className="text-end">
+                    <div className="font-bold tabular-nums">{rupees(b.price_per_unit)}</div>
+                    <Badge tone={leading ? 'green' : 'amber'}>{leading ? t('bid.leading') : t('bid.outbid')}</Badge>
+                  </div>
+                </Link>
+              )
+            })}
+          </Card>
+        )}
+      </section>
+    </div>
+  )
+}

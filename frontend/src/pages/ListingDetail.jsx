@@ -1,0 +1,299 @@
+import { useCallback, useEffect, useMemo, useState } from 'react'
+import { useLocation, useParams, Link } from 'react-router-dom'
+import { useTranslation } from 'react-i18next'
+import { Line } from 'react-chartjs-2'
+import { supabase, rpc } from '../lib/supabase'
+import { useAuth } from '../context/AuthContext'
+import { Badge, Button, Card, ErrorBox, Field, inputCls, Loading, Modal, Success, Empty } from '../components/ui'
+import { cropEmoji, date, num, rupees, timeAgo, dateTime } from '../lib/format'
+import { C, baseScales, lineInteraction } from '../lib/chartTheme'
+
+const DELIVERY_KEY = { farm_pickup: 'farmPickup', deliver_to_buyer: 'deliverToBuyer', mandi_handover: 'mandiHandover' }
+
+/** Stock-market-style live order book for one listing (Module 3). */
+export default function ListingDetail() {
+  const { id } = useParams()
+  const { state } = useLocation()
+  const { t } = useTranslation()
+  const { profile, refreshProfile } = useAuth()
+  const [listing, setListing] = useState(null)
+  const [bids, setBids] = useState([])
+  const [events, setEvents] = useState([])
+  const [names, setNames] = useState({})
+  const [flash, setFlash] = useState(null)
+  const [confirm, setConfirm] = useState(null)
+  const [busy, setBusy] = useState(false)
+  const [error, setError] = useState(null)
+  const [msg, setMsg] = useState(state?.justPublished ? t('listing.published') : null)
+
+  const load = useCallback(async () => {
+    const [{ data: l }, { data: b }, { data: ev }] = await Promise.all([
+      supabase.from('listings').select('*').eq('id', id).maybeSingle(),
+      supabase.from('bids').select('*').eq('listing_id', id).in('status', ['active', 'accepted']).order('price_per_unit', { ascending: false }),
+      supabase.from('bid_events').select('*').eq('listing_id', id).order('created_at'),
+    ])
+    setListing(l); setBids(b || []); setEvents(ev || [])
+    const ids = [...new Set([l?.farmer_id, ...(b || []).map((x) => x.buyer_id)].filter(Boolean))]
+    if (ids.length) {
+      const [{ data: ps }, { data: bps }] = await Promise.all([
+        supabase.from('profiles').select('id, full_name, district').in('id', ids),
+        supabase.from('buyer_profiles').select('id, business_name, verification').in('id', ids),
+      ])
+      const m = {}
+      ps?.forEach((p) => { m[p.id] = { ...p } })
+      bps?.forEach((bp) => { m[bp.id] = { ...m[bp.id], ...bp } })
+      setNames(m)
+    }
+  }, [id])
+
+  useEffect(() => {
+    load()
+    // live order book over WebSockets
+    const ch = supabase.channel(`listing-${id}`)
+      .on('postgres_changes', { event: '*', schema: 'public', table: 'bids', filter: `listing_id=eq.${id}` }, (p) => {
+        setFlash(p.new?.id); setTimeout(() => setFlash(null), 2000); load()
+      })
+      .on('postgres_changes', { event: 'UPDATE', schema: 'public', table: 'listings', filter: `id=eq.${id}` }, (p) => setListing(p.new))
+      .subscribe()
+    return () => { supabase.removeChannel(ch) }
+  }, [id, load])
+
+  const isOwner = profile?.id === listing?.farmer_id
+  const isBuyer = profile?.role === 'buyer'
+  const myBid = bids.find((b) => b.buyer_id === profile?.id && b.status === 'active')
+  const top = bids.find((b) => b.status === 'active')
+
+  const act = async (fn, args, okMsg) => {
+    setBusy(true); setError(null); setMsg(null)
+    try { await rpc(fn, args); setMsg(okMsg); setConfirm(null); await load(); refreshProfile() } catch (e) { setError(e) } finally { setBusy(false) }
+  }
+
+  if (!listing) return <Loading />
+  const unit = t(`common.${listing.unit}`)
+  const farmer = names[listing.farmer_id]
+
+  return (
+    <div className="space-y-5">
+      <Link to={isOwner ? '/' : '/browse'} className="text-sm text-stone-600">← {t('common.back')}</Link>
+      <Success>{msg}</Success>
+      <ErrorBox error={error} />
+
+      <div className="grid lg:grid-cols-5 gap-5">
+        {/* listing info */}
+        <Card className="lg:col-span-2 overflow-hidden">
+          <div className="h-52 bg-stone-100">
+            {listing.images?.[0]
+              ? <img src={listing.images[0]} alt="" className="w-full h-full object-cover" />
+              : <div className="h-full grid place-items-center text-8xl" aria-hidden>{cropEmoji(listing.crop_id)}</div>}
+          </div>
+          {listing.images?.length > 1 && (
+            <div className="flex gap-2 p-2 overflow-x-auto">{listing.images.slice(1).map((src) => <img key={src} src={src} alt="" className="w-16 h-16 object-cover rounded-lg" />)}</div>
+          )}
+          <div className="p-5 space-y-3">
+            <div className="flex justify-between items-start gap-2">
+              <h1 className="text-2xl font-bold">{cropEmoji(listing.crop_id)} {t(`crops.${listing.crop_id}`)}{listing.variety ? ` · ${listing.variety}` : ''}</h1>
+              <Badge tone={listing.status === 'active' ? 'green' : 'sky'}>{listing.status === 'active' && <span className="live-dot">●</span>}{t(`listing.status_${listing.status}`)}</Badge>
+            </div>
+            <dl className="grid grid-cols-2 gap-3 text-sm">
+              <Info k={t('common.quantity')} v={`${num(listing.quantity)} ${unit}`} />
+              <Info k={t('listing.grade')} v={t(`listing.grade${listing.quality_grade}`)} />
+              <Info k={t('listing.expectedPrice', { unit })} v={rupees(listing.expected_price)} />
+              <Info k={t('listing.minPrice', { unit })} v={rupees(listing.min_price)} />
+              <Info k={t('listing.harvested')} v={date(listing.harvest_date)} />
+              <Info k={t('listing.location')} v={[listing.village, listing.district, listing.state].filter(Boolean).join(', ')} />
+              <Info k={t('listing.seller')} v={farmer?.full_name || '—'} />
+              <Info k={t('listing.deadline')} v={listing.bid_end_at ? dateTime(listing.bid_end_at) : t('listing.noDeadline')} />
+            </dl>
+            <div className="flex flex-wrap gap-1">{listing.delivery_options?.map((d) => <Badge key={d}>{t(`listing.${DELIVERY_KEY[d]}`)}</Badge>)}</div>
+            {listing.description && <p className="text-stone-700">{listing.description}</p>}
+            {isOwner && listing.status === 'active' && (
+              <Button variant="ghost" size="sm" onClick={() => window.confirm(t('listing.confirmCancel')) && act('cancel_listing', { p_listing_id: id }, t('common.saved'))}>
+                🗑️ {t('listing.cancelListing')}
+              </Button>
+            )}
+          </div>
+        </Card>
+
+        {/* order book */}
+        <div className="lg:col-span-3 space-y-5">
+          <Card className="p-5">
+            <div className="flex items-center justify-between mb-3">
+              <h2 className="text-lg font-bold">📊 {t('listing.orderBook')}</h2>
+              {listing.status === 'active' && <Badge tone="red"><span className="live-dot">●</span> {t('listing.live')}</Badge>}
+            </div>
+            <div className="grid grid-cols-3 gap-3 mb-4 text-center">
+              <MiniStat label={t('farmer.highestBid')} value={rupees(listing.highest_bid)} big />
+              <MiniStat label={t('farmer.bids', { count: listing.bid_count })} value={num(bids.filter((b) => b.status === 'active').length)} />
+              <MiniStat label={t('farmer.minPrice')} value={rupees(listing.min_price)} />
+            </div>
+
+            {bids.length === 0 ? <Empty icon="⏳">{t('listing.noBids')}</Empty> : (
+              <div className="overflow-x-auto -mx-5">
+                <table className="w-full text-sm">
+                  <thead className="text-stone-500 text-xs uppercase">
+                    <tr><th className="text-start px-5 py-2">{t('deal.buyer')}</th><th className="text-end px-2">{t('common.price')}/{unit}</th>
+                      <th className="text-end px-2">{t('common.quantity')}</th><th className="text-end px-2">{t('common.total')}</th>
+                      <th className="text-start px-2">{t('listing.delivery')}</th>{isOwner && listing.status === 'active' && <th className="px-5" />}</tr>
+                  </thead>
+                  <tbody>
+                    {bids.map((b, i) => {
+                      const n = names[b.buyer_id] || {}
+                      return (
+                        <tr key={b.id} className={`border-t border-stone-100 ${flash === b.id ? 'flash' : ''} ${b.status === 'accepted' ? 'bg-green-50' : ''}`}>
+                          <td className="px-5 py-3">
+                            <div className="font-semibold flex items-center gap-1 flex-wrap">
+                              {i === 0 && b.status === 'active' && <Badge tone="amber">🏆 {t('listing.best')}</Badge>}
+                              {b.buyer_id === profile?.id ? t('listing.you') : (n.business_name || n.full_name || '—')}
+                              {n.verification === 'approved' && <span title={t('common.verified')} aria-label={t('common.verified')}>✅</span>}
+                            </div>
+                            <div className="text-xs text-stone-400">{timeAgo(b.updated_at)}{b.note ? ` · “${b.note}”` : ''}</div>
+                          </td>
+                          <td className="text-end px-2 font-bold tabular-nums">{rupees(b.price_per_unit)}</td>
+                          <td className="text-end px-2 tabular-nums">{num(b.quantity)}</td>
+                          <td className="text-end px-2 tabular-nums">{rupees(b.total_amount)}</td>
+                          <td className="px-2 text-xs">{t(`listing.${DELIVERY_KEY[b.delivery_mode]}`)}{b.delivery_by ? ` · ${date(b.delivery_by)}` : ''}</td>
+                          {isOwner && listing.status === 'active' && (
+                            <td className="px-5 whitespace-nowrap">
+                              <Button size="sm" onClick={() => setConfirm(b)}>{t('listing.accept')}</Button>{' '}
+                              <Button size="sm" variant="ghost" onClick={() => act('reject_bid', { p_bid_id: b.id }, t('common.saved'))}>{t('listing.reject')}</Button>
+                            </td>
+                          )}
+                        </tr>
+                      )
+                    })}
+                  </tbody>
+                </table>
+              </div>
+            )}
+          </Card>
+
+          {isBuyer && listing.status === 'active' && (
+            <BidForm listing={listing} myBid={myBid} top={top} wallet={profile.wallet} unit={unit}
+              onPlaced={async () => { setMsg(t('bid.placed')); await load() }} />
+          )}
+
+          {events.length > 1 && <BidChart events={events} minPrice={listing.min_price} unit={unit} />}
+        </div>
+      </div>
+
+      <Modal open={!!confirm} onClose={() => setConfirm(null)} title={t('listing.accept')}>
+        {confirm && (
+          <div className="space-y-4">
+            <p>{t('listing.confirmAccept', { price: rupees(confirm.price_per_unit), unit, qty: num(confirm.quantity), total: rupees(confirm.total_amount) })}</p>
+            <div className="flex gap-2 justify-end">
+              <Button variant="ghost" onClick={() => setConfirm(null)}>{t('common.cancel')}</Button>
+              <Button loading={busy} onClick={() => act('accept_bid', { p_bid_id: confirm.id }, `🎉 ${t('listing.accepted')}`)}>✅ {t('common.confirm')}</Button>
+            </div>
+          </div>
+        )}
+      </Modal>
+    </div>
+  )
+}
+
+function Info({ k, v }) {
+  return <div><dt className="text-stone-500 text-xs">{k}</dt><dd className="font-semibold tabular-nums">{v}</dd></div>
+}
+
+function MiniStat({ label, value, big }) {
+  return (
+    <div className="rounded-xl bg-stone-50 py-3 px-2">
+      <div className={`${big ? 'text-2xl text-green-800' : 'text-lg'} font-extrabold tabular-nums`}>{value}</div>
+      <div className="text-xs text-stone-500">{label}</div>
+    </div>
+  )
+}
+
+function BidForm({ listing, myBid, top, wallet, unit, onPlaced }) {
+  const { t } = useTranslation()
+  const step = listing.unit === 'kg' ? 0.5 : 10
+  const suggested = Math.max(Number(listing.min_price), top ? Number(top.price_per_unit) + step : 0, myBid ? Number(myBid.price_per_unit) + step : 0)
+  const [price, setPrice] = useState(suggested)
+  const [qty, setQty] = useState(myBid?.quantity || listing.quantity)
+  const [mode, setMode] = useState(myBid?.delivery_mode || listing.delivery_options?.[0] || 'farm_pickup')
+  const [by, setBy] = useState(myBid?.delivery_by || '')
+  const [note, setNote] = useState(myBid?.note || '')
+  const [busy, setBusy] = useState(false)
+  const [error, setError] = useState(null)
+  useEffect(() => { setPrice((p) => Math.max(p, suggested)) }, [suggested])
+
+  const submit = async (e) => {
+    e.preventDefault()
+    setBusy(true); setError(null)
+    try {
+      await rpc('place_bid', { p_listing_id: listing.id, p_price: Number(price), p_quantity: Number(qty), p_delivery_mode: mode, p_delivery_by: by || null, p_note: note || null })
+      onPlaced()
+    } catch (err) { setError(err) } finally { setBusy(false) }
+  }
+  const leading = myBid && top && top.id === myBid.id
+
+  return (
+    <Card className="p-5">
+      <div className="flex justify-between items-center mb-3">
+        <h2 className="text-lg font-bold">{myBid ? `⬆️ ${t('bid.raise')}` : `💰 ${t('bid.place')}`}</h2>
+        {myBid && <Badge tone={leading ? 'green' : 'amber'}>{leading ? `🏆 ${t('bid.leading')}` : `⚠️ ${t('bid.outbid')}`}</Badge>}
+      </div>
+      <form onSubmit={submit} className="space-y-3">
+        <div className="grid sm:grid-cols-2 gap-3">
+          <Field label={t('bid.pricePer', { unit })} hint={t('bid.atLeast', { price: rupees(Math.max(listing.min_price, myBid?.price_per_unit || 0)) })}>
+            <div className="flex gap-1">
+              <button type="button" className="px-3 rounded-xl border border-stone-300" onClick={() => setPrice((p) => Math.max(suggested, Number(p) - step))} aria-label="-">−</button>
+              <input className={`${inputCls} text-center font-bold text-lg`} type="number" step="0.01" min={listing.min_price} value={price} onChange={(e) => setPrice(e.target.value)} required />
+              <button type="button" className="px-3 rounded-xl border border-stone-300" onClick={() => setPrice((p) => Number(p) + step)} aria-label="+">+</button>
+            </div>
+          </Field>
+          <Field label={t('bid.qty')}><input className={inputCls} type="number" step="0.01" min="0.01" max={listing.quantity} value={qty} onChange={(e) => setQty(e.target.value)} required /></Field>
+          <Field label={t('listing.delivery')}>
+            <select className={inputCls} value={mode} onChange={(e) => setMode(e.target.value)}>
+              {Object.entries(DELIVERY_KEY).map(([v, k]) => <option key={v} value={v}>{t(`listing.${k}`)}</option>)}
+            </select>
+          </Field>
+          <Field label={t('bid.deliveryBy')}><input className={inputCls} type="date" value={by} onChange={(e) => setBy(e.target.value)} /></Field>
+        </div>
+        <Field label={t('bid.note')}><input className={inputCls} value={note} maxLength={500} onChange={(e) => setNote(e.target.value)} /></Field>
+        <div className="flex flex-wrap items-center justify-between gap-3">
+          <span className="text-sm text-stone-600">{t('common.total')}: <b className="tabular-nums">{rupees(price * qty)}</b></span>
+          <span className="text-xs text-stone-500">{t('bid.walletHint', { balance: rupees(wallet?.balance) })}</span>
+        </div>
+        <ErrorBox error={error} />
+        <div className="flex gap-2">
+          <Button type="submit" size="lg" className="flex-1" loading={busy}>{myBid ? t('bid.raise') : t('bid.place')}</Button>
+          {myBid && <Button type="button" variant="ghost" onClick={() => rpc('withdraw_bid', { p_bid_id: myBid.id }).then(onPlaced).catch(setError)}>{t('bid.withdraw')}</Button>}
+        </div>
+      </form>
+    </Card>
+  )
+}
+
+/** Running highest bid over time, with the farmer's minimum price as a reference line. */
+function BidChart({ events, minPrice, unit }) {
+  const { t } = useTranslation()
+  const pts = useMemo(() => {
+    let best = 0
+    return events.filter((e) => ['placed', 'raised'].includes(e.event)).map((e) => {
+      best = Math.max(best, Number(e.price_per_unit))
+      return { x: timeAgo(e.created_at), y: best, raw: Number(e.price_per_unit) }
+    })
+  }, [events])
+  if (pts.length < 2) return null
+  const data = {
+    labels: pts.map((p) => p.x),
+    datasets: [
+      { label: t('farmer.highestBid'), data: pts.map((p) => p.y), borderColor: C.series1, backgroundColor: C.series1, stepped: true, pointRadius: 4, pointBorderColor: C.surface, pointBorderWidth: 2 },
+      { label: t('farmer.minPrice'), data: pts.map(() => Number(minPrice)), borderColor: C.reference, borderDash: [5, 4], borderWidth: 1.5, pointRadius: 0, pointHitRadius: 0 },
+    ],
+  }
+  return (
+    <Card className="p-5">
+      <h2 className="font-bold">{t('listing.bidHistory')}</h2>
+      <p className="text-xs text-stone-500 mb-3">
+        <span className="inline-block w-3 h-0.5 align-middle me-1" style={{ background: C.series1 }} />{t('farmer.highestBid')} ·{' '}
+        <span className="inline-block w-3 border-t border-dashed align-middle me-1" style={{ borderColor: C.reference }} />{t('farmer.minPrice')} ({rupees(minPrice)}/{unit})
+      </p>
+      <div className="h-56">
+        <Line data={data} options={{ interaction: lineInteraction, scales: baseScales((v) => rupees(v)),
+          plugins: { tooltip: { callbacks: { label: (c) => `${c.dataset.label}: ${rupees(c.parsed.y)}` } } } }} />
+      </div>
+    </Card>
+  )
+}
