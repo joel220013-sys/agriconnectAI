@@ -12,7 +12,13 @@ export default function CropPicker({ value, onChange }) {
   const [q, setQ] = useState('')
   const [cat, setCat] = useState('')
   const [shown, setShown] = useState(PAGE)
-  const results = useMemo(() => searchCrops(q, { category: cat }), [q, cat])
+  // A typed name is searched inside the chosen category first; if nothing matches there
+  // (e.g. "apple" while "Vegetables" is selected), fall back to all crops instead of an empty grid.
+  const { results, widened } = useMemo(() => {
+    const inCat = searchCrops(q, { category: cat })
+    if (inCat.length || !q.trim() || !cat) return { results: inCat, widened: false }
+    return { results: searchCrops(q), widened: true }
+  }, [q, cat])
   const selected = value ? getCrop(value) : null
 
   return (
@@ -33,7 +39,7 @@ export default function CropPicker({ value, onChange }) {
         <>
           <input className={inputCls} type="search" value={q} autoComplete="off" placeholder={t('listing.searchCrop')}
             onChange={(e) => { setQ(e.target.value); setShown(PAGE) }} aria-label={t('listing.searchCrop')} />
-          <div className="flex gap-1.5 overflow-x-auto pb-1" role="tablist">
+          <div className="flex flex-wrap gap-1.5" role="tablist">
             {['', ...CATEGORIES].map((c) => (
               <button type="button" key={c || 'all'} role="tab" aria-selected={cat === c} onClick={() => { setCat(c); setShown(PAGE) }}
                 className={`px-3 py-1.5 rounded-full border text-xs font-semibold whitespace-nowrap ${cat === c ? 'bg-green-800 text-white border-green-800' : 'bg-white border-stone-300 text-stone-700'}`}>
@@ -42,6 +48,9 @@ export default function CropPicker({ value, onChange }) {
             ))}
           </div>
           {!q && !cat && <p className="text-xs text-stone-500">{t('listing.popular')}</p>}
+          {widened && results.length > 0 && (
+            <p className="text-xs text-stone-600">{t('listing.notInCategory', { q: q.trim(), cat: t(`cropCat.${cat}`) })}</p>
+          )}
           {results.length === 0 ? <p className="text-sm text-stone-500 py-4 text-center">{t('listing.noCropMatch')}</p> : (
             <div className="grid grid-cols-3 sm:grid-cols-5 gap-2 max-h-[26rem] overflow-auto p-0.5">
               {results.slice(0, shown).map((c) => (
@@ -49,6 +58,7 @@ export default function CropPicker({ value, onChange }) {
                   className="rounded-xl border border-stone-200 bg-white p-1.5 text-center hover:border-green-700 focus-visible:border-green-700">
                   <CropImage id={c.id} className="w-full aspect-square" rounded="rounded-lg" />
                   <span className="block text-xs font-medium leading-tight mt-1.5 line-clamp-2">{cropName(c.id)}</span>
+                  {widened && <span className="block text-[10px] text-stone-500 leading-tight mt-0.5">{t(`cropCat.${c.category}`)}</span>}
                 </button>
               ))}
             </div>

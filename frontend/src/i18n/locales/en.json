@@ -211,6 +211,7 @@
     "popularShort": "Common in India",
     "allCrops": "All crops",
     "noCropMatch": "No crop found. Try another name.",
+    "notInCategory": "\"{{q}}\" is not in {{cat}} — showing matches from all crops.",
     "showMore": "Show {{count}} more",
     "change": "Change",
     "samplePhoto": "Sample photo",
