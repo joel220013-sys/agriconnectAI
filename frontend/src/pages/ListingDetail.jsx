@@ -68,6 +68,8 @@ export default function ListingDetail() {
   const isBuyer = profile?.role === 'buyer'
   const ended = listing?.status === 'active' && !!listing.bid_end_at && new Date(listing.bid_end_at).getTime() <= now
   const open = listing?.status === 'active' && !ended
+  const closed = !!listing && listing.status !== 'active'          // sold (bid accepted) or withdrawn
+  const accepted = bids.find((b) => b.status === 'accepted')
 
   const extend = async (days) => {
     setBusy(true); setError(null); setMsg(null)
@@ -112,7 +114,9 @@ export default function ListingDetail() {
               <h1 className="text-2xl font-bold tracking-tight">{cropName(listing.crop_id)}{listing.variety ? ` · ${listing.variety}` : ''}</h1>
               {ended
                 ? <Badge tone="amber">{t('listing.biddingEnded')}</Badge>
-                : <Badge tone={listing.status === 'active' ? 'green' : 'sky'}>{listing.status === 'active' && <span className="live-dot">●</span>}{t(`listing.status_${listing.status}`)}</Badge>}
+                : closed
+                  ? <Badge tone={listing.status === 'sold' ? 'green' : 'stone'}>{t('listing.closedShort')} · {t(`listing.status_${listing.status}`)}</Badge>
+                  : <Badge tone="green"><span className="live-dot">●</span>{t('listing.status_active')}</Badge>}
             </div>
             <dl className="grid grid-cols-2 gap-3 text-sm">
               <Info k={t('common.quantity')} v={`${num(listing.quantity)} ${unit}`} />
@@ -122,7 +126,9 @@ export default function ListingDetail() {
               <Info k={t('listing.harvested')} v={date(listing.harvest_date)} />
               <Info k={t('listing.location')} v={[listing.village, listing.district, listing.state].filter(Boolean).join(', ')} />
               <Info k={t('listing.seller')} v={farmer?.full_name || '—'} />
-              <Info k={t('listing.deadline')} v={listing.bid_end_at ? dateTime(listing.bid_end_at) : t('listing.noDeadline')} />
+              {closed
+                ? <Info k={t('listing.closedOn')} v={dateTime(listing.closed_at || listing.updated_at)} />
+                : <Info k={t('listing.deadline')} v={listing.bid_end_at ? dateTime(listing.bid_end_at) : t('listing.noDeadline')} />}
             </dl>
             <div className="flex flex-wrap gap-1">{listing.delivery_options?.map((d) => <Badge key={d}>{t(`listing.${DELIVERY_KEY[d]}`)}</Badge>)}</div>
             {listing.description && <p className="text-stone-700">{listing.description}</p>}
@@ -136,14 +142,24 @@ export default function ListingDetail() {
 
         {/* order book */}
         <div className="lg:col-span-3 space-y-5">
+          {closed && (
+            <ClosedBanner listing={listing} accepted={accepted} unit={unit} isOwner={isOwner} me={profile?.id}
+              buyerName={accepted ? (names[accepted.buyer_id]?.business_name || names[accepted.buyer_id]?.full_name) : null} />
+          )}
+
           <Card className="p-5">
             <div className="flex items-center justify-between mb-3">
-              <h2 className="text-lg font-bold">{t('listing.orderBook')}</h2>
+              <h2 className="text-lg font-bold">{closed ? t('listing.finalBids') : t('listing.orderBook')}</h2>
               {open && <Badge tone="red"><span className="live-dot">●</span> {t('listing.live')}</Badge>}
+              {closed && <Badge tone="stone">{t('listing.closedShort')}</Badge>}
             </div>
             <div className="grid grid-cols-3 gap-3 mb-4 text-center">
-              <MiniStat label={t('farmer.highestBid')} value={rupees(listing.highest_bid)} big />
-              <MiniStat label={t('farmer.bids', { count: listing.bid_count })} value={num(bids.filter((b) => b.status === 'active').length)} />
+              {listing.status === 'sold'
+                ? <MiniStat label={t('listing.soldPrice')} value={rupees(accepted?.price_per_unit ?? listing.highest_bid)} big />
+                : <MiniStat label={t('farmer.highestBid')} value={rupees(listing.highest_bid)} big />}
+              {closed
+                ? <MiniStat label={t('listing.totalBids')} value={num(listing.bid_count)} />
+                : <MiniStat label={t('listing.activeBids')} value={num(bids.filter((b) => b.status === 'active').length)} />}
               <MiniStat label={t('farmer.minPrice')} value={rupees(listing.min_price)} />
             </div>
 
@@ -163,6 +179,7 @@ export default function ListingDetail() {
                           <td className="px-5 py-3">
                             <div className="font-semibold flex items-center gap-1 flex-wrap">
                               {i === 0 && b.status === 'active' && <Badge tone="amber">{t('listing.best')}</Badge>}
+                              {b.status === 'accepted' && <Badge tone="green">{t('listing.acceptedBadge')}</Badge>}
                               {b.buyer_id === profile?.id ? t('listing.you') : (n.business_name || n.full_name || '—')}
                               {n.verification === 'approved' && <span title={t('common.verified')} aria-label={t('common.verified')}></span>}
                             </div>
@@ -188,7 +205,7 @@ export default function ListingDetail() {
           </Card>
 
           {ended && (
-            <Card className="p-5 border-amber-200 bg-amber-50">
+            <div className="rounded-2xl border border-amber-200 bg-amber-50 p-5">
               <h2 className="font-semibold text-amber-950">{t('listing.biddingEnded')}</h2>
               <p className="text-sm text-amber-900 mt-1">
                 {isOwner ? t('listing.endedOwner', { time: dateTime(listing.bid_end_at) }) : t('listing.endedBuyer', { time: dateTime(listing.bid_end_at) })}
@@ -200,7 +217,7 @@ export default function ListingDetail() {
                   ))}
                 </div>
               )}
-            </Card>
+            </div>
           )}
 
           {isBuyer && open && (
@@ -223,6 +240,44 @@ export default function ListingDetail() {
           </div>
         )}
       </Modal>
+    </div>
+  )
+}
+
+/** Shown once bidding is over: who won, at what price, and where to go next. */
+function ClosedBanner({ listing, accepted, unit, isOwner, me, buyerName }) {
+  const { t } = useTranslation()
+  const linkCls = 'inline-flex items-center rounded-xl px-4 py-2 text-sm font-semibold'
+  if (listing.status !== 'sold') {
+    return (
+      <div role="status" className="rounded-2xl border border-stone-300 bg-stone-100 p-5">
+        <h2 className="text-lg font-bold text-stone-900">{t('listing.closedTitle')}</h2>
+        <p className="text-sm text-stone-600 mt-1">{t('listing.withdrawnNote')}</p>
+      </div>
+    )
+  }
+  const won = accepted && accepted.buyer_id === me
+  const price = accepted?.price_per_unit ?? listing.highest_bid
+  const qty = accepted?.quantity ?? listing.quantity
+  return (
+    <div role="status" className="rounded-2xl border border-green-300 bg-green-50 p-5">
+      <div className="flex items-start gap-3">
+        <span className="shrink-0 w-10 h-10 rounded-full bg-green-800 text-white grid place-items-center" aria-hidden="true">
+          <svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round"><path d="M5 12l5 5L20 7" /></svg>
+        </span>
+        <div className="min-w-0 flex-1">
+          <h2 className="text-lg font-bold text-green-950">{won ? t('listing.youWonTitle') : t('listing.soldTitle')}</h2>
+          <p className="text-sm text-green-900 mt-1">
+            {t(won ? 'listing.wonSummary' : 'listing.soldSummary', { buyer: buyerName || '—', price: rupees(price), unit, qty: num(qty), total: rupees(accepted?.total_amount ?? price * qty) })}
+          </p>
+          <p className="text-sm text-green-900 mt-1">{isOwner ? t('listing.youAccepted') : won ? t('listing.youWon') : t('listing.soldOther')}</p>
+          <div className="mt-3">
+            {isOwner || won
+              ? <Link to="/deals" className={`${linkCls} bg-green-800 text-white hover:bg-green-900`}>{t('listing.goToDeal')}</Link>
+              : <Link to="/browse" className={`${linkCls} bg-white border border-stone-300 text-green-900 hover:bg-green-50`}>{t('listing.browseOther')}</Link>}
+          </div>
+        </div>
+      </div>
     </div>
   )
 }
