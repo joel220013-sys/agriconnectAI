@@ -2,6 +2,7 @@ import { useEffect, useMemo, useState } from 'react'
 import { useSearchParams } from 'react-router-dom'
 import { useTranslation } from 'react-i18next'
 import { supabase, rpc } from '../../lib/supabase'
+import { api } from '../../lib/api'
 import { useAuth } from '../../context/AuthContext'
 import { Badge, Button, Card, Empty, ErrorBox, Field, inputCls, Modal, PageTitle, Success } from '../../components/ui'
 import SandboxCheckout from '../../components/SandboxCheckout'
@@ -151,24 +152,31 @@ function Checkout({ open, onClose, cart, setCart, products, points, onOrdered })
     return { sub, disc, maxPts, p, total: sub - disc - p }
   }, [lines, coupon, coupons, usePts, points])
 
-  const submitOrder = async (paymentMethod = pay) => {
+  const [pendingOrder, setPendingOrder] = useState(null)
+
+  // 1) the database places the order (amounts recomputed server-side). Online payment: the order is
+  //    saved as "payment pending", 2) the backend creates a gateway payment, 3) after the sandbox
+  //    gateway pays, the backend verifies its signature and only then marks the order paid.
+  const place = async () => {
     setBusy(true); setError(null)
     try {
       const o = await rpc('place_order', { p_items: lines.map((l) => ({ product_id: l.p.id, quantity: l.q })), p_redemption_id: coupon || null,
-        p_points: calc.p, p_payment_method: paymentMethod, p_address: address || null })
-      setSandboxOrder(null)
-      onOrdered(o)
-    } catch (e) { setError(e); setSandboxOrder(null) } finally { setBusy(false) }
+        p_points: calc.p, p_payment_method: pay, p_address: address || null })
+      if (o.payment_status === 'pending') {
+        setPendingOrder(o)
+        setSandboxOrder(await api('/payments/store/order', { method: 'POST', body: { order_id: o.id } }))
+      } else onOrdered(o)
+    } catch (e) { setError(e) } finally { setBusy(false) }
   }
 
-  const place = () => {
-    if (pay === 'sandbox' && calc.total > 0) {
-      setError(null)
-      setSandboxOrder({ provider_order_id: 'store_' + Date.now(), amount: calc.total })
-      return
-    }
-    submitOrder(pay)
+  const verified = async (paid) => {
+    try {
+      await api('/payments/store/verify', { method: 'POST', body: { provider_order_id: paid.provider_order_id, provider_payment_id: paid.provider_payment_id, signature: paid.signature } })
+      onOrdered(pendingOrder)
+    } catch (e) { setError(e); onOrdered(pendingOrder) } finally { setSandboxOrder(null); setPendingOrder(null) }
   }
+  // closing the payment window keeps the order; it can be paid later from "My orders"
+  const closePayment = () => { setSandboxOrder(null); if (pendingOrder) onOrdered(pendingOrder); setPendingOrder(null) }
 
   return (
     <>
@@ -213,8 +221,8 @@ function Checkout({ open, onClose, cart, setCart, products, points, onOrdered })
       )}
     </Modal>
     {sandboxOrder && (
-      <SandboxCheckout order={sandboxOrder} subtitle={t('store.title')} simulateLocal
-        onClose={() => setSandboxOrder(null)} onSuccess={() => submitOrder('sandbox')} />
+      <SandboxCheckout order={sandboxOrder} subtitle={`${t('store.title')} · ${sandboxOrder.order_no}`}
+        onClose={closePayment} onSuccess={verified} />
     )}
     </>
   )
@@ -222,10 +230,25 @@ function Checkout({ open, onClose, cart, setCart, products, points, onOrdered })
 
 const Line2 = ({ k, v }) => <div className="flex justify-between"><dt>{k}</dt><dd className="tabular-nums">{v}</dd></div>
 
+const PAY_TONE = { cod: 'stone', pending: 'amber', paid: 'green', refunded: 'sky' }
+
 function Orders() {
   const { t } = useTranslation()
   const [orders, setOrders] = useState(null)
   const [error, setError] = useState(null)
+  const [msg, setMsg] = useState(null)
+  const [paying, setPaying] = useState(null)        // gateway payment for an order awaiting payment
+  const [busy, setBusy] = useState(null)
+  const payNow = async (o) => {
+    setBusy(o.id); setError(null); setMsg(null)
+    try { setPaying(await api('/payments/store/order', { method: 'POST', body: { order_id: o.id } })) } catch (e) { setError(e) } finally { setBusy(null) }
+  }
+  const verified = async (paid) => {
+    try {
+      const r = await api('/payments/store/verify', { method: 'POST', body: { provider_order_id: paid.provider_order_id, provider_payment_id: paid.provider_payment_id, signature: paid.signature } })
+      setMsg(t('store.paidOk', { no: r.order_no })); load()
+    } catch (e) { setError(e) } finally { setPaying(null) }
+  }
   const load = () => supabase.from('orders').select('*, order_items(quantity, unit_price, products(name)), order_events(status, note, created_at)')
     .order('created_at', { ascending: false }).then(({ data }) => setOrders(data || []))
   useEffect(() => {
@@ -239,11 +262,18 @@ function Orders() {
   return (
     <div className="space-y-3">
       <ErrorBox error={error} />
+      <Success>{msg}</Success>
+      {paying && <SandboxCheckout order={paying} subtitle={`${t('store.title')} · ${paying.order_no}`} onClose={() => setPaying(null)} onSuccess={verified} />}
       {orders.map((o) => (
         <Card key={o.id} className="p-4">
           <div className="flex justify-between flex-wrap gap-2">
             <div><b className="ref">{o.order_no}</b><div className="ref text-sm text-stone-500">{dateTime(o.created_at)}</div></div>
-            <div className="text-end"><b className="text-lg tabular-nums">{rupees(o.total, 2)}</b><div><Badge tone={ORDER_TONE[o.status]}>{t(`order.status_${o.status}`)}</Badge></div></div>
+            <div className="text-end"><b className="text-lg tabular-nums">{rupees(o.total, 2)}</b>
+              <div className="flex flex-wrap justify-end gap-1 mt-0.5">
+                <Badge tone={ORDER_TONE[o.status]}>{t(`order.status_${o.status}`)}</Badge>
+                <Badge tone={PAY_TONE[o.payment_status] || 'stone'}>{t(`store.pay_${o.payment_status || 'cod'}`)}</Badge>
+              </div>
+            </div>
           </div>
           <div className="text-sm text-stone-600 mt-1">{o.order_items.map((i) => `${tProductName(i.products?.name)} × ${i.quantity}`).join(', ')}</div>
           {(o.offer_discount > 0 || o.points_used > 0) && <div className="text-xs text-green-700">−{rupees(Number(o.offer_discount) + Number(o.points_discount), 2)} ({t('store.pts', { count: o.points_used })})</div>}
@@ -255,9 +285,14 @@ function Orders() {
               })}
             </ol>
           )}
-          {['placed', 'confirmed'].includes(o.status) && (
-            <Button size="sm" variant="ghost" className="mt-2" onClick={() => rpc('cancel_order', { p_order_id: o.id }).then(load).catch(setError)}>{t('store.cancelOrder')}</Button>
-          )}
+          <div className="flex flex-wrap gap-2 mt-2">
+            {o.payment_status === 'pending' && o.status !== 'cancelled' && (
+              <Button size="sm" loading={busy === o.id} onClick={() => payNow(o)}>{t('store.payNow', { amount: rupees(o.total, 2) })}</Button>
+            )}
+            {['placed', 'confirmed'].includes(o.status) && (
+              <Button size="sm" variant="ghost" onClick={() => rpc('cancel_order', { p_order_id: o.id }).then(load).catch(setError)}>{t('store.cancelOrder')}</Button>
+            )}
+          </div>
         </Card>
       ))}
     </div>

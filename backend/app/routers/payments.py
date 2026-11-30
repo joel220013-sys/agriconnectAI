@@ -20,11 +20,12 @@ from fastapi import APIRouter, Depends, HTTPException
 from pydantic import BaseModel, Field
 
 from .. import config
-from ..auth import User, require_role
+from ..auth import User, current_user, require_role
 from ..db import service_tx, user_tx
 
 router = APIRouter(prefix="/payments", tags=["payments"])
 buyer = require_role("buyer")
+farmer = require_role("farmer")
 
 
 
@@ -76,8 +77,9 @@ class SandboxPayIn(BaseModel):
 
 
 @router.post("/sandbox/pay")
-def sandbox_pay(body: SandboxPayIn, user: User = Depends(buyer)):
-    """Simulated gateway: plays the role of the bank/UPI app. Test mode only."""
+def sandbox_pay(body: SandboxPayIn, user: User = Depends(current_user)):
+    """Simulated gateway: plays the role of the bank/UPI app. Test mode only.
+    Serves wallet top-ups (buyers) and Agri Store orders (farmers); the payer must own the payment order."""
     if config.PAYMENT_PROVIDER != "sandbox":
         raise HTTPException(400, "Sandbox gateway disabled")
     with service_tx() as cur:
@@ -103,7 +105,8 @@ class VerifyIn(BaseModel):
 @router.post("/topup/verify")
 def verify(body: VerifyIn, user: User = Depends(buyer)):
     with service_tx() as cur:
-        cur.execute("select id, provider from payment_orders where provider_order_id = %s and buyer_id = %s",
+        cur.execute("""select id, provider from payment_orders
+                        where provider_order_id = %s and buyer_id = %s and purpose = 'wallet_topup'""",
                     (body.provider_order_id, user.id))
         po = cur.fetchone()
         if not po:
@@ -117,6 +120,51 @@ def verify(body: VerifyIn, user: User = Depends(buyer)):
         entry = cur.fetchone()
     return {"status": "credited", "receipt_no": entry["receipt_no"], "amount": float(entry["amount"]),
             "balance": float(entry["balance_after"]), "wallet_entry_id": str(entry["id"])}
+
+
+# ------------------------------------------------------------------ Agri Store orders (Module 7)
+class StoreOrderIn(BaseModel):
+    order_id: str
+
+
+@router.post("/store/order")
+def create_store_payment(body: StoreOrderIn, user: User = Depends(farmer)):
+    """Start an online (sandbox) payment for the farmer's own store order that is awaiting payment."""
+    if config.PAYMENT_PROVIDER != "sandbox":
+        raise HTTPException(400, "Online store payments are available in sandbox mode only")
+    with user_tx(user.id) as cur:     # RLS: a farmer can only see their own orders
+        cur.execute("select id, order_no, total, status::text, payment_status from orders where id = %s", (body.order_id,))
+        o = cur.fetchone()
+    if not o:
+        raise HTTPException(404, "Order not found")
+    if o["status"] == "cancelled" or o["payment_status"] != "pending":
+        raise HTTPException(400, "This order is not awaiting payment")
+    provider_order_id = "order_sbx_" + secrets.token_hex(8)
+    with service_tx() as cur:
+        cur.execute("""insert into payment_orders (buyer_id, amount, provider, provider_order_id, purpose, order_id)
+                       values (%s, %s, 'sandbox', %s, 'store_order', %s) returning id""",
+                    (user.id, o["total"], provider_order_id, o["id"]))
+        po = cur.fetchone()["id"]
+    return {"payment_order_id": str(po), "provider": "sandbox", "provider_order_id": provider_order_id,
+            "amount": float(o["total"]), "currency": "INR", "order_no": o["order_no"]}
+
+
+@router.post("/store/verify")
+def verify_store_payment(body: VerifyIn, user: User = Depends(farmer)):
+    """Check the gateway signature, then mark the order paid (never trusted from the browser)."""
+    with service_tx() as cur:
+        cur.execute("""select id, provider from payment_orders
+                        where provider_order_id = %s and buyer_id = %s and purpose = 'store_order'""",
+                    (body.provider_order_id, user.id))
+        po = cur.fetchone()
+        if not po:
+            raise HTTPException(404, "Payment order not found")
+        expected = _sign(body.provider_order_id, body.provider_payment_id, config.SANDBOX_GATEWAY_SECRET)
+        if not hmac.compare_digest(expected, body.signature):
+            raise HTTPException(400, "Payment signature verification failed - order NOT marked paid")
+        cur.execute("select * from mark_store_order_paid(%s, %s)", (po["id"], body.provider_payment_id))
+        o = cur.fetchone()
+    return {"status": "paid", "order_no": o["order_no"], "amount": float(o["total"]), "payment_status": o["payment_status"]}
 
 
 @router.get("/receipt/{entry_id}")

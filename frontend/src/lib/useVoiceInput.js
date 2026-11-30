@@ -1,7 +1,7 @@
 import { useCallback, useEffect, useRef, useState } from 'react'
 import { useTranslation } from 'react-i18next'
 import { langInfo } from '../i18n'
-import { listenBrowser, recordWav, stopSpeaking, transcribeWav, voiceSupport } from './voice'
+import { invalidateServerVoice, listenBrowser, recordWav, stopSpeaking, transcribeWav, voiceSupport } from './voice'
 
 const MAX_SECONDS = 15
 
@@ -37,7 +37,10 @@ export function useVoiceInput(lang, { onFinal }) {
           try {
             const text = (await transcribeWav(await rec.stop(), lang))?.trim()
             if (text) { setInterim(text); finalRef.current?.(text) } else setError(t('voice.notHeard'))
-          } catch (e) { setError(e.message || String(e)) } finally { setWorking(false) }
+          } catch {
+            invalidateServerVoice()             // e.g. voice credits used up: next tap uses the phone's own recogniser
+            setError(t('voice.serverDown'))
+          } finally { setWorking(false) }
         }
         return
       }

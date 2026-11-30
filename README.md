@@ -12,16 +12,16 @@ Farmers list produce for free, and verified buyers compete in a **stock-market-s
 | # | Module | What's implemented |
 |---|---|---|
 | 1 | Registration & profile | Mobile + OTP login (Supabase Auth), **free** for farmers, role chosen at signup, profile (location/GPS, crops, land, farming type, preferred language), dashboards (including recent/completed transactions) |
-| 2 | Direct marketplace | Crop listings with photos, quantity, grade, harvest date, expected and minimum price, delivery options; buyer search by crop, state, district, grade, quantity and price; real-time direct chat (`direct_messages`) between farmers and verified buyers; post-deal phone contact reveal |
+| 2 | Direct marketplace | Crop listings with photos, quantity, grade, harvest date, expected and minimum price, delivery options; buyer search by crop, state, district, grade, quantity and price; real-time direct chat (`direct_messages`) between a listing's farmer and **verified** buyers (or the buyer in a deal), enforced by row-level security; post-deal phone contact reveal |
 | 3 | Live bidding | Real-time order book over WebSockets, buyers can only **raise** their own bids, minimum-price enforcement, outbid alerts, farmer accepts or rejects, accepting closes the listing and creates a transaction, full `bid_events` history, chart, and platform bid statistics |
-| 4 | AI agent | **LangGraph** agent using **Claude** with 12 tools (crop finder, prices, best market, forecast, my listings and bids, compare bids, rewards, offers, wallet, deals, listing draft). Tools run under the user's own database permissions |
-| 5 | Multilingual voice | UI and voice in 23 languages (22 scheduled + English, RTL for Urdu, Kashmiri and Sindhi). A **Speak** button on every page lets farmers talk to Krishi Mitra and hear the answer; **Listen** buttons read the dashboard, listings and the sell form aloud; new alerts can be read aloud automatically. Speech via **Bhashini / Sarvam AI**, with the device's own voices as fallback — see [Voice](#voice-23-languages) |
+| 4 | AI agent | **LangGraph** agent using **Claude** with 12 tools (crop finder, prices, best market, forecast, my listings and bids, compare bids, rewards, offers, wallet, deals, listing draft). Tools run under the user's own database permissions. Without an AI key, a **basic mode** answers from the same tools: prices, best market for crop/quantity/location, which bid to accept, guided listing (pre-filled form), how bidding works, demand and forecast, points, offers, wallet and deals, with keywords in several Indian languages |
+| 5 | Multilingual voice | UI in 23 languages: 14 fully translated; Kashmiri and Sindhi show Urdu screens, Maithili/Dogri/Bodo/Santali Hindi, Konkani Marathi and Manipuri Bengali until translated (labelled in the picker). RTL for Urdu, Kashmiri and Sindhi. A **Speak** button on every page lets farmers talk to Krishi Mitra and hear the answer; **Listen** buttons read the dashboard, listings and the sell form aloud; new alerts can be read aloud automatically. Speech via **Bhashini / Sarvam AI**, with the device's own voices as fallback — see [Voice](#voice-23-languages) |
 | 6 | Rewards | Points ledger with caps (registration, profile, listing, sale, delivery, accurate info, check-in, assistant use); points are loyalty credits, **not cash** |
-| 7 | Agri Store | Seeds, fertilizer, tools, equipment and irrigation products; farmer-exclusive prices; company offers unlocked with points; points at checkout (max 20%); product comparison; crop-based recommendations; COD & sandbox checkout; order tracking |
-| 8 | Market intelligence | Prices across 18 mandis, 7- and 30-day change, demand signal, **XGBoost** 14-day forecast, net-price market recommendation (transport + commission), platform live bidding stats, OpenStreetMap view |
+| 7 | Agri Store | Seeds, fertilizer, tools, equipment and irrigation products; farmer-exclusive prices; company offers unlocked with points; points at checkout (max 20%); product comparison; crop-based recommendations; cash on delivery or online payment through the sandbox gateway, **verified by the server** (HMAC) before the order is marked paid; unpaid orders cannot ship; cancelled paid orders are marked refunded; order tracking and payment status |
+| 8 | Market intelligence | Prices across 18 mandis, 7- and 30-day change, demand signal, **XGBoost** 14-day forecast, net-price market recommendation (transport + commission), platform live bidding stats, OpenStreetMap view. Demo prices are synthetic and labelled; **Live India Prices** shows only real data.gov.in / CEDA prices (needs a free key) and says "Daily Price Not Available" otherwise |
 | 9 | Buyer wallet | Prepaid wallet, sandbox payment gateway with **HMAC signature verification**, escrow hold → release / refund, receipts, low-balance and payment notifications |
 | 13 | Admin | Stats, buyer verification, suspend users, cancel listings or deals, active bids & live bid feed, order status updates, store products & company offers CRUD |
-| + | Image check | OpenCV heuristic suggests a quality grade from a produce photo |
+| + | Image check | OpenCV heuristic suggests a quality grade from a produce photo (refuses to grade blurry photos) |
 
 ## Architecture
 
@@ -114,6 +114,15 @@ scripts/              migrate, seed prices, import Agmarknet, seed demo marketpl
    - `python scripts/import_agmarknet.py` imports live daily mandi prices when `DATA_GOV_API_KEY` is set.
    - `BHASHINI_*` keys enable server-side Indian-language speech.
    - `PAYMENT_PROVIDER=razorpay` plus test keys switches to Razorpay test mode.
+
+## Tests
+
+| Suite | What it proves | Run |
+|---|---|---|
+| `supabase/tests/demo_flow_test.py` | Database rules for the whole flow (registration, profile, listing, bids, escrow, delivery, points, coupons, RLS). Rolled back. | `python supabase/tests/demo_flow_test.py` |
+| `backend/tests/e2e_workflow_test.py` | The mandatory workflow end to end on the running system, with a real browser: live bid updates, accept and auto-close, transaction, points, wallet history and receipts, sandbox top-up clicked through in the UI, plus invalid input, duplicate rewards, insufficient balance, refunds, unauthorized actions, tampered payment signatures, store payments and backend outage. 71 checks. Creates records marked "E2E test". | `pip install -r backend/requirements-dev.txt`, then start backend and frontend and run `python backend/tests/e2e_workflow_test.py` |
+| `backend/tests/test_india_prices.py` | India Prices endpoints, honest "not available" state, price maths, de-duplication, sync requires login. Cleans up after itself. | `python backend/tests/test_india_prices.py` |
+| `scripts/check_connections.py` | The deployed site, Supabase, Render and the database are wired correctly (14 checks). | `python scripts/check_connections.py` |
 
 ## Demo script (matches the problem statement)
 1. **Farmer** registers with phone + OTP (free, +50 points), completes the profile (+100) and lists *Tomato, 20 quintal, grade A*. "Suggest price with AI" fills in market-based prices (+10 points).

@@ -1,10 +1,20 @@
 """Isolated API router for Indian Agricultural Market Price Tracking."""
-from fastapi import APIRouter, Query
+import threading
+import time
+
+from fastapi import APIRouter, Depends, HTTPException, Query
 from pydantic import BaseModel
 
+from ..auth import User, current_user
 from ..services import india_prices
 
 router = APIRouter(prefix="/india-prices", tags=["india-prices"])
+
+# Refreshing calls data.gov.in / CEDA and writes to the database: logged-in users only, one refresh at a
+# time server-wide, at most one every 20 s, and only admins may skip the per-filter 5-minute cooldown.
+_SYNC_LOCK = threading.Lock()
+_SYNC_MIN_GAP_S = 20
+_last_sync = 0.0
 
 
 class SyncBody(BaseModel):
@@ -50,11 +60,20 @@ def tracker(
 
 
 @router.post("/sync")
-def sync(body: SyncBody):
-    return india_prices.sync_live_prices(
-        state=body.state,
-        district=body.district,
-        commodity=body.commodity,
-        limit=body.limit,
-        force=body.force,
-    )
+def sync(body: SyncBody, user: User = Depends(current_user)):
+    global _last_sync
+    if not _SYNC_LOCK.acquire(blocking=False):
+        raise HTTPException(429, "Prices are already being refreshed. Please try again in a moment.")
+    try:
+        if time.time() - _last_sync < _SYNC_MIN_GAP_S:
+            raise HTTPException(429, "Prices were refreshed a few seconds ago. Please try again shortly.")
+        _last_sync = time.time()
+        return india_prices.sync_live_prices(
+            state=body.state,
+            district=body.district,
+            commodity=body.commodity,
+            limit=max(1, min(body.limit, 1000)),
+            force=body.force and user.role == "admin",
+        )
+    finally:
+        _SYNC_LOCK.release()

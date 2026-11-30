@@ -1,6 +1,6 @@
 import { useEffect, useState } from 'react'
 import { useTranslation } from 'react-i18next'
-import { hasUiTranslation, LANGUAGES, langInfo, setLanguage } from '../i18n'
+import { hasUiTranslation, LANGUAGES, langInfo, setLanguage, uiLanguage } from '../i18n'
 import { supabase } from '../lib/supabase'
 import { allVoiceSupport } from '../lib/voice'
 import { useAuth } from '../context/AuthContext'
@@ -58,7 +58,8 @@ export default function LanguagePicker({ compact, onPick }) {
           className={`rounded-xl border px-2.5 py-2 text-start transition-colors hover:border-green-700 ${i18n.language === l.code ? 'border-green-700 bg-green-50' : 'border-stone-200 bg-white'}`}>
           <span className="block text-base font-semibold leading-snug text-stone-900">{l.native}</span>
           <span className="block text-[11px] text-stone-500">{l.name}</span>
-          {!hasUiTranslation(l.code) && <span className="mt-1 inline-block rounded bg-stone-100 text-stone-500 px-1.5 py-0.5 text-[10px] leading-tight" dir="ltr">{t('voice.uiEnglishOnly')}</span>}
+          {!hasUiTranslation(l.code) && <span className="mt-1 inline-block rounded bg-stone-100 text-stone-500 px-1.5 py-0.5 text-[10px] leading-tight" dir="ltr">
+            {uiLanguage(l.code) !== 'en' ? t('voice.uiShownIn', { lang: langInfo(uiLanguage(l.code)).name }) : t('voice.uiEnglishOnly')}</span>}
           {support && <VoiceBadges s={support[l.code]} code={l.code} />}
         </button>
       ))}

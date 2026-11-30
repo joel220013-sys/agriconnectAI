@@ -119,13 +119,20 @@ NEAREST_VOICE = {"ne": "hi", "gom": "hi", "mai": "hi", "doi": "hi", "brx": "hi",
 SPEAK_TRANSLATED = {"ur": "hi", "ks": "hi", "sd": "hi", "sat": "hi", "mni": "hi"}
 
 
+_sarvam_down_until = 0.0     # set when Sarvam says the credits are used up
+
+
 def _sarvam_on() -> bool:
-    return bool(config.SARVAM_API_KEY)
+    return bool(config.SARVAM_API_KEY) and time.time() >= _sarvam_down_until
 
 
 def _sarvam(path: str, **kw) -> dict:
+    global _sarvam_down_until
     r = httpx.post(SARVAM_URL + path, headers={"api-subscription-key": config.SARVAM_API_KEY}, timeout=60, **kw)
     if r.status_code == 402:
+        # out of credits: stop offering Sarvam for an hour so the app falls back to the device's own voices
+        _sarvam_down_until = time.time() + 3600
+        _CACHE.pop(("languages",), None)
         raise HTTPException(402, "Voice credits are used up")
     if r.status_code == 429:
         raise HTTPException(429, "Voice service is busy, try again in a minute")
@@ -164,7 +171,9 @@ def _voice_for(lang: str, bhashini: dict) -> str | None:
 
 @router.get("/status")
 def status():
-    return {"bhashini": _bhashini_on(), "sarvam": _sarvam_on(), "claude_translation": bool(config.ANTHROPIC_API_KEY)}
+    return {"bhashini": _bhashini_on(), "sarvam": _sarvam_on(),
+            "sarvam_out_of_credits": bool(config.SARVAM_API_KEY) and not _sarvam_on(),
+            "claude_translation": bool(config.ANTHROPIC_API_KEY)}
 
 
 @router.get("/languages")
@@ -173,6 +182,12 @@ def languages():
     hit = _cached(("languages",))
     if hit is not ...:
         return hit
+    if _sarvam_on():   # a 2-character request: answers 402 at once (free) when the credits are used up
+        try:
+            _sarvam("/translate", json={"input": "ok", "source_language_code": "en-IN", "target_language_code": "hi-IN",
+                                        "model": "sarvam-translate:v1"})
+        except HTTPException:
+            pass
     if _bhashini_on():
         with ThreadPoolExecutor(max_workers=8) as pool:
             bh = dict(zip(LANGUAGES, pool.map(_bhashini_probe, LANGUAGES)))

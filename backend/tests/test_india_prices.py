@@ -68,11 +68,13 @@ def run() -> None:
         assert j_empty["crop"]["name_en"] == "Tomato"
         print("  PASS unavailable state returns 'Daily Price Not Available' (no synthetic leak)")
 
+        # refreshing calls external APIs and writes to the database: anonymous callers are refused
         r_sync = client.post("/india-prices/sync", json={"commodity": "Tomato"})
-        assert r_sync.status_code == 200
+        assert r_sync.status_code == 401, r_sync.status_code
+        print("  PASS /india-prices/sync refuses anonymous callers (login required)")
         if not os.environ.get("DATA_GOV_API_KEY", "").strip() and not os.environ.get("CEDA_API_KEY", "").strip():
-            assert r_sync.json()["status"] == "api_key_missing"
-        print("  PASS /india-prices/sync handles env-only keys cleanly without exposing secrets")
+            assert india_prices.sync_live_prices(commodity="Tomato")["status"] == "api_key_missing"
+        print("  PASS sync handles env-only keys cleanly without exposing secrets")
 
         # 6. Insert controlled verification records & test deduplication, deltas, filters, weekly/monthly series
         d_prev = dt.date.today() - dt.timedelta(days=10)

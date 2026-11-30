@@ -5,8 +5,10 @@ Docs:                     http://localhost:8000/docs
 """
 from contextlib import asynccontextmanager
 
-from fastapi import FastAPI
+import psycopg
+from fastapi import FastAPI, Request
 from fastapi.middleware.cors import CORSMiddleware
+from fastapi.responses import JSONResponse
 
 from . import config
 from .db import pool
@@ -34,6 +36,21 @@ for r in (agent.router, market.router, india_prices.router, payments.router, voi
     app.include_router(r)
 
 
+# Business rules live in the database (RAISE in functions/triggers, CHECK constraints, row-level security).
+# Return them as clear 4xx messages instead of a bare 500.
+@app.exception_handler(psycopg.errors.RaiseException)
+@app.exception_handler(psycopg.errors.CheckViolation)
+@app.exception_handler(psycopg.errors.InvalidTextRepresentation)
+async def db_rule_error(_: Request, exc: psycopg.Error):
+    msg = (exc.diag.message_primary or str(exc)).split("\n")[0]
+    return JSONResponse(status_code=400, content={"detail": msg})
+
+
+@app.exception_handler(psycopg.errors.InsufficientPrivilege)
+async def db_forbidden(_: Request, exc: psycopg.Error):
+    return JSONResponse(status_code=403, content={"detail": "Not allowed"})
+
+
 @app.get("/", tags=["meta"])
 def root():
     return {"service": "AgriConnect AI API", "docs": "/docs", "health": "/health"}
@@ -44,4 +61,5 @@ def health():
     with pool.connection() as conn:
         conn.execute("select 1")
     return {"status": "ok", "ai_agent": "claude" if config.ANTHROPIC_API_KEY else "offline-basic",
-            "payments": config.PAYMENT_PROVIDER, "voice": "bhashini" if config.BHASHINI_API_KEY else "browser"}
+            "payments": config.PAYMENT_PROVIDER,
+            "voice": "bhashini" if config.BHASHINI_API_KEY else "sarvam" if config.SARVAM_API_KEY else "browser"}

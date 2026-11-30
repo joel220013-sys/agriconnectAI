@@ -1,0 +1,4 @@
+# Test-only tools (not needed to run the app)
+-r requirements.txt
+playwright>=1.48     # e2e_workflow_test.py drives the installed Chrome (no browser download needed)
+pytest>=8

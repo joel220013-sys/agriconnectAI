@@ -22,7 +22,7 @@ const METHODS = [
   { id: 'wallet', label: 'Wallet', code: 'WALLET', sub: 'PhonePe, Paytm & more' },
 ]
 
-export default function SandboxCheckout({ order, merchant = 'AgriConnect AI', subtitle = 'Wallet top-up', simulateLocal = false, onSuccess, onClose }) {
+export default function SandboxCheckout({ order, merchant = 'AgriConnect AI', subtitle = 'Wallet top-up', onSuccess, onClose }) {
   const [method, setMethod] = useState('upi')
   const [step, setStep] = useState('select')   // select | upi_wait | processing | bank | success | failed
   const [error, setError] = useState(null)
@@ -37,16 +37,9 @@ export default function SandboxCheckout({ order, merchant = 'AgriConnect AI', su
   const settle = async (outcome, reason) => {
     setStep('processing')
     try {
-      let r
-      if (simulateLocal) {
-        await new Promise((res) => setTimeout(res, 700))
-        r = outcome === 'success'
-          ? { status: 'success', provider_order_id: order.provider_order_id, provider_payment_id: 'pay_store_' + Date.now(), method }
-          : { status: 'failed', reason: reason || 'Payment declined (simulated)' }
-      } else {
-        r = await api('/payments/sandbox/pay', { method: 'POST', body: { provider_order_id: order.provider_order_id, method: method === 'wallet' ? 'upi' : method, outcome } })
-        await new Promise((res) => setTimeout(res, 900))
-      }
+      // always through the backend gateway, which signs the result; the caller's backend verifies it
+      const r = await api('/payments/sandbox/pay', { method: 'POST', body: { provider_order_id: order.provider_order_id, method: method === 'wallet' ? 'upi' : method, outcome } })
+      await new Promise((res) => setTimeout(res, 900))
       if (r.status !== 'success') { setError(reason || r.reason); setStep('failed'); return }
       setResult(r); setStep('success')
       setTimeout(() => onSuccess(r), 1400)

@@ -6,7 +6,7 @@
 // Text is never read with a voice of another language: if the UI text isn't translated yet,
 // it is translated first (Bhashini / Claude via the backend), else read in English.
 import { api } from './api'
-import { LANGUAGES, hasUiTranslation, langInfo } from '../i18n'
+import { LANGUAGES, hasUiTranslation, langInfo, uiLanguage } from '../i18n'
 
 // ---------- what can be done in each language ----------
 let serverP = null
@@ -15,6 +15,9 @@ export function serverVoice() {
   if (!serverP) serverP = api('/voice/languages').catch(() => ({ engine: null, languages: {} }))
   return serverP
 }
+
+/** Forget what the server offered (e.g. its voice credits ran out) so the next try re-checks and can use the device. */
+export function invalidateServerVoice() { serverP = null }
 
 /** Voices installed on this device/browser (they load asynchronously in Chrome). */
 export function deviceVoices() {
@@ -68,8 +71,8 @@ export async function allVoiceSupport() {
   return out
 }
 
-/** The language UI strings are actually written in for `lang` (untranslated languages fall back to English). */
-export const uiTextLang = (lang) => (hasUiTranslation(lang) ? lang : 'en')
+/** The language UI strings are actually written in for `lang` (e.g. Hindi for Maithili until it is translated). */
+export const uiTextLang = (lang) => uiLanguage(lang)
 
 // ---------- speaking ----------
 let currentAudio = null
@@ -112,7 +115,7 @@ export async function speak(text, lang, { textLang = lang, onEnd: onEndRaw } = {
     try {
       say = clean((await api('/voice/translate', { method: 'POST', body: { text: say, source: textLang, target: speakLang } })).text)
       sayLang = speakLang
-    } catch { /* no translation engine: read it in the language it is written in */ }
+    } catch { invalidateServerVoice() /* no translation engine: read it in the language it is written in */ }
   }
   if (token !== speakToken) return { ok: false, reason: 'cancelled' }
 
@@ -127,7 +130,7 @@ export async function speak(text, lang, { textLang = lang, onEnd: onEndRaw } = {
       currentAudio.onerror = onEnd
       await currentAudio.play()
       return { ok: true, engine: 'server', lang: sayLang, voiceLang: r.voice_language || sayLang, translated: !!r.translated }
-    } catch { /* fall through to the device voice */ }
+    } catch { invalidateServerVoice() /* fall through to the device voice */ }
   }
   const voice = deviceVoiceFor(await deviceVoices(), sayLang)
   if (!voice) { onEnd(); return { ok: false, reason: 'no-voice', lang: sayLang } }

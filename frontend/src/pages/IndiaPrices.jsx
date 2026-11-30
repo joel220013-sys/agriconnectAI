@@ -1,6 +1,8 @@
 import { useCallback, useEffect, useMemo, useState } from 'react'
+import { Link } from 'react-router-dom'
 import { useTranslation } from 'react-i18next'
 import { api } from '../lib/api'
+import { useAuth } from '../context/AuthContext'
 import { allCrops, CATEGORIES, cropName, searchCrops } from '../lib/crops'
 import { date, rupees } from '../lib/format'
 import { tMarketName, tStateName } from '../lib/dbText'
@@ -30,6 +32,7 @@ function pctLabel(val) {
  */
 export default function IndiaPrices() {
   const { t, i18n } = useTranslation()
+  const { session } = useAuth()          // refreshing from data.gov.in requires login (server-enforced too)
 
   const [query, setQuery] = useState('')
   const [catFilter, setCatFilter] = useState('')
@@ -148,10 +151,12 @@ export default function IndiaPrices() {
   return (
     <div className="space-y-5">
       <PageTitle
-        action={(
+        action={session ? (
           <Button variant="secondary" size="sm" loading={syncing} onClick={triggerSync}>
             {t('indiaPrices.syncBtn')}
           </Button>
+        ) : (
+          <Link to="/login" className="text-sm font-semibold text-green-800 hover:underline">{t('indiaPrices.loginToSync')}</Link>
         )}
       >
         {t('indiaPrices.title')}

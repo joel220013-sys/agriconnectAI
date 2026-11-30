@@ -40,6 +40,10 @@ async def grade(image: UploadFile = File(...), _: User = Depends(current_user)):
     dark = cv2.inRange(hsv, (0, 0, 0), (180, 255, 55))
     blemish = float((dark & cv2.dilate(mask, np.ones((5, 5), np.uint8))).mean() / 255) / coverage
     sharp = float(cv2.Laplacian(cv2.cvtColor(img, cv2.COLOR_BGR2GRAY), cv2.CV_64F).var())
+    if sharp < 15:   # no visible detail: colour alone would give a misleading (often perfect) grade
+        return {"grade": None, "confidence": "low",
+                "message": "Photo is too blurry to grade. Hold the phone steady, move closer and take it again.",
+                "metrics": {"sharpness": round(sharp), "produce_coverage": round(coverage, 2)}}
 
     score = 100 * (0.6 * uniformity + 0.4 * max(0.0, 1 - blemish * 5))
     grade_ = "A" if score >= 80 else "B" if score >= 62 else "C"

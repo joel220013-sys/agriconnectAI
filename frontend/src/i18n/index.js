@@ -34,24 +34,36 @@ export const langInfo = (code) => LANGUAGES.find((l) => l.code === code) || LANG
 // every other locale file is loaded on demand (code-split)
 const loaders = import.meta.glob(['./locales/*.json', '!./locales/en.json'], { import: 'default' })
 
+/** true when the UI text for this language is fully translated */
+export const hasUiTranslation = (code) => code === 'en' || Boolean(loaders[`./locales/${code}.json`])
+
+// Until a language has its own screen translation, show the closest translated language a speaker
+// is likely to read (same script and/or widely understood), not English. The language picker says so.
+export const UI_FALLBACK = { ks: 'ur', sd: 'ur', mai: 'hi', doi: 'hi', brx: 'hi', sat: 'hi', gom: 'mr', mni: 'bn' }
+
+/** The language the screens are actually shown in for `code`. */
+export const uiLanguage = (code) =>
+  hasUiTranslation(code) ? code : (UI_FALLBACK[code] && hasUiTranslation(UI_FALLBACK[code]) ? UI_FALLBACK[code] : 'en')
+
+async function ensureBundle(code) {
+  if (code === 'en' || i18n.hasResourceBundle(code, 'translation')) return
+  const load = loaders[`./locales/${code}.json`]
+  if (load) i18n.addResourceBundle(code, 'translation', await load(), true, true)
+}
+
 export async function setLanguage(code) {
-  if (!i18n.hasResourceBundle(code, 'translation')) {
-    const load = loaders[`./locales/${code}.json`]
-    if (load) i18n.addResourceBundle(code, 'translation', await load(), true, true)
-  }
+  await ensureBundle(code)
+  if (UI_FALLBACK[code]) await ensureBundle(UI_FALLBACK[code])
   await i18n.changeLanguage(code)
   localStorage.setItem('lang', code)
   document.documentElement.lang = code
   document.documentElement.dir = langInfo(code).rtl ? 'rtl' : 'ltr'
 }
 
-/** true when the UI text for this language is fully translated (others fall back to English) */
-export const hasUiTranslation = (code) => code === 'en' || Boolean(loaders[`./locales/${code}.json`])
-
 i18n.use(initReactI18next).init({
   resources: { en: { translation: en } },
   lng: 'en',
-  fallbackLng: 'en',
+  fallbackLng: { ...Object.fromEntries(Object.entries(UI_FALLBACK).map(([k, v]) => [k, [v, 'en']])), default: ['en'] },
   interpolation: { escapeValue: false },
 })
 
