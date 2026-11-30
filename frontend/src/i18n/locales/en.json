@@ -522,5 +522,32 @@
     "indigenous": "Indigenous & rare",
     "regulated": "Regulated",
     "nursery": "Planting material"
+  },
+  "voice": {
+    "fab": "Speak",
+    "fabLabel": "Tap and speak to Krishi Mitra",
+    "title": "Krishi Mitra — speak to me",
+    "tapToSpeak": "Tap the green button and speak",
+    "listening": "Listening… tap again when you finish",
+    "thinking": "Thinking…",
+    "tryAsking": "Or tap a question:",
+    "openForm": "Open the filled form",
+    "fullChat": "Open full chat",
+    "autoRead": "Read new alerts aloud",
+    "stop": "Stop",
+    "preparing": "Preparing…",
+    "hearSummary": "Hear my summary",
+    "hearListing": "Hear this listing",
+    "hearMyListing": "Hear it",
+    "noBidsYet": "no bids yet",
+    "farmerSummary": "Namaste {{name}}. You have {{active}} crops open for bidding with {{bids}} bids. You have earned {{earned}} and have {{points}} reward points.",
+    "badgeSpeak": "Reads aloud",
+    "badgeListen": "Hears you",
+    "textOnly": "Text only on this device",
+    "cantListen": "Speaking to the app in {{lang}} is not available on this phone yet. Please type, or pick another language.",
+    "noVoice": "This phone has no {{lang}} voice yet, so it cannot read aloud in {{lang}}.",
+    "readInEnglish": "Read in English — translation for your language is not set up yet.",
+    "micDenied": "Please allow the microphone to speak to the app.",
+    "notHeard": "I did not hear anything. Tap and try again."
   }
 }

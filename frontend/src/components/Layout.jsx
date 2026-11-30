@@ -3,6 +3,7 @@ import { useTranslation } from 'react-i18next'
 import { useAuth } from '../context/AuthContext'
 import Notifications from './Notifications'
 import LanguagePicker from './LanguagePicker'
+import VoiceFab from './VoiceFab'
 import { rupees, num } from '../lib/format'
 
 const NAV = {
@@ -60,6 +61,7 @@ export default function Layout() {
         </nav>
       </header>
 
+      <VoiceFab />
       <main className="app-main flex-1 max-w-7xl w-full mx-auto px-4 sm:px-6 py-7 sm:py-9 pb-28">
         <Outlet />
       </main>

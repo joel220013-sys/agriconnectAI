@@ -54,6 +54,17 @@ def chat(body: ChatIn, user: User = Depends(current_user)):
     else:
         result = offline_reply(body.message, user.id, user.role)
 
+    # The offline fallback answers in English; translate it so it can be read and spoken in the farmer's language.
+    result["reply_language"] = language if result.get("stop_reason") != "offline" else "en"
+    if result["reply_language"] != language:
+        from .voice import translate_text
+        try:
+            translated = translate_text(result["reply"], "en", language)
+        except Exception:
+            translated = None
+        if translated:
+            result["reply"], result["reply_language"] = translated, language
+
     with service_tx() as cur:
         cur.execute("""insert into chat_messages (conversation_id, user_id, role, content, language, metadata)
                        values (%s, %s, 'assistant', %s, %s, %s::jsonb)""",

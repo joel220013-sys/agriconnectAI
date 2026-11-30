@@ -15,7 +15,7 @@ Farmers list produce for free, and verified buyers compete in a **stock-market-s
 | 2 | Direct marketplace | Crop listings with photos, quantity, grade, harvest date, expected and minimum price, delivery options; buyer search by crop, district, grade, quantity and price; contact details shared only after a deal |
 | 3 | Live bidding | Real-time order book over WebSockets, buyers can only **raise** their own bids, minimum-price enforcement, outbid alerts, farmer accepts or rejects, accepting closes the listing and creates a transaction, full `bid_events` history and chart |
 | 4 | AI agent | **LangGraph** agent using **Claude** with 11 tools (prices, best market, forecast, my listings and bids, compare bids, rewards, offers, wallet, deals, listing draft). Tools run under the user's own database permissions |
-| 5 | Multilingual voice | UI in 22 languages plus English (with RTL layout for Urdu, Kashmiri and Sindhi), agent replies in the user's language, speech-to-text and text-to-speech via **Bhashini** with the browser Web Speech API as fallback |
+| 5 | Multilingual voice | 23 languages (22 scheduled + English, RTL for Urdu, Kashmiri and Sindhi). A **Speak** button on every page lets farmers talk to Krishi Mitra and hear the answer; **Listen** buttons read the dashboard, listings and the sell form aloud; new alerts can be read aloud automatically. Speech via **Bhashini**, with the device's own voices as fallback — see [Voice](#voice-23-languages) |
 | 6 | Rewards | Points ledger with caps (registration, profile, listing, sale, delivery, accurate info, check-in, assistant use); points are loyalty credits, **not cash** |
 | 7 | Agri Store | Seeds, fertilizer, tools, equipment and irrigation products; farmer-exclusive prices; company offers unlocked with points; points at checkout (max 20%); product comparison; crop-based recommendations; order tracking |
 | 8 | Market intelligence | Prices across 18 mandis, 7- and 30-day change, demand signal, **XGBoost** 14-day forecast, net-price market recommendation (transport + commission), OpenStreetMap view |
@@ -134,7 +134,8 @@ scripts/              migrate, seed prices, seed demo marketplace, translate UI,
 | GET | `/market/recommend?crop=&quantity=&unit=&lat=&lng=` | Best mandis by net price |
 | POST | `/payments/topup/order` → `/payments/sandbox/pay` → `/payments/topup/verify` | Wallet top-up with signature verification |
 | GET | `/payments/receipt/{entry_id}` | Wallet receipt |
-| GET/POST | `/voice/status`, `/voice/asr`, `/voice/tts`, `/voice/translate` | Bhashini speech and translation |
+| GET | `/voice/languages` | Per-language support: `{engine, languages: {code: {name, asr, tts, translation}}}` |
+| GET/POST | `/voice/status`, `/voice/asr`, `/voice/tts`, `/voice/translate` | Bhashini speech; translation via Bhashini, else Claude |
 | POST | `/quality/grade` | Produce photo → suggested grade |
 
 **Database RPC** (called from the browser with `supabase.rpc`; every function checks the caller):
@@ -142,6 +143,25 @@ scripts/              migrate, seed prices, seed demo marketplace, translate UI,
 
 ## ML model
 `backend/app/ml/train_price_model.py` trains one gradient-boosted model per forecast horizon (1–14 trading days) across all mandi/crop series. It uses scale-free features (returns over 1/7/14/28 days, moving-average gaps, volatility, arrivals, seasonality) and is evaluated on the last 30 trading days against a naive "price stays the same" baseline (`models/metrics.json`). On the current demo data it is **3% better than naive at 7 days and 5% better at 14 days**. Forecasts are shown with a 95% band and labelled as estimates.
+
+## Voice (23 languages)
+
+Built for farmers who find reading and typing hard:
+
+- **Speak button (every page):** tap once, speak in your language. Krishi Mitra answers on screen and aloud, and can open the right screen (for example "sell 10 quintal tomato" opens a pre-filled sell form).
+- **Listen buttons:** dashboard summary, each listing, and the sell-form preview.
+- **Read alerts aloud:** optional; new bids and other alerts are spoken as they arrive.
+- **Language picker** shows, per language, whether this device can read aloud and hear you.
+
+Engines, per language, best first (`frontend/src/lib/voice.js`, `backend/app/routers/voice.py`):
+
+| | 1st choice | Fallback | If neither |
+|---|---|---|---|
+| Speech → text | Bhashini ASR | Browser recogniser (Chrome/Edge/Android: en, hi, bn, gu, kn, ml, mr, ta, te, ur, ne, pa) | Type instead (the app says so) |
+| Text → speech | Bhashini TTS | A voice of the same language installed on the device | The app says no voice is available (it never reads one language with another language's voice) |
+| Translation of text to be spoken | Bhashini | Claude | Read in English, with a note |
+
+Without Bhashini keys only the device's voices are used, so coverage depends on the phone or browser: Edge and Android cover more Indian languages than desktop Chrome. To cover all 22 scheduled languages, register at [bhashini.gov.in](https://bhashini.gov.in) (free) and set `BHASHINI_USER_ID` and `BHASHINI_API_KEY` on the backend. `/voice/languages` then reports exactly which languages Bhashini serves.
 
 ## Crop catalogue
 About **1,250 crops** are built from the *World Agricultural Master Catalogue* (30 categories, 1,691 entries) by `scripts/build_crop_catalogue.py`:

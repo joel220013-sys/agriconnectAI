@@ -1,19 +1,148 @@
-// Voice in/out (Module 5).
-// Preferred: Bhashini via backend (/voice/asr, /voice/tts) — covers Indian languages server-side.
-// Fallback: browser Web Speech API (SpeechRecognition + speechSynthesis).
+// Voice in/out for all 23 app languages (Module 5).
+//
+// For each language the best available engine is used:
+//   speak : Bhashini TTS (server)  ->  a matching voice installed on the device  ->  none
+//   listen: Bhashini ASR (server)  ->  the browser's speech recognition          ->  none
+// Text is never read with a voice of another language: if the UI text isn't translated yet,
+// it is translated first (Bhashini / Claude via the backend), else read in English.
 import { api } from './api'
-import { langInfo } from '../i18n'
+import { LANGUAGES, hasUiTranslation, langInfo } from '../i18n'
 
-let bhashini = null
-export async function bhashiniEnabled() {
-  if (bhashini === null) {
-    try { bhashini = (await api('/voice/status')).bhashini } catch { bhashini = false }
-  }
-  return bhashini
+// ---------- what can be done in each language ----------
+let serverP = null
+/** Server-side voice support per language (cached for the session). */
+export function serverVoice() {
+  if (!serverP) serverP = api('/voice/languages').catch(() => ({ engine: null, languages: {} }))
+  return serverP
 }
 
+/** Voices installed on this device/browser (they load asynchronously in Chrome). */
+export function deviceVoices() {
+  if (!window.speechSynthesis) return Promise.resolve([])
+  const now = speechSynthesis.getVoices()
+  if (now.length) return Promise.resolve(now)
+  return new Promise((resolve) => {
+    const done = () => resolve(speechSynthesis.getVoices())
+    speechSynthesis.addEventListener('voiceschanged', done, { once: true })
+    setTimeout(done, 1500)
+  })
+}
+
+const base = (tag) => (tag || '').toLowerCase().replace('_', '-').split('-')[0]
+
+/** Best device voice for a language: same language, preferring natural/online voices and the Indian locale. */
+function deviceVoiceFor(voices, lang) {
+  const tag = langInfo(lang).speech.toLowerCase()
+  const want = base(tag)
+  const score = (v) => (v.lang.toLowerCase().replace('_', '-') === tag ? 4 : 0) + (/natural|online|google/i.test(v.name) ? 2 : 0) + (v.localService ? 0 : 1)
+  return voices.filter((v) => base(v.lang) === want).sort((a, b) => score(b) - score(a))[0] || null
+}
+
+// Languages the browser's own speech recognition (Chrome/Edge, Android) handles well.
+const DEVICE_STT = new Set(['en', 'hi', 'bn', 'gu', 'kn', 'ml', 'mr', 'ta', 'te', 'ur', 'ne', 'pa'])
 export const browserSttSupported = () => Boolean(window.SpeechRecognition || window.webkitSpeechRecognition)
 
+/** { speak, listen, translate } for one language; speak/listen are 'bhashini' | 'device' | null. */
+export async function voiceSupport(lang) {
+  const [server, voices] = await Promise.all([serverVoice(), deviceVoices()])
+  const s = server.languages?.[lang] || {}
+  return {
+    speak: s.tts ? 'bhashini' : deviceVoiceFor(voices, lang) ? 'device' : null,
+    listen: s.asr ? 'bhashini' : browserSttSupported() && DEVICE_STT.has(lang) ? 'device' : null,
+    translate: lang === 'en' || hasUiTranslation(lang) || !!s.translation,
+  }
+}
+
+/** voiceSupport for all 23 languages, keyed by code. */
+export async function allVoiceSupport() {
+  const out = {}
+  await Promise.all(LANGUAGES.map(async (l) => { out[l.code] = await voiceSupport(l.code) }))
+  return out
+}
+
+/** The language UI strings are actually written in for `lang` (untranslated languages fall back to English). */
+export const uiTextLang = (lang) => (hasUiTranslation(lang) ? lang : 'en')
+
+// ---------- speaking ----------
+let currentAudio = null
+let speakToken = 0
+
+const clean = (text) => String(text || '').replace(/[*_#`>|]/g, '').replace(/\s+/g, ' ').trim()
+
+/** Split long text into sentence-sized pieces (browsers cut off long utterances). */
+function chunks(text, max = 220) {
+  const parts = text.match(/[^.!?।॥\n]+[.!?।॥]?/g) || [text]
+  const out = []
+  let cur = ''
+  for (const p of parts) {
+    if ((cur + p).length > max && cur) { out.push(cur.trim()); cur = '' }
+    cur += p
+  }
+  if (cur.trim()) out.push(cur.trim())
+  return out
+}
+
+/**
+ * Speak `text` in `lang`. `textLang` is the language the text is written in (default: same).
+ * Resolves to { ok, engine, lang } — ok=false with reason 'no-voice' when nothing can speak this language.
+ */
+export async function speak(text, lang, { textLang = lang, onEnd: onEndRaw } = {}) {
+  stopSpeaking()
+  const token = ++speakToken
+  // onEnd fires exactly once: when speech finishes, fails, or is stopped by anyone
+  let ended = false
+  const onEnd = () => { if (!ended) { ended = true; stopListeners.delete(onEnd); onEndRaw?.() } }
+  stopListeners.add(onEnd)
+  let say = clean(text)
+  if (!say) { onEnd(); return { ok: false, reason: 'empty' } }
+  let sayLang = textLang
+
+  if (textLang !== lang) {                                   // translate first so the voice matches the words
+    try {
+      say = clean((await api('/voice/translate', { method: 'POST', body: { text: say, source: textLang, target: lang } })).text)
+      sayLang = lang
+    } catch { /* no translation engine: read it in the language it is written in */ }
+  }
+  if (token !== speakToken) return { ok: false, reason: 'cancelled' }
+
+  const sup = await voiceSupport(sayLang)
+  if (sup.speak === 'bhashini') {
+    try {
+      const { audio_base64 } = await api('/voice/tts', { method: 'POST', body: { text: say, language: sayLang } })
+      if (token !== speakToken) return { ok: false, reason: 'cancelled' }
+      currentAudio = new Audio(`data:audio/wav;base64,${audio_base64}`)
+      currentAudio.onended = onEnd
+      currentAudio.onerror = onEnd
+      await currentAudio.play()
+      return { ok: true, engine: 'bhashini', lang: sayLang }
+    } catch { /* fall through to the device voice */ }
+  }
+  const voice = deviceVoiceFor(await deviceVoices(), sayLang)
+  if (!voice) { onEnd(); return { ok: false, reason: 'no-voice', lang: sayLang } }
+  const pieces = chunks(say)
+  pieces.forEach((piece, i) => {
+    const u = new SpeechSynthesisUtterance(piece)
+    u.voice = voice
+    u.lang = voice.lang
+    u.rate = 0.95                                            // a little slower: easier to follow
+    if (i === pieces.length - 1) { u.onend = onEnd; u.onerror = onEnd }
+    speechSynthesis.speak(u)
+  })
+  return { ok: true, engine: 'device', lang: sayLang }
+}
+
+const stopListeners = new Set()
+
+export function stopSpeaking() {
+  speakToken++
+  currentAudio?.pause(); currentAudio = null
+  window.speechSynthesis?.cancel()
+  const pending = [...stopListeners]
+  stopListeners.clear()
+  pending.forEach((fn) => fn())
+}
+
+// ---------- listening ----------
 /** Browser speech recognition. Returns a stop() function. */
 export function listenBrowser(lang, { onResult, onEnd, onError }) {
   const SR = window.SpeechRecognition || window.webkitSpeechRecognition
@@ -37,16 +166,15 @@ export async function recordWav() {
   const ctx = new AudioContext()
   const src = ctx.createMediaStreamSource(stream)
   const node = ctx.createScriptProcessor(4096, 1, 1)
-  const chunks = []
-  node.onaudioprocess = (e) => chunks.push(new Float32Array(e.inputBuffer.getChannelData(0)))
+  const buffers = []
+  node.onaudioprocess = (e) => buffers.push(new Float32Array(e.inputBuffer.getChannelData(0)))
   src.connect(node); node.connect(ctx.destination)
   return {
     async stop() {
       node.disconnect(); src.disconnect(); stream.getTracks().forEach((t) => t.stop())
       const rate = ctx.sampleRate
       await ctx.close()
-      const pcm = downsample(concat(chunks), rate, 16000)
-      return encodeWav(pcm, 16000)
+      return encodeWav(downsample(concat(buffers), rate, 16000), 16000)
     },
   }
 }
@@ -58,36 +186,10 @@ export async function transcribeWav(blob, lang) {
   return (await api('/voice/asr', { method: 'POST', form })).text
 }
 
-let currentAudio = null
-/** Speak text in the given language (Bhashini TTS if available, else browser voice). */
-export async function speak(text, lang) {
-  stopSpeaking()
-  const clean = text.replace(/[*_#`>|]/g, '').replace(/\s+/g, ' ').trim()
-  if (await bhashiniEnabled()) {
-    try {
-      const { audio_base64 } = await api('/voice/tts', { method: 'POST', body: { text: clean, language: lang } })
-      currentAudio = new Audio(`data:audio/wav;base64,${audio_base64}`)
-      await currentAudio.play()
-      return
-    } catch { /* fall through to browser voice */ }
-  }
-  if (!window.speechSynthesis) return
-  const u = new SpeechSynthesisUtterance(clean)
-  u.lang = langInfo(lang).speech
-  const voice = speechSynthesis.getVoices().find((v) => v.lang?.toLowerCase().startsWith(lang))
-  if (voice) u.voice = voice
-  speechSynthesis.speak(u)
-}
-
-export function stopSpeaking() {
-  currentAudio?.pause(); currentAudio = null
-  window.speechSynthesis?.cancel()
-}
-
-function concat(chunks) {
-  const out = new Float32Array(chunks.reduce((n, c) => n + c.length, 0))
+function concat(parts) {
+  const out = new Float32Array(parts.reduce((n, c) => n + c.length, 0))
   let o = 0
-  for (const c of chunks) { out.set(c, o); o += c.length }
+  for (const c of parts) { out.set(c, o); o += c.length }
   return out
 }
 
@@ -110,3 +212,7 @@ function encodeWav(samples, rate) {
   samples.forEach((s, i) => v.setInt16(44 + i * 2, Math.max(-1, Math.min(1, s)) * 0x7fff, true))
   return new Blob([buf], { type: 'audio/wav' })
 }
+
+// ---------- preferences ----------
+export const autoReadEnabled = () => localStorage.getItem('autoRead') === '1'
+export const setAutoRead = (on) => localStorage.setItem('autoRead', on ? '1' : '0')

@@ -3,6 +3,7 @@ import { useTranslation } from 'react-i18next'
 import { useNavigate } from 'react-router-dom'
 import { supabase } from '../lib/supabase'
 import { timeAgo } from '../lib/format'
+import { autoReadEnabled, speak } from '../lib/voice'
 import { useAuth } from '../context/AuthContext'
 
 const TYPE_CODE = { bid: 'B', outbid: 'B', accepted: 'OK', payment: '₹', payment_due: 'P', low_balance: 'W', reward: 'R',
@@ -10,7 +11,7 @@ const TYPE_CODE = { bid: 'B', outbid: 'B', accepted: 'OK', payment: '₹', payme
 
 /** Bell with a live (WebSocket) feed of the user's notifications + toast for new ones. */
 export default function Notifications() {
-  const { t } = useTranslation()
+  const { t, i18n } = useTranslation()
   const { user } = useAuth()
   const nav = useNavigate()
   const [items, setItems] = useState([])
@@ -27,12 +28,14 @@ export default function Notifications() {
         (p) => {
           setItems((xs) => [p.new, ...xs].slice(0, 30))
           setToast(p.new)
+          // alerts are written by the server in English; speak() translates when it can
+          if (autoReadEnabled()) speak(`${p.new.title}. ${p.new.body || ''}`, i18n.language, { textLang: 'en' })
           clearTimeout(timer.current)
           timer.current = setTimeout(() => setToast(null), 5000)
         })
       .subscribe()
     return () => { supabase.removeChannel(ch); clearTimeout(timer.current) }
-  }, [user])
+  }, [user, i18n])
 
   const unread = items.filter((n) => !n.is_read).length
 

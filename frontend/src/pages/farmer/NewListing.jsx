@@ -9,6 +9,7 @@ import { date, dateTime, localInput, rupees } from '../../lib/format'
 import { cropName, getCrop } from '../../lib/crops'
 import CropPicker from '../../components/CropPicker'
 import CropImage from '../../components/CropImage'
+import SpeakButton from '../../components/SpeakButton'
 
 const DELIVERY = [['farm_pickup', 'farmPickup'], ['deliver_to_buyer', 'deliverToBuyer'], ['mandi_handover', 'mandiHandover']]
 export default function NewListing() {
@@ -214,7 +215,11 @@ function ListingPreview({ f }) {
   ]
   return (
     <Card className="overflow-hidden">
-      <div className="px-5 pt-4 pb-3 text-xs font-semibold uppercase tracking-wide text-stone-500">{t('listing.preview')}</div>
+      <div className="px-5 pt-4 pb-3 flex items-center justify-between gap-2">
+        <span className="text-xs font-semibold uppercase tracking-wide text-stone-500">{t('listing.preview')}</span>
+        {crop && <SpeakButton compact label={t('voice.hearMyListing')}
+          text={() => `${cropName(crop.id)}. ${rows.map(([k, v]) => `${k}: ${v}`).join('. ')}. ${t('listing.totalValue')}: ${qty && price ? rupees(qty * price) : '—'}.`} />}
+      </div>
       {crop ? (
         <div className="px-5">
           <CropImage id={crop.id} className="w-full aspect-[16/10]" rounded="rounded-xl" />

@@ -5,6 +5,7 @@ import { supabase, rpc } from '../../lib/supabase'
 import { useAuth } from '../../context/AuthContext'
 import { Button, Card, Empty, Loading, Stat } from '../../components/ui'
 import ListingCard from '../../components/ListingCard'
+import SpeakButton from '../../components/SpeakButton'
 import { num, rupees, timeAgo } from '../../lib/format'
 
 export default function FarmerDashboard() {
@@ -53,7 +54,11 @@ export default function FarmerDashboard() {
     <div className="space-y-6">
       <div className="flex flex-wrap items-center justify-between gap-3">
         <h1 className="dashboard-heading">{t('farmer.hello', { name: profile.full_name || '' })}</h1>
-        <Button variant="amber" size="sm" onClick={doCheckin} disabled={!!checkin}>{checkin ? `${t('farmer.checkedIn')}` : `${t('farmer.checkin')}`}</Button>
+        <div className="flex flex-wrap items-center gap-2">
+          <SpeakButton label={t('voice.hearSummary')} text={() => t('voice.farmerSummary', {
+            name: profile.full_name || '', active: active.length, bids: liveBids, earned: rupees(earned), points: num(profile.farmer?.reward_points) })} />
+          <Button variant="amber" size="sm" onClick={doCheckin} disabled={!!checkin}>{checkin ? `${t('farmer.checkedIn')}` : `${t('farmer.checkin')}`}</Button>
+        </div>
       </div>
 
       {!profile.profile_completed && (

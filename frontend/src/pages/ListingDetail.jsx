@@ -9,6 +9,7 @@ import { date, num, rupees, timeAgo, dateTime } from '../lib/format'
 import { C, baseScales, lineInteraction } from '../lib/chartTheme'
 import { cropName } from '../lib/crops'
 import CropImage from '../components/CropImage'
+import SpeakButton from '../components/SpeakButton'
 
 const DELIVERY_KEY = { farm_pickup: 'farmPickup', deliver_to_buyer: 'deliverToBuyer', mandi_handover: 'mandiHandover' }
 
@@ -118,6 +119,17 @@ export default function ListingDetail() {
                   ? <Badge tone={listing.status === 'sold' ? 'green' : 'stone'}>{t('listing.closedShort')} · {t(`listing.status_${listing.status}`)}</Badge>
                   : <Badge tone="green"><span className="live-dot">●</span>{t('listing.status_active')}</Badge>}
             </div>
+            <SpeakButton label={t('voice.hearListing')} text={() => [
+              `${cropName(listing.crop_id)}${listing.variety ? `, ${listing.variety}` : ''}.`,
+              `${t('common.quantity')}: ${num(listing.quantity)} ${unit}.`,
+              `${t('listing.grade')}: ${t(`listing.grade${listing.quality_grade}`)}.`,
+              `${t('listing.expectedPrice', { unit })}: ${rupees(listing.expected_price)}.`,
+              `${t('listing.minPrice', { unit })}: ${rupees(listing.min_price)}.`,
+              listing.status === 'sold' ? `${t('listing.soldTitle')}. ${t('listing.soldPrice')}: ${rupees(accepted?.price_per_unit ?? listing.highest_bid)}.`
+                : closed ? t('listing.withdrawnNote')
+                  : ended ? `${t('listing.biddingEnded')}.`
+                    : `${t('farmer.highestBid')}: ${listing.highest_bid ? rupees(listing.highest_bid) : t('voice.noBidsYet')}. ${t('listing.activeBids')}: ${bids.filter((b) => b.status === 'active').length}.`,
+            ].join(' ')} />
             <dl className="grid grid-cols-2 gap-3 text-sm">
               <Info k={t('common.quantity')} v={`${num(listing.quantity)} ${unit}`} />
               <Info k={t('listing.grade')} v={t(`listing.grade${listing.quality_grade}`)} />

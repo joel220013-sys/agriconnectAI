@@ -3,8 +3,11 @@ import { useNavigate } from 'react-router-dom'
 import { useTranslation } from 'react-i18next'
 import { api } from '../lib/api'
 import { useAuth } from '../context/AuthContext'
-import { bhashiniEnabled, browserSttSupported, listenBrowser, recordWav, speak, stopSpeaking, transcribeWav } from '../lib/voice'
+import { speak, stopSpeaking } from '../lib/voice'
+import { useVoiceInput } from '../lib/useVoiceInput'
 import { Button, Card, ErrorBox } from '../components/ui'
+import SpeakButton from '../components/SpeakButton'
+import { MicIcon } from '../components/VoiceFab'
 
 /** Module 4 + 5 — "Krishi Mitra" multilingual AI agent with voice in/out. */
 export default function Assistant() {
@@ -16,10 +19,8 @@ export default function Assistant() {
   const [input, setInput] = useState('')
   const [conv, setConv] = useState(null)
   const [busy, setBusy] = useState(false)
-  const [listening, setListening] = useState(false)
   const [autoSpeak, setAutoSpeak] = useState(true)
   const [error, setError] = useState(null)
-  const stopRef = useRef(null)
   const endRef = useRef(null)
   const usedVoice = useRef(false)
 
@@ -36,36 +37,16 @@ export default function Assistant() {
       const voice = usedVoice.current
       const r = await api('/agent/chat', { method: 'POST', body: { message: q, conversation_id: conv, language: lang, voice } })
       setConv(r.conversation_id)
-      setMsgs((m) => [...m, { role: 'assistant', text: r.reply, actions: r.actions, tools: r.tools_used }])
-      if (autoSpeak && voice) speak(r.reply, lang)
+      const replyLang = r.reply_language || lang
+      setMsgs((m) => [...m, { role: 'assistant', text: r.reply, lang: replyLang, actions: r.actions, tools: r.tools_used }])
+      if (autoSpeak && voice) speak(r.reply, lang, { textLang: replyLang })
     } catch (e) { setError(e) } finally { setBusy(false); usedVoice.current = false }
   }
 
-  const mic = async () => {
-    if (listening) { stopRef.current?.(); return }
-    setError(null); stopSpeaking()
-    usedVoice.current = true
-    if (await bhashiniEnabled()) {
-      try {
-        const rec = await recordWav()
-        setListening(true)
-        stopRef.current = async () => {
-          setListening(false)
-          const text = await transcribeWav(await rec.stop(), lang)
-          if (text) send(text)
-        }
-      } catch (e) { setError(e) }
-      return
-    }
-    if (!browserSttSupported()) { setError(t('assistant.voiceUnsupported')); return }
-    setListening(true)
-    let finalText = ''
-    stopRef.current = listenBrowser(lang, {
-      onResult: (text, isFinal) => { setInput(text); if (isFinal) finalText = text },
-      onEnd: () => { setListening(false); if (finalText) send(finalText) },
-      onError: (e) => { setListening(false); setError(e === 'not-allowed' ? 'Microphone permission denied' : e) },
-    })
-  }
+  const voiceIn = useVoiceInput(lang, { onFinal: (text) => { usedVoice.current = true; send(text) } })
+  const listening = voiceIn.listening
+  useEffect(() => { if (voiceIn.listening) setInput(voiceIn.interim) }, [voiceIn.listening, voiceIn.interim])
+  const mic = () => { setError(null); voiceIn.toggle() }
 
   const starters = profile?.role === 'buyer' ? ['q1', 'q5', 'q6'] : ['q1', 'q2', 'q3', 'q4', 'q5', 'q6']
 
@@ -95,7 +76,7 @@ export default function Assistant() {
               {m.text}
               {m.role === 'assistant' && (
                 <div className="flex flex-wrap gap-2 mt-2">
-                  <button className="text-xs text-green-800 font-semibold" onClick={() => speak(m.text, lang)}> {t('common.listen')}</button>
+                  <SpeakButton text={m.text} textLang={m.lang} compact />
                   {m.actions?.filter((a) => a.type === 'open_listing_form').map((a, j) => (
                     <Button key={j} size="sm" onClick={() => nav('/sell', { state: { prefill: a.prefill } })}> {t('assistant.openForm')}</Button>
                   ))}
@@ -109,11 +90,11 @@ export default function Assistant() {
         <div ref={endRef} />
       </Card>
 
-      <ErrorBox error={error} />
+      <ErrorBox error={error || voiceIn.error} />
       <form onSubmit={(e) => { e.preventDefault(); send() }} className="flex gap-2 mt-3">
-        <button type="button" onClick={mic} aria-pressed={listening} aria-label={t('common.speak')}
-          className={`w-14 h-14 shrink-0 rounded-full text-2xl grid place-items-center text-white ${listening ? 'bg-red-600 animate-pulse' : 'bg-amber-500'}`}>
-          {listening ? 'Stop' : t('common.speak')}
+        <button type="button" onClick={mic} aria-pressed={listening} disabled={voiceIn.working} aria-label={listening ? t('voice.stop') : t('common.speak')}
+          className={`w-14 h-14 shrink-0 rounded-full grid place-items-center text-white ${listening ? 'bg-red-600 animate-pulse' : voiceIn.working ? 'bg-stone-400' : 'bg-green-800 hover:bg-green-900'}`}>
+          <MicIcon size={26} />
         </button>
         <input className="flex-1 rounded-2xl border border-stone-300 px-4 text-base" value={input} onChange={(e) => setInput(e.target.value)}
           placeholder={listening ? t('assistant.listening') : t('assistant.placeholder')} lang={lang} />
