@@ -5,7 +5,7 @@ import { Line } from 'react-chartjs-2'
 import { supabase, rpc } from '../lib/supabase'
 import { useAuth } from '../context/AuthContext'
 import { Badge, Button, Card, ErrorBox, Field, inputCls, Loading, Modal, Success, Empty } from '../components/ui'
-import { cropEmoji, date, num, rupees, timeAgo, dateTime } from '../lib/format'
+import { date, num, rupees, timeAgo, dateTime } from '../lib/format'
 import { C, baseScales, lineInteraction } from '../lib/chartTheme'
 
 const DELIVERY_KEY = { farm_pickup: 'farmPickup', deliver_to_buyer: 'deliverToBuyer', mandi_handover: 'mandiHandover' }
@@ -84,14 +84,14 @@ export default function ListingDetail() {
           <div className="h-52 bg-stone-100">
             {listing.images?.[0]
               ? <img src={listing.images[0]} alt="" className="w-full h-full object-cover" />
-              : <div className="h-full grid place-items-center text-8xl" aria-hidden>{cropEmoji(listing.crop_id)}</div>}
+              : <div className="crop-placeholder h-full grid place-items-center" aria-hidden="true"><span>{t(`crops.${listing.crop_id}`)}</span></div>}
           </div>
           {listing.images?.length > 1 && (
             <div className="flex gap-2 p-2 overflow-x-auto">{listing.images.slice(1).map((src) => <img key={src} src={src} alt="" className="w-16 h-16 object-cover rounded-lg" />)}</div>
           )}
           <div className="p-5 space-y-3">
             <div className="flex justify-between items-start gap-2">
-              <h1 className="text-2xl font-bold">{cropEmoji(listing.crop_id)} {t(`crops.${listing.crop_id}`)}{listing.variety ? ` · ${listing.variety}` : ''}</h1>
+              <h1 className="text-2xl font-bold tracking-tight">{t(`crops.${listing.crop_id}`)}{listing.variety ? ` · ${listing.variety}` : ''}</h1>
               <Badge tone={listing.status === 'active' ? 'green' : 'sky'}>{listing.status === 'active' && <span className="live-dot">●</span>}{t(`listing.status_${listing.status}`)}</Badge>
             </div>
             <dl className="grid grid-cols-2 gap-3 text-sm">
@@ -108,7 +108,7 @@ export default function ListingDetail() {
             {listing.description && <p className="text-stone-700">{listing.description}</p>}
             {isOwner && listing.status === 'active' && (
               <Button variant="ghost" size="sm" onClick={() => window.confirm(t('listing.confirmCancel')) && act('cancel_listing', { p_listing_id: id }, t('common.saved'))}>
-                🗑️ {t('listing.cancelListing')}
+                 {t('listing.cancelListing')}
               </Button>
             )}
           </div>
@@ -118,7 +118,7 @@ export default function ListingDetail() {
         <div className="lg:col-span-3 space-y-5">
           <Card className="p-5">
             <div className="flex items-center justify-between mb-3">
-              <h2 className="text-lg font-bold">📊 {t('listing.orderBook')}</h2>
+              <h2 className="text-lg font-bold"> {t('listing.orderBook')}</h2>
               {listing.status === 'active' && <Badge tone="red"><span className="live-dot">●</span> {t('listing.live')}</Badge>}
             </div>
             <div className="grid grid-cols-3 gap-3 mb-4 text-center">
@@ -127,7 +127,7 @@ export default function ListingDetail() {
               <MiniStat label={t('farmer.minPrice')} value={rupees(listing.min_price)} />
             </div>
 
-            {bids.length === 0 ? <Empty icon="⏳">{t('listing.noBids')}</Empty> : (
+            {bids.length === 0 ? <Empty icon="">{t('listing.noBids')}</Empty> : (
               <div className="overflow-x-auto -mx-5">
                 <table className="w-full text-sm">
                   <thead className="text-stone-500 text-xs uppercase">
@@ -142,9 +142,9 @@ export default function ListingDetail() {
                         <tr key={b.id} className={`border-t border-stone-100 ${flash === b.id ? 'flash' : ''} ${b.status === 'accepted' ? 'bg-green-50' : ''}`}>
                           <td className="px-5 py-3">
                             <div className="font-semibold flex items-center gap-1 flex-wrap">
-                              {i === 0 && b.status === 'active' && <Badge tone="amber">🏆 {t('listing.best')}</Badge>}
+                              {i === 0 && b.status === 'active' && <Badge tone="amber"> {t('listing.best')}</Badge>}
                               {b.buyer_id === profile?.id ? t('listing.you') : (n.business_name || n.full_name || '—')}
-                              {n.verification === 'approved' && <span title={t('common.verified')} aria-label={t('common.verified')}>✅</span>}
+                              {n.verification === 'approved' && <span title={t('common.verified')} aria-label={t('common.verified')}></span>}
                             </div>
                             <div className="text-xs text-stone-400">{timeAgo(b.updated_at)}{b.note ? ` · “${b.note}”` : ''}</div>
                           </td>
@@ -182,7 +182,7 @@ export default function ListingDetail() {
             <p>{t('listing.confirmAccept', { price: rupees(confirm.price_per_unit), unit, qty: num(confirm.quantity), total: rupees(confirm.total_amount) })}</p>
             <div className="flex gap-2 justify-end">
               <Button variant="ghost" onClick={() => setConfirm(null)}>{t('common.cancel')}</Button>
-              <Button loading={busy} onClick={() => act('accept_bid', { p_bid_id: confirm.id }, `🎉 ${t('listing.accepted')}`)}>✅ {t('common.confirm')}</Button>
+              <Button loading={busy} onClick={() => act('accept_bid', { p_bid_id: confirm.id }, ` ${t('listing.accepted')}`)}> {t('common.confirm')}</Button>
             </div>
           </div>
         )}
@@ -230,8 +230,8 @@ function BidForm({ listing, myBid, top, wallet, unit, onPlaced }) {
   return (
     <Card className="p-5">
       <div className="flex justify-between items-center mb-3">
-        <h2 className="text-lg font-bold">{myBid ? `⬆️ ${t('bid.raise')}` : `💰 ${t('bid.place')}`}</h2>
-        {myBid && <Badge tone={leading ? 'green' : 'amber'}>{leading ? `🏆 ${t('bid.leading')}` : `⚠️ ${t('bid.outbid')}`}</Badge>}
+        <h2 className="text-lg font-bold">{myBid ? ` ${t('bid.raise')}` : ` ${t('bid.place')}`}</h2>
+        {myBid && <Badge tone={leading ? 'green' : 'amber'}>{leading ? ` ${t('bid.leading')}` : ` ${t('bid.outbid')}`}</Badge>}
       </div>
       <form onSubmit={submit} className="space-y-3">
         <div className="grid sm:grid-cols-2 gap-3">

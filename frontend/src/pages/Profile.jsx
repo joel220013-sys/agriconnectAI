@@ -4,7 +4,6 @@ import { supabase, rpc, unwrap } from '../lib/supabase'
 import { useAuth } from '../context/AuthContext'
 import { Badge, Button, Card, ErrorBox, Field, inputCls, PageTitle, Success } from '../components/ui'
 import LanguagePicker from '../components/LanguagePicker'
-import { cropEmoji } from '../lib/format'
 
 const STATES = ['Andhra Pradesh', 'Assam', 'Bihar', 'Chhattisgarh', 'Delhi', 'Goa', 'Gujarat', 'Haryana', 'Himachal Pradesh',
   'Jammu and Kashmir', 'Jharkhand', 'Karnataka', 'Kerala', 'Madhya Pradesh', 'Maharashtra', 'Manipur', 'Meghalaya', 'Mizoram',
@@ -65,8 +64,8 @@ export default function Profile() {
       <PageTitle>{t('profile.title')}</PageTitle>
       {profile.role === 'farmer' && (
         <div className="mb-4">{profile.profile_completed
-          ? <Badge tone="green">✅ {t('profile.completed')}</Badge>
-          : <div className="rounded-xl bg-amber-50 border border-amber-200 px-4 py-3 text-amber-900 font-medium">⭐ {t('profile.complete', { points: 100 })}</div>}
+          ? <Badge tone="green"> {t('profile.completed')}</Badge>
+          : <div className="rounded-xl bg-amber-50 border border-amber-200 px-4 py-3 text-amber-900 font-medium"> {t('profile.complete', { points: 100 })}</div>}
         </div>
       )}
       <form onSubmit={save} className="space-y-4">
@@ -100,13 +99,13 @@ export default function Profile() {
                 {crops.map(({ id }) => (
                   <button type="button" key={id} onClick={() => toggleCrop(id)} aria-pressed={f.crops.includes(id)}
                     className={`px-3 py-1.5 rounded-full border text-sm ${f.crops.includes(id) ? 'bg-green-700 text-white border-green-700' : 'bg-white border-stone-300'}`}>
-                    {cropEmoji(id)} {t(`crops.${id}`)}
+                    {t(`crops.${id}`)}
                   </button>
                 ))}
               </div>
             </div>
             <div className="flex items-center gap-3">
-              <Button type="button" variant="secondary" onClick={gps}>📍 {t('profile.useGps')}</Button>
+              <Button type="button" variant="secondary" onClick={gps}> {t('profile.useGps')}</Button>
               <span className="text-sm text-stone-600 tabular-nums">{f.lat ? `${f.lat}, ${f.lng}` : t('profile.location')}</span>
             </div>
           </Card>
@@ -133,7 +132,7 @@ export default function Profile() {
       </form>
 
       <Card className="p-5 mt-6">
-        <h2 className="font-bold mb-3">🌐 {t('common.language')}</h2>
+        <h2 className="font-bold mb-3"> {t('common.language')}</h2>
         <LanguagePicker />
       </Card>
       <Button variant="ghost" className="mt-4" onClick={signOut}>{t('common.logout')}</Button>

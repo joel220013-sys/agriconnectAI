@@ -18,7 +18,13 @@
     "hero": "Your crop. Your price.", "sub": "Buyers compete for your produce in live bidding — like a stock market. Registration is free.",
     "farmerCta": "I am a farmer", "buyerCta": "I am a buyer", "chooseLang": "Choose your language",
     "f1": "Free registration, no commission", "f2": "Live bids from many buyers", "f3": "Market prices & AI advice",
-    "f4": "Reward points for tools & seeds", "f5": "Talk in your language", "f6": "Safe payment through escrow"
+    "f4": "Reward points for tools & seeds", "f5": "Talk in your language", "f6": "Safe payment through escrow",
+    "eyebrow": "DIRECT AGRICULTURAL MARKETPLACE", "note": "Built for farmers and buyers across India · Available in 23 languages",
+    "previewTop": "MARKETPLACE OVERVIEW", "liveBidding": "LIVE BIDDING", "previewTitle": "A clearer route from farm to market",
+    "commission": "SELLER COMMISSION", "discovery": "PRICE DISCOVERY", "openBidding": "Open bidding",
+    "featuresEyebrow": "A BETTER WAY TO TRADE", "featuresTitle": "Tools for a more connected food system",
+    "regionEyebrow": "MADE FOR EVERY REGION", "regionSub": "Use the marketplace in a language that feels familiar.",
+    "footer": "Direct trade for Indian agriculture"
   },
   "auth": {
     "title": "Login with mobile number", "phone": "Mobile number", "sendOtp": "Send OTP", "otp": "Enter the 6-digit OTP",

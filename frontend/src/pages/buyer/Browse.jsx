@@ -3,7 +3,6 @@ import { useTranslation } from 'react-i18next'
 import { supabase } from '../../lib/supabase'
 import { Card, Empty, Field, inputCls, Loading, PageTitle } from '../../components/ui'
 import ListingCard from '../../components/ListingCard'
-import { cropEmoji } from '../../lib/format'
 
 /** Buyer search: crop, district, grade, quantity and price filters (Module 2). */
 export default function Browse() {
@@ -41,12 +40,12 @@ export default function Browse() {
   const set = (k) => (e) => setQ({ ...q, [k]: e.target.value })
   return (
     <div>
-      <PageTitle>🔎 {t('buyer.find')}</PageTitle>
+      <PageTitle> {t('buyer.find')}</PageTitle>
       <Card className="p-4 mb-5 grid grid-cols-2 lg:grid-cols-5 gap-3">
         <Field label={t('listing.crop')}>
           <select className={inputCls} value={q.crop} onChange={set('crop')}>
             <option value="">{t('common.all')}</option>
-            {crops.map((c) => <option key={c.id} value={c.id}>{cropEmoji(c.id)} {t(`crops.${c.id}`)}</option>)}
+            {crops.map((c) => <option key={c.id} value={c.id}>{t(`crops.${c.id}`)}</option>)}
           </select>
         </Field>
         <Field label={t('buyer.district')}><input className={inputCls} value={q.district} onChange={set('district')} /></Field>
@@ -58,7 +57,7 @@ export default function Browse() {
         <Field label={`${t('common.quantity')} ≥`}><input className={inputCls} type="number" min="0" value={q.minQty} onChange={set('minQty')} /></Field>
         <Field label={t('buyer.maxPrice')}><input className={inputCls} type="number" min="0" value={q.maxPrice} onChange={set('maxPrice')} /></Field>
       </Card>
-      {!rows ? <Loading /> : rows.length === 0 ? <Card><Empty icon="🔍">{t('buyer.noResults')}</Empty></Card> : (
+      {!rows ? <Loading /> : rows.length === 0 ? <Card><Empty icon="">{t('buyer.noResults')}</Empty></Card> : (
         <>
           <p className="text-sm text-stone-500 mb-3">{t('buyer.results', { count: rows.length })}</p>
           <div className="grid sm:grid-cols-2 lg:grid-cols-3 gap-4">{rows.map((l) => <ListingCard key={l.id} l={l} />)}</div>

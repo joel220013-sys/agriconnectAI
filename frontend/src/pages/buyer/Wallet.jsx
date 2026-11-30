@@ -27,17 +27,17 @@ export default function Wallet() {
 
   return (
     <div className="space-y-5">
-      <PageTitle action={<Button onClick={() => setOpen(true)}>➕ {t('wallet.add')}</Button>}>💳 {t('wallet.title')}</PageTitle>
+      <PageTitle action={<Button onClick={() => setOpen(true)}> {t('wallet.add')}</Button>}> {t('wallet.title')}</PageTitle>
       <Success>{msg}</Success>
       <div className="grid sm:grid-cols-2 gap-3">
-        <Stat icon="💳" label={t('wallet.balance')} value={rupees(w.balance, 2)} sub={low ? `🪫 ${t('wallet.lowBalance')}` : null} />
-        <Stat icon="🔒" label={t('wallet.held')} value={rupees(w.held, 2)} tone="sky" />
+        <Stat icon="" label={t('wallet.balance')} value={rupees(w.balance, 2)} sub={low ? ` ${t('wallet.lowBalance')}` : null} />
+        <Stat icon="" label={t('wallet.held')} value={rupees(w.held, 2)} tone="sky" />
       </div>
       <p className="text-sm text-stone-500">{t('wallet.optionalNote')}</p>
 
       <Card>
         <h2 className="font-bold px-5 pt-4 pb-2">{t('wallet.history')}</h2>
-        {entries.length === 0 ? <Empty icon="🧾">{t('common.none')}</Empty> : (
+        {entries.length === 0 ? <Empty icon="">{t('common.none')}</Empty> : (
           <div className="overflow-x-auto">
             <table className="w-full text-sm">
               <thead className="text-xs text-stone-500 uppercase"><tr>
@@ -71,7 +71,7 @@ export default function Wallet() {
             <Row k={t('wallet.balanceAfter')} v={rupees(receipt.balance_after, 2)} />
             <Row k={t('wallet.held')} v={rupees(receipt.held_after, 2)} />
             <p className="text-stone-500">{receipt.description}</p>
-            <Button variant="secondary" className="w-full" onClick={() => window.print()}>🖨️ Print</Button>
+            <Button variant="secondary" className="w-full" onClick={() => window.print()}> Print</Button>
           </div>
         )}
       </Modal>
@@ -115,8 +115,8 @@ function TopupModal({ open, onClose, onDone }) {
           </Field>
           <div className="flex gap-2">{[5000, 10000, 50000, 100000].map((a) => <button key={a} className="flex-1 rounded-lg border border-stone-300 py-1.5 text-sm" onClick={() => setAmount(a)}>{rupees(a)}</button>)}</div>
           <div className="rounded-xl bg-sky-50 border border-sky-200 p-3 text-sm text-sky-900">
-            🧪 {t('wallet.sandbox')}
-            <div className="mt-1 flex gap-3 text-lg" aria-hidden>📲 💳 🏦 👛</div>
+             {t('wallet.sandbox')}
+            <div className="mt-1 flex gap-3 text-lg" aria-hidden>   </div>
           </div>
           <ErrorBox error={error} />
           <Button size="lg" className="w-full" loading={busy} disabled={Number(amount) < 100} onClick={proceed}>{t('wallet.pay', { amount: rupees(amount) })}</Button>

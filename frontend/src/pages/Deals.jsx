@@ -4,7 +4,7 @@ import { useTranslation } from 'react-i18next'
 import { supabase, rpc } from '../lib/supabase'
 import { useAuth } from '../context/AuthContext'
 import { Badge, Button, Card, Empty, ErrorBox, Field, inputCls, Loading, Modal, PageTitle } from '../components/ui'
-import { cropEmoji, dateTime, num, rupees } from '../lib/format'
+import { dateTime, num, rupees } from '../lib/format'
 
 const TONE = { pending_payment: 'amber', paid: 'sky', completed: 'green', cancelled: 'stone' }
 
@@ -46,9 +46,9 @@ export default function Deals() {
   const isBuyer = profile.role === 'buyer'
   return (
     <div>
-      <PageTitle>🤝 {t('deal.title')}</PageTitle>
+      <PageTitle> {t('deal.title')}</PageTitle>
       <ErrorBox error={error} />
-      {rows.length === 0 ? <Card><Empty icon="🤝">{t('deal.noDeals')}</Empty></Card> : (
+      {rows.length === 0 ? <Card><Empty icon="">{t('deal.noDeals')}</Empty></Card> : (
         <div className="space-y-3 mt-3">
           {rows.map((d) => {
             const other = names[isBuyer ? d.farmer_id : d.buyer_id]
@@ -56,10 +56,10 @@ export default function Deals() {
               <Card key={d.id} className="p-4">
                 <div className="flex flex-wrap justify-between gap-3">
                   <div>
-                    <div className="font-bold text-lg">{cropEmoji(d.crop_id)} {t(`crops.${d.crop_id}`)} · {num(d.quantity)} {t(`common.${d.unit}`)}</div>
+                    <div className="font-bold text-lg">{t(`crops.${d.crop_id}`)} · {num(d.quantity)} {t(`common.${d.unit}`)}</div>
                     <div className="text-sm text-stone-500">{d.receipt_no} · {dateTime(d.created_at)}</div>
                     <div className="text-sm">{isBuyer ? t('deal.farmer') : t('deal.buyer')}: <b>{other?.full_name || '—'}</b> {other?.district ? `(${other.district})` : ''}</div>
-                    {contact[d.id] && <div className="text-sm">📞 <a className="text-green-700 font-semibold" href={`tel:${contact[d.id].phone}`}>+{contact[d.id].phone}</a></div>}
+                    {contact[d.id] && <div className="text-sm"> <a className="text-green-700 font-semibold" href={`tel:${contact[d.id].phone}`}>+{contact[d.id].phone}</a></div>}
                   </div>
                   <div className="text-end">
                     <div className="text-2xl font-extrabold tabular-nums">{rupees(d.total_amount)}</div>
@@ -72,14 +72,14 @@ export default function Deals() {
                 </div>
                 <div className="flex flex-wrap gap-2 mt-3">
                   <Link to={`/listing/${d.listing_id}`}><Button size="sm" variant="ghost">{t('common.view')}</Button></Link>
-                  {d.status !== 'cancelled' && !contact[d.id] && <Button size="sm" variant="ghost" onClick={() => showContact(d.id)}>📞 {t('deal.contact')}</Button>}
-                  {isBuyer && d.status === 'pending_payment' && <Button size="sm" loading={busy === d.id + 'pay'} onClick={() => run(d.id + 'pay', 'pay_transaction', { p_transaction_id: d.id })}>💳 {t('deal.payNow')}</Button>}
-                  {isBuyer && d.status === 'paid' && <Button size="sm" onClick={() => setDeliver(d)}>📦 {t('deal.confirmDelivery')}</Button>}
+                  {d.status !== 'cancelled' && !contact[d.id] && <Button size="sm" variant="ghost" onClick={() => showContact(d.id)}> {t('deal.contact')}</Button>}
+                  {isBuyer && d.status === 'pending_payment' && <Button size="sm" loading={busy === d.id + 'pay'} onClick={() => run(d.id + 'pay', 'pay_transaction', { p_transaction_id: d.id })}> {t('deal.payNow')}</Button>}
+                  {isBuyer && d.status === 'paid' && <Button size="sm" onClick={() => setDeliver(d)}> {t('deal.confirmDelivery')}</Button>}
                   {['pending_payment', 'paid'].includes(d.status) && (
                     <Button size="sm" variant="ghost" loading={busy === d.id + 'c'} onClick={() => {
                       const reason = window.prompt(t('deal.cancelReason'))
                       if (reason !== null) run(d.id + 'c', 'cancel_transaction', { p_transaction_id: d.id, p_reason: reason || null })
-                    }}>↩️ {t('deal.cancel')}</Button>
+                    }}> {t('deal.cancel')}</Button>
                   )}
                 </div>
               </Card>
@@ -103,11 +103,11 @@ function DeliveryModal({ deal, onClose, onConfirm, busy }) {
         <label className="flex items-center gap-2"><input type="checkbox" className="w-5 h-5" checked={ok} onChange={(e) => setOk(e.target.checked)} />{t('deal.qualityOk')}</label>
         <Field label={t('deal.rating')}>
           <div className="flex gap-1 text-3xl" role="radiogroup">
-            {[1, 2, 3, 4, 5].map((n) => <button key={n} type="button" role="radio" aria-checked={rating === n} aria-label={`${n}`} onClick={() => setRating(n)}>{n <= rating ? '★' : '☆'}</button>)}
+            {[1, 2, 3, 4, 5].map((n) => <button key={n} type="button" role="radio" aria-checked={rating === n} aria-label={`${n}`} onClick={() => setRating(n)}>{n <= rating ? '' : ''}</button>)}
           </div>
         </Field>
         {deal && <p className="text-sm text-stone-600">{rupees(deal.total_amount)} → {t('deal.payout_released')}</p>}
-        <Button className="w-full" size="lg" loading={busy} onClick={() => onConfirm(ok, rating)}>✅ {t('common.confirm')}</Button>
+        <Button className="w-full" size="lg" loading={busy} onClick={() => onConfirm(ok, rating)}> {t('common.confirm')}</Button>
       </div>
     </Modal>
   )

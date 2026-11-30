@@ -5,8 +5,8 @@ import { supabase } from '../lib/supabase'
 import { timeAgo } from '../lib/format'
 import { useAuth } from '../context/AuthContext'
 
-const ICON = { bid: '🔔', outbid: '⚠️', accepted: '🎉', payment: '💳', payment_due: '⏳', low_balance: '🪫', reward: '⭐',
-  order: '📦', listing_closed: '🔒', bid_rejected: '✖️', payout: '💰', cancelled: '↩️', system: 'ℹ️', message: '💬' }
+const TYPE_CODE = { bid: 'B', outbid: 'B', accepted: 'OK', payment: '₹', payment_due: 'P', low_balance: 'W', reward: 'R',
+  order: 'O', listing_closed: 'L', bid_rejected: 'B', payout: '₹', cancelled: 'C', system: 'I', message: 'M' }
 
 /** Bell with a live (WebSocket) feed of the user's notifications + toast for new ones. */
 export default function Notifications() {
@@ -59,8 +59,10 @@ export default function Notifications() {
     <>
       <div className="relative">
         <button onClick={() => setOpen((o) => !o)} aria-label={`${t('nav.notifications')} (${unread})`}
-          className="relative w-11 h-11 rounded-full hover:bg-white/10 grid place-items-center text-xl">
-          🔔
+          className="notification-trigger relative w-10 h-10 rounded-full hover:bg-stone-100 grid place-items-center text-stone-600">
+          <svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+            <path d="M18 8a6 6 0 0 0-12 0c0 7-3 7-3 9h18c0-2-3-2-3-9"/><path d="M10 21h4"/>
+          </svg>
           {unread > 0 && <span className="absolute top-1 right-1 min-w-5 h-5 px-1 rounded-full bg-amber-400 text-stone-900 text-xs font-bold grid place-items-center">{unread}</span>}
         </button>
         {open && (
@@ -73,7 +75,7 @@ export default function Notifications() {
             {items.map((n) => (
               <button key={n.id} onClick={() => go(n)}
                 className={`w-full text-start px-4 py-3 border-b border-stone-100 hover:bg-stone-50 flex gap-3 ${n.is_read ? '' : 'bg-green-50/60'}`}>
-                <span aria-hidden>{ICON[n.type] || '🔔'}</span>
+                <span className="notification-type-mark" aria-hidden="true">{TYPE_CODE[n.type] || 'I'}</span>
                 <span className="min-w-0">
                   <span className="block font-semibold text-sm">{n.title}</span>
                   {n.body && <span className="block text-sm text-stone-600">{n.body}</span>}
@@ -87,7 +89,7 @@ export default function Notifications() {
       {toast && (
         <button onClick={() => { go(toast); setToast(null) }} role="status"
           className="fixed bottom-24 sm:bottom-6 start-1/2 -translate-x-1/2 rtl:translate-x-1/2 z-50 bg-stone-900 text-white rounded-2xl shadow-xl px-4 py-3 flex gap-3 max-w-sm text-start">
-          <span aria-hidden>{ICON[toast.type] || '🔔'}</span>
+          <span aria-hidden>{ICON[toast.type] || ''}</span>
           <span><b className="block text-sm">{toast.title}</b><span className="text-sm text-stone-300">{toast.body}</span></span>
         </button>
       )}

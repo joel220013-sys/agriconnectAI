@@ -35,11 +35,3 @@ export function timeAgo(d) {
   return rtf.format(-Math.round(s / 86400), 'day')
 }
 
-export const CROP_EMOJI = {
-  rice: '🌾', wheat: '🌾', maize: '🌽', ragi: '🌾', jowar: '🌾', tomato: '🍅', onion: '🧅', potato: '🥔',
-  green_chilli: '🌶️', cabbage: '🥬', dry_chilli: '🌶️', turmeric: '🟡', pepper: '⚫', cotton: '☁️',
-  sugarcane: '🎋', arecanut: '🌰', coconut: '🥥', coffee: '☕', groundnut: '🥜', soybean: '🫘',
-  sunflower: '🌻', tur: '🫘', moong: '🫛', banana: '🍌', mango: '🥭',
-}
-
-export const cropEmoji = (id) => CROP_EMOJI[id] || '🌱'

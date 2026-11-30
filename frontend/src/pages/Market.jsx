@@ -6,7 +6,7 @@ import 'leaflet/dist/leaflet.css'
 import { api } from '../lib/api'
 import { useAuth } from '../context/AuthContext'
 import { Badge, Button, Card, ErrorBox, Field, inputCls, Loading, PageTitle, Stat } from '../components/ui'
-import { cropEmoji, date, rupees, num } from '../lib/format'
+import { date, rupees, num } from '../lib/format'
 import { C, baseScales, lineInteraction } from '../lib/chartTheme'
 
 const DEMAND_TONE = { strong: 'green', weak: 'red', steady: 'stone', unknown: 'stone' }
@@ -39,13 +39,13 @@ export default function Market() {
 
   return (
     <div className="space-y-5">
-      <PageTitle>📈 {t('market.title')}</PageTitle>
+      <PageTitle> {t('market.title')}</PageTitle>
       <ErrorBox error={error} />
       <div className="flex gap-2 overflow-x-auto pb-1" role="tablist" aria-label={t('market.selectCrop')}>
         {crops.map((c) => (
           <button key={c.id} role="tab" aria-selected={crop === c.id} onClick={() => setCrop(c.id)}
             className={`px-3 py-2 rounded-full border whitespace-nowrap font-medium ${crop === c.id ? 'bg-green-700 text-white border-green-700' : 'bg-white border-stone-300'}`}>
-            {cropEmoji(c.id)} {t(`crops.${c.id}`)}
+            {t(`crops.${c.id}`)}
           </button>
         ))}
       </div>
@@ -53,10 +53,10 @@ export default function Market() {
       {!ins ? <Loading /> : (
         <>
           <div className="grid grid-cols-2 lg:grid-cols-4 gap-3">
-            <Stat icon="⚖️" label={t('market.avg')} value={rupees(ins.average_price)} sub={`/ ${t('common.quintal')}`} />
-            <Stat icon="🏆" label={t('market.best')} value={rupees(best?.modal_price)} sub={best?.market} tone="amber" />
-            <Stat icon="📅" label={t('market.trend30')} value={avg30 === null ? '—' : `${avg30 > 0 ? '+' : ''}${avg30.toFixed(1)}%`} tone="sky" />
-            <Stat icon="🤖" label={t('market.forecast')} tone="stone"
+            <Stat icon="" label={t('market.avg')} value={rupees(ins.average_price)} sub={`/ ${t('common.quintal')}`} />
+            <Stat icon="" label={t('market.best')} value={rupees(best?.modal_price)} sub={best?.market} tone="amber" />
+            <Stat icon="" label={t('market.trend30')} value={avg30 === null ? '—' : `${avg30 > 0 ? '+' : ''}${avg30.toFixed(1)}%`} tone="sky" />
+            <Stat icon="" label={t('market.forecast')} tone="stone"
               value={fc?.trend ? `${fc.trend.change_pct > 0 ? '+' : ''}${fc.trend.change_pct}%` : '—'}
               sub={fc?.trend ? `${t(`market.${fc.trend.direction}`)} → ${rupees(fc.trend.in_14_days)}` : null} />
           </div>
@@ -87,7 +87,7 @@ export default function Market() {
             </Card>
             <MandiMap markets={ins.markets} />
           </div>
-          <p className="text-xs text-stone-500">ℹ️ {t('market.modelNote')} {t('market.dataNote')}</p>
+          <p className="text-xs text-stone-500"> {t('market.modelNote')} {t('market.dataNote')}</p>
         </>
       )}
     </div>
@@ -156,11 +156,11 @@ function Recommend({ crop }) {
 
   return (
     <Card className="p-5 space-y-3">
-      <h2 className="font-bold">📍 {t('market.recommend')}</h2>
+      <h2 className="font-bold"> {t('market.recommend')}</h2>
       <div className="flex flex-wrap gap-3 items-end">
         <Field label={`${t('market.quantity')} (${t('common.quintal')})`}><input className={`${inputCls} w-32`} type="number" min="1" value={qty} onChange={(e) => setQty(e.target.value)} /></Field>
-        {!loc && <Button variant="secondary" onClick={() => navigator.geolocation?.getCurrentPosition((p) => setLoc({ lat: p.coords.latitude, lng: p.coords.longitude }), (e) => setError(e))}>📍 {t('profile.useGps')}</Button>}
-        <Button onClick={run} loading={busy}>🤖 {t('market.recommend')}</Button>
+        {!loc && <Button variant="secondary" onClick={() => navigator.geolocation?.getCurrentPosition((p) => setLoc({ lat: p.coords.latitude, lng: p.coords.longitude }), (e) => setError(e))}> {t('profile.useGps')}</Button>}
+        <Button onClick={run} loading={busy}> {t('market.recommend')}</Button>
       </div>
       <ErrorBox error={error} />
       {res && (
@@ -172,7 +172,7 @@ function Recommend({ crop }) {
             <tbody>
               {res.recommendations.map((r, i) => (
                 <tr key={r.market_id} className={`border-t border-stone-100 ${i === 0 ? 'bg-green-50 font-semibold' : ''}`}>
-                  <td className="py-2">{i === 0 && '🏆 '}{r.market}<div className="text-xs text-stone-500 font-normal">{r.state}</div></td>
+                  <td className="py-2">{i === 0 && ' '}{r.market}<div className="text-xs text-stone-500 font-normal">{r.state}</div></td>
                   <td className="px-2 text-end tabular-nums">{rupees(r.modal_price)}</td>
                   <td className="px-2 text-end tabular-nums">{r.distance_km === null ? '—' : `${num(r.distance_km)} km`}</td>
                   <td className="px-2 text-end tabular-nums">−{rupees(r.transport_per_quintal)}</td>
@@ -183,7 +183,7 @@ function Recommend({ crop }) {
             </tbody>
           </table>
           {res.agriconnect?.open_listings > 0 && (
-            <p className="mt-3 rounded-xl bg-amber-50 border border-amber-200 px-3 py-2 text-sm">🌾 <b>{t('market.platform')}:</b> {t('market.platformNote', { bid: rupees(res.agriconnect.best_bid), count: res.agriconnect.open_listings })}</p>
+            <p className="mt-3 rounded-xl bg-amber-50 border border-amber-200 px-3 py-2 text-sm"> <b>{t('market.platform')}:</b> {t('market.platformNote', { bid: rupees(res.agriconnect.best_bid), count: res.agriconnect.open_listings })}</p>
           )}
         </div>
       )}
@@ -199,7 +199,7 @@ function MandiMap({ markets }) {
   return (
     <Card className="overflow-hidden">
       <div className="flex justify-between items-center px-5 pt-4 pb-2">
-        <h2 className="font-bold">🗺️ {t('market.map')}</h2>
+        <h2 className="font-bold"> {t('market.map')}</h2>
         <div className="flex items-center gap-1 text-xs text-stone-500" aria-hidden>
           {rupees(lo)} {SEQ.map((c) => <span key={c} className="w-4 h-3 inline-block" style={{ background: c }} />)} {rupees(hi)}
         </div>

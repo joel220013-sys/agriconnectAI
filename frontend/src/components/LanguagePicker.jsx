@@ -37,7 +37,7 @@ export default function LanguagePicker({ compact, onPick }) {
   return (
     <>
       <button onClick={() => setOpen(true)} className="px-2.5 py-1.5 rounded-lg hover:bg-white/10 text-sm font-semibold" aria-label={t('common.language')}>
-        🌐 <span className="hidden sm:inline">{langInfo(i18n.language).native}</span>
+         <span className="hidden sm:inline">{langInfo(i18n.language).native}</span>
       </button>
       <Modal open={open} onClose={() => setOpen(false)} title={t('landing.chooseLang')} wide>{grid}</Modal>
     </>

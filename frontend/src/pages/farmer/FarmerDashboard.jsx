@@ -52,30 +52,30 @@ export default function FarmerDashboard() {
   return (
     <div className="space-y-6">
       <div className="flex flex-wrap items-center justify-between gap-3">
-        <h1 className="text-2xl font-bold">🙏 {t('farmer.hello', { name: profile.full_name || '' })}</h1>
-        <Button variant="amber" size="sm" onClick={doCheckin} disabled={!!checkin}>{checkin ? `✅ ${t('farmer.checkedIn')}` : `⭐ ${t('farmer.checkin')}`}</Button>
+        <h1 className="dashboard-heading">{t('farmer.hello', { name: profile.full_name || '' })}</h1>
+        <Button variant="amber" size="sm" onClick={doCheckin} disabled={!!checkin}>{checkin ? ` ${t('farmer.checkedIn')}` : ` ${t('farmer.checkin')}`}</Button>
       </div>
 
       {!profile.profile_completed && (
-        <Link to="/profile" className="block rounded-2xl bg-amber-50 border border-amber-200 px-4 py-3 text-amber-900 font-medium">⭐ {t('profile.complete', { points: 100 })} →</Link>
+        <Link to="/profile" className="block rounded-2xl bg-amber-50 border border-amber-200 px-4 py-3 text-amber-900 font-medium"> {t('profile.complete', { points: 100 })} →</Link>
       )}
 
       <div className="grid grid-cols-2 lg:grid-cols-4 gap-3">
-        <Stat icon="📦" label={t('farmer.activeListings')} value={num(active.length)} />
-        <Stat icon="🔔" label={t('farmer.liveBids')} value={num(liveBids)} tone="sky" />
-        <Stat icon="💰" label={t('farmer.earned')} value={rupees(earned)} tone="green" />
-        <Stat icon="⭐" label={t('farmer.points')} value={num(profile.farmer?.reward_points)} tone="amber" />
+        <Stat icon="" label={t('farmer.activeListings')} value={num(active.length)} />
+        <Stat icon="" label={t('farmer.liveBids')} value={num(liveBids)} tone="sky" />
+        <Stat icon="" label={t('farmer.earned')} value={rupees(earned)} tone="green" />
+        <Stat icon="" label={t('farmer.points')} value={num(profile.farmer?.reward_points)} tone="amber" />
       </div>
 
       <Link to="/sell" className="block rounded-2xl bg-green-700 text-white p-6 hover:bg-green-800">
-        <div className="text-2xl font-bold">➕ {t('farmer.sellNow')}</div>
+        <div className="text-2xl font-bold"> {t('farmer.sellNow')}</div>
         <div className="text-green-100">{t('farmer.sellNowSub')}</div>
       </Link>
 
       <section>
         <h2 className="text-lg font-bold mb-3">{t('nav.myListings')}</h2>
         {listings.length === 0
-          ? <Card><Empty icon="🌾">{t('farmer.noListings')}</Empty></Card>
+          ? <Card><Empty icon="">{t('farmer.noListings')}</Empty></Card>
           : <div className="grid sm:grid-cols-2 lg:grid-cols-3 gap-4">{listings.map((l) => <ListingCard key={l.id} l={l} flash={flashId === l.id} />)}</div>}
       </section>
 

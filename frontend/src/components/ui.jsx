@@ -2,17 +2,16 @@ import { useEffect } from 'react'
 import { useTranslation } from 'react-i18next'
 
 export function Button({ variant = 'primary', size = 'md', className = '', loading, children, ...props }) {
-  const base = 'inline-flex items-center justify-center gap-2 rounded-xl font-semibold transition disabled:opacity-50 disabled:cursor-not-allowed focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-green-700'
-  const sizes = { sm: 'px-3 py-1.5 text-sm', md: 'px-4 py-2.5', lg: 'px-6 py-3.5 text-lg' }
+  const sizes = { sm: 'px-3 py-2 text-sm', md: 'px-4 py-2.5', lg: 'px-6 py-3 text-base' }
   const variants = {
-    primary: 'bg-green-700 text-white hover:bg-green-800',
-    secondary: 'bg-white text-green-800 border border-green-700 hover:bg-green-50',
+    primary: 'bg-green-800 text-white hover:bg-green-900',
+    secondary: 'bg-white text-green-900 border border-stone-300 hover:bg-green-50',
     ghost: 'text-stone-700 hover:bg-stone-100',
-    danger: 'bg-red-600 text-white hover:bg-red-700',
-    amber: 'bg-amber-500 text-stone-900 hover:bg-amber-400',
+    danger: 'bg-red-700 text-white hover:bg-red-800',
+    amber: 'bg-amber-400 text-stone-900 hover:bg-amber-300',
   }
   return (
-    <button className={`${base} ${sizes[size]} ${variants[variant]} ${className}`} disabled={loading || props.disabled} {...props}>
+    <button className={`button-base inline-flex items-center justify-center gap-2 rounded-xl font-semibold disabled:opacity-50 disabled:cursor-not-allowed focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-green-700 ${sizes[size]} ${variants[variant]} ${className}`} disabled={loading || props.disabled} {...props}>
       {loading && <Spinner small />}
       {children}
     </button>
@@ -20,29 +19,25 @@ export function Button({ variant = 'primary', size = 'md', className = '', loadi
 }
 
 export function Card({ className = '', children, ...props }) {
-  return <div className={`rounded-2xl bg-white border border-stone-200 shadow-sm ${className}`} {...props}>{children}</div>
+  return <div className={`surface-card rounded-2xl bg-white border border-stone-200 ${className}`} {...props}>{children}</div>
 }
 
-export function Stat({ label, value, sub, icon, tone = 'green' }) {
-  const tones = { green: 'bg-green-50 text-green-800', amber: 'bg-amber-50 text-amber-800', sky: 'bg-sky-50 text-sky-800', stone: 'bg-stone-100 text-stone-700' }
+export function Stat({ label, value, sub, tone = 'green' }) {
   return (
-    <Card className="p-4 flex items-center gap-3">
-      {icon && <div className={`text-2xl w-12 h-12 rounded-xl grid place-items-center ${tones[tone]}`} aria-hidden>{icon}</div>}
-      <div className="min-w-0">
-        <div className="text-sm text-stone-500">{label}</div>
-        <div className="text-xl font-bold text-stone-900 tabular-nums truncate">{value}</div>
-        {sub && <div className="text-xs text-stone-500">{sub}</div>}
-      </div>
+    <Card className={`stat-card stat-${tone} p-4 sm:p-5`}>
+      <div className="text-sm font-medium text-stone-500">{label}</div>
+      <div className="mt-2 text-2xl sm:text-3xl font-bold text-stone-900 tabular-nums truncate">{value}</div>
+      {sub && <div className="mt-1 text-xs text-stone-500">{sub}</div>}
     </Card>
   )
 }
 
 export function Badge({ tone = 'stone', children }) {
   const tones = {
-    green: 'bg-green-100 text-green-800', amber: 'bg-amber-100 text-amber-900', red: 'bg-red-100 text-red-800',
-    sky: 'bg-sky-100 text-sky-800', stone: 'bg-stone-100 text-stone-700', violet: 'bg-violet-100 text-violet-800',
+    green: 'bg-green-100 text-green-900', amber: 'bg-amber-100 text-amber-950', red: 'bg-red-100 text-red-900',
+    sky: 'bg-sky-100 text-sky-900', stone: 'bg-stone-100 text-stone-700', violet: 'bg-violet-100 text-violet-900',
   }
-  return <span className={`inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-xs font-semibold ${tones[tone]}`}>{children}</span>
+  return <span className={`inline-flex items-center gap-1 px-2.5 py-1 rounded-full text-xs font-semibold ${tones[tone]}`}>{children}</span>
 }
 
 export function Spinner({ small }) {
@@ -54,8 +49,8 @@ export function Loading() {
   return <div className="py-16 grid place-items-center gap-3 text-stone-500"><Spinner />{t('common.loading')}</div>
 }
 
-export function Empty({ icon = '🌱', children }) {
-  return <div className="py-10 text-center text-stone-500"><div className="text-4xl mb-2" aria-hidden>{icon}</div>{children}</div>
+export function Empty({ children }) {
+  return <div className="empty-state py-12 px-5 text-center text-stone-500">{children}</div>
 }
 
 export function ErrorBox({ error }) {
@@ -106,8 +101,8 @@ export const inputCls = 'w-full rounded-xl border border-stone-300 bg-white px-3
 
 export function PageTitle({ children, action }) {
   return (
-    <div className="flex items-center justify-between gap-3 mb-5">
-      <h1 className="text-2xl font-bold text-stone-900">{children}</h1>
+    <div className="page-title flex items-end justify-between gap-4 mb-7">
+      <h1 className="text-2xl sm:text-3xl font-bold tracking-tight text-stone-900">{children}</h1>
       {action}
     </div>
   )

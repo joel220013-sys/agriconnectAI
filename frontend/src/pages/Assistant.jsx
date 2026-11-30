@@ -72,9 +72,9 @@ export default function Assistant() {
   return (
     <div className="max-w-3xl mx-auto flex flex-col h-[calc(100vh-11rem)] lg:h-[calc(100vh-8rem)]">
       <div className="flex items-center justify-between mb-3 gap-2">
-        <h1 className="text-xl font-bold">🤖 {t('assistant.title')}</h1>
+        <h1 className="text-xl font-bold"> {t('assistant.title')}</h1>
         <div className="flex items-center gap-2">
-          <label className="text-sm flex items-center gap-1"><input type="checkbox" checked={autoSpeak} onChange={(e) => setAutoSpeak(e.target.checked)} />🔊 {t('assistant.autoSpeak')}</label>
+          <label className="text-sm flex items-center gap-1"><input type="checkbox" checked={autoSpeak} onChange={(e) => setAutoSpeak(e.target.checked)} /> {t('assistant.autoSpeak')}</label>
           {msgs.length > 0 && <Button size="sm" variant="ghost" onClick={() => { setMsgs([]); setConv(null) }}>{t('assistant.newChat')}</Button>}
         </div>
       </div>
@@ -82,7 +82,7 @@ export default function Assistant() {
       <Card className="flex-1 overflow-auto p-4 space-y-3" aria-live="polite">
         {msgs.length === 0 && (
           <div className="text-center py-6">
-            <div className="text-5xl mb-2" aria-hidden>👨‍🌾</div>
+            <p className="assistant-welcome-label">KRISHI MITRA</p>
             <p className="text-stone-600 mb-4">{t('assistant.tapToSpeak')}</p>
             <div className="flex flex-wrap gap-2 justify-center">
               {starters.map((k) => <button key={k} onClick={() => send(t(`assistant.${k}`))} className="px-3 py-2 rounded-full bg-green-50 border border-green-200 text-green-900 text-sm">{t(`assistant.${k}`)}</button>)}
@@ -95,17 +95,17 @@ export default function Assistant() {
               {m.text}
               {m.role === 'assistant' && (
                 <div className="flex flex-wrap gap-2 mt-2">
-                  <button className="text-xs text-green-800 font-semibold" onClick={() => speak(m.text, lang)}>🔊 {t('common.listen')}</button>
+                  <button className="text-xs text-green-800 font-semibold" onClick={() => speak(m.text, lang)}> {t('common.listen')}</button>
                   {m.actions?.filter((a) => a.type === 'open_listing_form').map((a, j) => (
-                    <Button key={j} size="sm" onClick={() => nav('/sell', { state: { prefill: a.prefill } })}>📝 {t('assistant.openForm')}</Button>
+                    <Button key={j} size="sm" onClick={() => nav('/sell', { state: { prefill: a.prefill } })}> {t('assistant.openForm')}</Button>
                   ))}
-                  {m.tools?.length > 0 && <span className="text-[11px] text-stone-400">🛠 {[...new Set(m.tools)].join(', ')}</span>}
+                  {m.tools?.length > 0 && <span className="text-[11px] text-stone-400"> {[...new Set(m.tools)].join(', ')}</span>}
                 </div>
               )}
             </div>
           </div>
         ))}
-        {busy && <div className="text-stone-500 text-sm animate-pulse">🤖 {t('assistant.thinking')}</div>}
+        {busy && <div className="text-stone-500 text-sm animate-pulse"> {t('assistant.thinking')}</div>}
         <div ref={endRef} />
       </Card>
 
@@ -113,7 +113,7 @@ export default function Assistant() {
       <form onSubmit={(e) => { e.preventDefault(); send() }} className="flex gap-2 mt-3">
         <button type="button" onClick={mic} aria-pressed={listening} aria-label={t('common.speak')}
           className={`w-14 h-14 shrink-0 rounded-full text-2xl grid place-items-center text-white ${listening ? 'bg-red-600 animate-pulse' : 'bg-amber-500'}`}>
-          {listening ? '⏹' : '🎤'}
+          {listening ? 'Stop' : t('common.speak')}
         </button>
         <input className="flex-1 rounded-2xl border border-stone-300 px-4 text-base" value={input} onChange={(e) => setInput(e.target.value)}
           placeholder={listening ? t('assistant.listening') : t('assistant.placeholder')} lang={lang} />

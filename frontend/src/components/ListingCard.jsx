@@ -1,7 +1,7 @@
 import { Link } from 'react-router-dom'
 import { useTranslation } from 'react-i18next'
 import { Badge } from './ui'
-import { cropEmoji, rupees, num, date } from '../lib/format'
+import { rupees, num, date } from '../lib/format'
 
 const STATUS_TONE = { active: 'green', sold: 'sky', cancelled: 'stone' }
 
@@ -11,8 +11,8 @@ export default function ListingCard({ l, flash }) {
     <Link to={`/listing/${l.id}`} className={`block rounded-2xl bg-white border border-stone-200 shadow-sm hover:shadow-md hover:border-green-600 transition overflow-hidden ${flash ? 'flash' : ''}`}>
       <div className="h-32 bg-stone-100 relative">
         {l.images?.[0]
-          ? <img src={l.images[0]} alt="" className="w-full h-full object-cover" loading="lazy" />
-          : <div className="w-full h-full grid place-items-center text-6xl" aria-hidden>{cropEmoji(l.crop_id)}</div>}
+          ? <img src={l.images[0]} alt={`${t(`crops.${l.crop_id}`)} produce`} className="w-full h-full object-cover" loading="lazy" />
+          : <div className="crop-placeholder w-full h-full grid place-items-center" aria-hidden="true"><span>{t(`crops.${l.crop_id}`)}</span></div>}
         <div className="absolute top-2 start-2 flex gap-1">
           <Badge tone={STATUS_TONE[l.status]}>{l.status === 'active' && <span className="live-dot">●</span>}{t(`listing.status_${l.status}`)}</Badge>
           <Badge tone="violet">{t('listing.grade')} {l.quality_grade}</Badge>
@@ -20,7 +20,7 @@ export default function ListingCard({ l, flash }) {
       </div>
       <div className="p-4">
         <div className="flex justify-between gap-2">
-          <h3 className="font-bold text-lg">{cropEmoji(l.crop_id)} {t(`crops.${l.crop_id}`)}</h3>
+          <h3 className="font-bold text-lg">{t(`crops.${l.crop_id}`)}</h3>
           <span className="text-stone-600 tabular-nums">{num(l.quantity)} {t(`common.${l.unit}`)}</span>
         </div>
         <div className="text-sm text-stone-500">{[l.village, l.district].filter(Boolean).join(', ')}{l.harvest_date ? ` · ${date(l.harvest_date)}` : ''}</div>

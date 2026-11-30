@@ -50,14 +50,14 @@ export default function Login() {
   }
 
   return (
-    <div className="min-h-screen bg-gradient-to-b from-green-800 to-green-700 grid place-items-center p-4">
+    <div className="auth-page min-h-screen grid place-items-center p-4">
       <div className="w-full max-w-md">
-        <div className="flex justify-between items-center text-white mb-4">
+        <div className="flex justify-between items-center mb-4">
           <Link to="/" className="flex items-center gap-2 font-extrabold text-lg"><img src="/favicon.svg" alt="" className="w-8 h-8" />{t('app.name')}</Link>
           <LanguagePicker compact />
         </div>
         <Card className="p-6">
-          <h1 className="text-xl font-bold mb-4">📱 {t('auth.title')}</h1>
+          <h1 className="text-xl font-bold mb-4"> {t('auth.title')}</h1>
           {step === 'phone' ? (
             <form onSubmit={send} className="space-y-4">
               <Field label={t('auth.phone')}>
@@ -73,7 +73,7 @@ export default function Login() {
                   {['farmer', 'buyer'].map((r) => (
                     <button type="button" key={r} onClick={() => setRole(r)} role="radio" aria-checked={role === r}
                       className={`rounded-xl border-2 py-3 font-semibold ${role === r ? 'border-green-700 bg-green-50 text-green-800' : 'border-stone-200 bg-white'}`}>
-                      {r === 'farmer' ? '👨‍🌾' : '🏪'} {t(`auth.${r}`)}
+                      {t(`auth.${r}`)}
                     </button>
                   ))}
                 </div>
@@ -88,7 +88,7 @@ export default function Login() {
                     </Field>
                   </>
                 )}
-                {role === 'farmer' && <p className="text-sm text-green-800 font-medium">✅ {t('auth.freeNote')}</p>}
+                {role === 'farmer' && <p className="text-sm text-green-800 font-medium"> {t('auth.freeNote')}</p>}
               </fieldset>
               <ErrorBox error={error} />
               <Button type="submit" size="lg" className="w-full" loading={busy}>{t('auth.sendOtp')}</Button>

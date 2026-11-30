@@ -3,7 +3,7 @@ import { Link } from 'react-router-dom'
 import { useTranslation } from 'react-i18next'
 import { supabase, rpc } from '../../lib/supabase'
 import { Badge, Button, Card, ErrorBox, PageTitle, Stat } from '../../components/ui'
-import { cropEmoji, dateTime, num, rupees, timeAgo } from '../../lib/format'
+import { dateTime, num, rupees, timeAgo } from '../../lib/format'
 
 const TABS = ['overview', 'users', 'listings', 'bids', 'transactions', 'orders']
 const ORDER_FLOW = ['placed', 'confirmed', 'shipped', 'delivered']
@@ -18,7 +18,7 @@ export default function Admin() {
 
   return (
     <div className="space-y-4">
-      <PageTitle>🛡️ {t('admin.title')}</PageTitle>
+      <PageTitle> {t('admin.title')}</PageTitle>
       <div className="flex gap-2 overflow-x-auto">
         {TABS.map((k) => (
           <button key={k} onClick={() => setTab(k)} className={`px-4 py-2 rounded-xl font-semibold whitespace-nowrap ${tab === k ? 'bg-green-700 text-white' : 'bg-white border border-stone-200'}`}>{t(`admin.${k}`)}</button>
@@ -42,17 +42,17 @@ function Overview({ tick }) {
   if (!s) return null
   return (
     <div className="grid grid-cols-2 lg:grid-cols-4 gap-3">
-      <Stat icon="👨‍🌾" label={t('admin.farmers')} value={num(s.farmers)} />
-      <Stat icon="🏪" label={t('admin.buyers')} value={num(s.buyers)} tone="sky" />
-      <Stat icon="⏳" label={t('admin.pending')} value={num(s.pending_verifications)} tone="amber" />
-      <Stat icon="📦" label={t('farmer.activeListings')} value={num(s.active_listings)} sub={`${num(s.sold_listings)} ${t('listing.status_sold')}`} />
-      <Stat icon="📊" label={t('admin.bids')} value={num(s.bids_total)} tone="sky" />
-      <Stat icon="🤝" label={t('admin.transactions')} value={num(s.transactions)} />
-      <Stat icon="💰" label={t('admin.tradeValue')} value={rupees(s.trade_value)} tone="green" />
-      <Stat icon="🔒" label={t('admin.escrow')} value={rupees(s.escrow_held)} tone="stone" />
-      <Stat icon="💳" label={t('wallet.balance')} value={rupees(s.wallet_balances)} tone="stone" />
-      <Stat icon="⭐" label={t('admin.pointsIssued')} value={num(s.points_issued)} tone="amber" />
-      <Stat icon="🛒" label={t('admin.orders')} value={num(s.orders)} />
+      <Stat icon="‍" label={t('admin.farmers')} value={num(s.farmers)} />
+      <Stat icon="" label={t('admin.buyers')} value={num(s.buyers)} tone="sky" />
+      <Stat icon="" label={t('admin.pending')} value={num(s.pending_verifications)} tone="amber" />
+      <Stat icon="" label={t('farmer.activeListings')} value={num(s.active_listings)} sub={`${num(s.sold_listings)} ${t('listing.status_sold')}`} />
+      <Stat icon="" label={t('admin.bids')} value={num(s.bids_total)} tone="sky" />
+      <Stat icon="" label={t('admin.transactions')} value={num(s.transactions)} />
+      <Stat icon="" label={t('admin.tradeValue')} value={rupees(s.trade_value)} tone="green" />
+      <Stat icon="" label={t('admin.escrow')} value={rupees(s.escrow_held)} tone="stone" />
+      <Stat icon="" label={t('wallet.balance')} value={rupees(s.wallet_balances)} tone="stone" />
+      <Stat icon="" label={t('admin.pointsIssued')} value={num(s.points_issued)} tone="amber" />
+      <Stat icon="" label={t('admin.orders')} value={num(s.orders)} />
     </div>
   )
 }
@@ -107,7 +107,7 @@ function Listings({ act, tick }) {
     <Table head={[t('listing.crop'), t('common.quantity'), t('farmer.minPrice'), t('farmer.highestBid'), t('common.status'), '']}>
       {rows.map((l) => (
         <tr key={l.id}>
-          <Td><Link className="font-semibold text-green-800" to={`/listing/${l.id}`}>{cropEmoji(l.crop_id)} {t(`crops.${l.crop_id}`)}</Link><div className="text-xs text-stone-500">{l.district} · {timeAgo(l.created_at)}</div></Td>
+          <Td><Link className="font-semibold text-green-800" to={`/listing/${l.id}`}>{t(`crops.${l.crop_id}`)}</Link><div className="text-xs text-stone-500">{l.district} · {timeAgo(l.created_at)}</div></Td>
           <Td>{num(l.quantity)} {l.unit}</Td><Td>{rupees(l.min_price)}</Td><Td>{rupees(l.highest_bid)} ({l.bid_count})</Td>
           <Td><Badge tone={l.status === 'active' ? 'green' : 'stone'}>{l.status}</Badge></Td>
           <Td>{l.status === 'active' && <Button size="sm" variant="ghost" onClick={() => window.confirm(t('listing.confirmCancel')) && act('cancel_listing', { p_listing_id: l.id })}>{t('listing.cancelListing')}</Button>}</Td>
@@ -130,7 +130,7 @@ function Bids() {
     <Table head={[t('common.date'), t('listing.crop'), 'Event', t('common.price'), t('common.quantity')]}>
       {rows.map((e) => (
         <tr key={e.id}>
-          <Td>{dateTime(e.created_at)}</Td><Td><Link className="text-green-800" to={`/listing/${e.listing_id}`}>{cropEmoji(e.crop_id)} {t(`crops.${e.crop_id}`)}</Link></Td>
+          <Td>{dateTime(e.created_at)}</Td><Td><Link className="text-green-800" to={`/listing/${e.listing_id}`}>{t(`crops.${e.crop_id}`)}</Link></Td>
           <Td><Badge tone={e.event === 'accepted' ? 'green' : e.event === 'raised' ? 'sky' : 'stone'}>{e.event}</Badge></Td>
           <Td className="tabular-nums">{rupees(e.price_per_unit)}</Td><Td className="tabular-nums">{num(e.quantity)}</Td>
         </tr>
@@ -148,7 +148,7 @@ function Transactions({ act, tick }) {
       {rows.map((d) => (
         <tr key={d.id}>
           <Td><b>{d.receipt_no}</b><div className="text-xs text-stone-500">{dateTime(d.created_at)}</div></Td>
-          <Td>{cropEmoji(d.crop_id)} {t(`crops.${d.crop_id}`)} · {num(d.quantity)} {d.unit}</Td>
+          <Td>{t(`crops.${d.crop_id}`)} · {num(d.quantity)} {d.unit}</Td>
           <Td className="tabular-nums font-semibold">{rupees(d.total_amount)}</Td>
           <Td><Badge>{t(`deal.status_${d.status}`)}</Badge></Td><Td><Badge tone="violet">{d.payout_status}</Badge></Td>
           <Td>{['pending_payment', 'paid'].includes(d.status) && <Button size="sm" variant="ghost" onClick={() => act('cancel_transaction', { p_transaction_id: d.id, p_reason: 'Cancelled by admin' })}>{t('deal.cancel')}</Button>}</Td>
@@ -174,7 +174,7 @@ function Orders({ act, tick }) {
             <Td><Badge>{t(`order.status_${o.status}`)}</Badge></Td>
             <Td className="whitespace-nowrap">
               {next && <Button size="sm" onClick={() => act('admin_update_order_status', { p_order_id: o.id, p_status: next, p_note: null })}>→ {t(`order.status_${next}`)}</Button>}{' '}
-              {['placed', 'confirmed'].includes(o.status) && <Button size="sm" variant="ghost" onClick={() => act('admin_update_order_status', { p_order_id: o.id, p_status: 'cancelled', p_note: 'Cancelled by admin' })}>✖</Button>}
+              {['placed', 'confirmed'].includes(o.status) && <Button size="sm" variant="ghost" onClick={() => act('admin_update_order_status', { p_order_id: o.id, p_status: 'cancelled', p_note: 'Cancelled by admin' })}></Button>}
             </Td>
           </tr>
         )

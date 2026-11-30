@@ -15,10 +15,10 @@ import { rupees } from '../lib/format'
 const BANKS = ['SBI', 'HDFC', 'ICICI', 'Axis', 'Kotak', 'Canara', 'Bank of Baroda', 'Union Bank', 'PNB']
 const WALLETS = ['PhonePe', 'Paytm', 'Amazon Pay', 'MobiKwik']
 const METHODS = [
-  { id: 'upi', label: 'UPI / QR', icon: '📲', sub: 'Google Pay, PhonePe, Paytm & more' },
-  { id: 'card', label: 'Card', icon: '💳', sub: 'Visa, Mastercard, RuPay' },
-  { id: 'netbanking', label: 'Netbanking', icon: '🏦', sub: 'All Indian banks' },
-  { id: 'wallet', label: 'Wallet', icon: '👛', sub: 'PhonePe, Paytm & more' },
+  { id: 'upi', label: 'UPI / QR', code: 'UPI', sub: 'Google Pay, PhonePe, Paytm & more' },
+  { id: 'card', label: 'Card', code: 'CARD', sub: 'Visa, Mastercard, RuPay' },
+  { id: 'netbanking', label: 'Netbanking', code: 'BANK', sub: 'All Indian banks' },
+  { id: 'wallet', label: 'Wallet', code: 'WALLET', sub: 'PhonePe, Paytm & more' },
 ]
 
 export default function SandboxCheckout({ order, merchant = 'AgriConnect AI', onSuccess, onClose }) {
@@ -90,13 +90,13 @@ export default function SandboxCheckout({ order, merchant = 'AgriConnect AI', on
                 <button key={m.id} onClick={() => { setMethod(m.id); setError(null) }} aria-pressed={method === m.id}
                   className={`flex-1 sm:flex-none text-start px-4 py-3 sm:py-4 border-b border-stone-100 sm:border-s-4 flex items-center gap-3 whitespace-nowrap
                     ${method === m.id ? 'sm:border-s-green-700 bg-green-50 font-semibold' : 'sm:border-s-transparent hover:bg-stone-50'}`}>
-                  <span className="text-xl" aria-hidden>{m.icon}</span>
+                  <span className="payment-method-code" aria-hidden="true">{m.code}</span>
                   <span><span className="block text-sm">{m.label}</span><span className="hidden sm:block text-[11px] text-stone-500 font-normal">{m.sub}</span></span>
                 </button>
               ))}
             </nav>
           )}
-          <div className="hidden sm:block mt-auto px-5 py-3 text-[11px] text-green-100 bg-black/10">🔒 Secured by AgriPay · Sandbox</div>
+          <div className="hidden sm:block mt-auto px-5 py-3 text-[11px] text-green-100 bg-black/10"> Secured by AgriPay · Sandbox</div>
         </aside>
 
         {/* right: method panel / status screens */}
@@ -161,7 +161,7 @@ export default function SandboxCheckout({ order, merchant = 'AgriConnect AI', on
                   {BANKS.map((b) => (
                     <button key={b} onClick={() => setBank(b)} aria-pressed={bank === b}
                       className={`rounded-xl border-2 py-3 px-2 text-sm font-semibold ${bank === b ? 'border-green-700 bg-green-50' : 'border-stone-200 hover:border-stone-300'}`}>
-                      <span className="block text-xl" aria-hidden>🏛️</span>{b}
+                      <span className="block text-sm font-bold text-green-800">{b.slice(0, 2).toUpperCase()}</span>{b}
                     </button>
                   ))}
                 </div>
@@ -174,7 +174,7 @@ export default function SandboxCheckout({ order, merchant = 'AgriConnect AI', on
                 <div className="grid grid-cols-2 gap-2">
                   {WALLETS.map((w) => (
                     <button key={w} onClick={() => setWallet(w)} aria-pressed={wallet === w}
-                      className={`rounded-xl border-2 py-4 text-sm font-semibold ${wallet === w ? 'border-green-700 bg-green-50' : 'border-stone-200 hover:border-stone-300'}`}>👛 {w}</button>
+                      className={`rounded-xl border-2 py-4 text-sm font-semibold ${wallet === w ? 'border-green-700 bg-green-50' : 'border-stone-200 hover:border-stone-300'}`}> {w}</button>
                   ))}
                 </div>
               </div>
@@ -182,7 +182,7 @@ export default function SandboxCheckout({ order, merchant = 'AgriConnect AI', on
 
             {step === 'upi_wait' && (
               <Center>
-                <div className="text-5xl animate-bounce" aria-hidden>📲</div>
+                <span className="w-12 h-12 rounded-full border-4 border-green-700 border-t-transparent animate-spin" role="status" aria-label="Waiting for payment approval" />
                 <b className="text-lg">Approve the payment request</b>
                 <p className="text-stone-600 text-sm">A collect request was sent to <b>{upiId}</b>.<br />Open your UPI app and approve it.</p>
                 <div className="w-16 h-16 rounded-full border-4 border-green-700 grid place-items-center text-2xl font-bold tabular-nums">{countdown}</div>
@@ -193,12 +193,12 @@ export default function SandboxCheckout({ order, merchant = 'AgriConnect AI', on
             {step === 'bank' && (
               <div className="rounded-xl border-2 border-dashed border-stone-300 p-5 space-y-4">
                 <div className="flex justify-between items-center">
-                  <b>🏛️ {bank} — Netbanking</b><span className="text-[10px] font-bold bg-amber-400 rounded px-2 py-0.5">TEST BANK PAGE</span>
+                  <b> {bank} — Netbanking</b><span className="text-[10px] font-bold bg-amber-400 rounded px-2 py-0.5">TEST BANK PAGE</span>
                 </div>
                 <p className="text-sm text-stone-600">You are paying <b>{rupees(order.amount, 2)}</b> to <b>{merchant}</b>. This simulated bank page lets you choose the result.</p>
                 <div className="grid grid-cols-2 gap-3">
-                  <button className="rounded-xl bg-green-700 text-white py-3 font-bold hover:bg-green-800" onClick={() => settle('success')}>✅ Success</button>
-                  <button className="rounded-xl bg-red-600 text-white py-3 font-bold hover:bg-red-700" onClick={() => settle('failure', `Payment declined by ${bank}`)}>✖ Failure</button>
+                  <button className="rounded-xl bg-green-700 text-white py-3 font-bold hover:bg-green-800" onClick={() => settle('success')}> Success</button>
+                  <button className="rounded-xl bg-red-600 text-white py-3 font-bold hover:bg-red-700" onClick={() => settle('failure', `Payment declined by ${bank}`)}> Failure</button>
                 </div>
               </div>
             )}
@@ -213,7 +213,7 @@ export default function SandboxCheckout({ order, merchant = 'AgriConnect AI', on
 
             {step === 'success' && (
               <Center>
-                <div className="w-20 h-20 rounded-full bg-green-600 text-white grid place-items-center text-4xl" aria-hidden>✓</div>
+                <div className="payment-result-mark payment-result-success" aria-hidden="true">OK</div>
                 <b className="text-xl">Payment successful</b>
                 <div className="text-3xl font-extrabold tabular-nums">{rupees(order.amount, 2)}</div>
                 <p className="text-xs text-stone-500">Payment ID: <code>{result?.provider_payment_id}</code></p>
@@ -223,7 +223,7 @@ export default function SandboxCheckout({ order, merchant = 'AgriConnect AI', on
 
             {step === 'failed' && (
               <Center>
-                <div className="w-20 h-20 rounded-full bg-red-600 text-white grid place-items-center text-4xl" aria-hidden>!</div>
+                <div className="payment-result-mark payment-result-failure" aria-hidden="true">!</div>
                 <b className="text-xl">Payment failed</b>
                 <p className="text-sm text-stone-600 max-w-xs">{error || 'The payment could not be completed.'}</p>
                 <p className="text-xs text-stone-400">No money was deducted. Close and try again.</p>

@@ -7,7 +7,7 @@ import { Badge, Button, Card, Empty, ErrorBox, Field, inputCls, Modal, PageTitle
 import { dateTime, rupees } from '../../lib/format'
 
 const CATS = ['seeds', 'fertilizer', 'pesticide', 'tools', 'equipment', 'irrigation']
-const CAT_ICON = { seeds: '🌱', fertilizer: '🧪', pesticide: '🛡️', tools: '🔧', equipment: '🚜', irrigation: '💧' }
+const CAT_CODE = { seeds: 'SE', fertilizer: 'FE', pesticide: 'CP', tools: 'TL', equipment: 'EQ', irrigation: 'IR' }
 const ORDER_TONE = { placed: 'amber', confirmed: 'sky', shipped: 'violet', delivered: 'green', cancelled: 'stone' }
 
 /** Module 7 — equipment & inputs marketplace with farmer prices, coupons and points. */
@@ -35,7 +35,7 @@ export default function Store() {
 
   return (
     <div className="space-y-5">
-      <PageTitle action={<Button onClick={() => setShowCart(true)}>🛒 {t('store.cart')} ({count})</Button>}>🛒 {t('store.title')}</PageTitle>
+      <PageTitle action={<Button onClick={() => setShowCart(true)}> {t('store.cart')} ({count})</Button>}> {t('store.title')}</PageTitle>
       <div className="flex gap-2">
         {['shop', 'orders'].map((k) => (
           <button key={k} onClick={() => setParams({ tab: k })} className={`px-4 py-2 rounded-xl font-semibold ${tab === k ? 'bg-green-700 text-white' : 'bg-white border border-stone-200'}`}>
@@ -50,17 +50,17 @@ export default function Store() {
           <p className="text-stone-600">{t('store.sub')}</p>
           {recommended.length > 0 && !cat && (
             <section>
-              <h2 className="font-bold mb-2">✨ {t('store.recommended')}</h2>
+              <h2 className="font-bold mb-2"> {t('store.recommended')}</h2>
               <div className="grid grid-cols-2 lg:grid-cols-4 gap-3">{recommended.map((p) => <ProductCard key={p.id} p={p} onAdd={add} onCompare={toggleCompare} comparing={compare.includes(p.id)} />)}</div>
             </section>
           )}
           <div className="flex gap-2 overflow-x-auto pb-1">
             <button onClick={() => setCat('')} className={`px-3 py-1.5 rounded-full border whitespace-nowrap ${!cat ? 'bg-green-700 text-white border-green-700' : 'bg-white'}`}>{t('common.all')}</button>
-            {CATS.map((c) => <button key={c} onClick={() => setCat(c)} className={`px-3 py-1.5 rounded-full border whitespace-nowrap ${cat === c ? 'bg-green-700 text-white border-green-700' : 'bg-white'}`}>{CAT_ICON[c]} {t(`store.cat_${c}`)}</button>)}
+            {CATS.map((c) => <button key={c} onClick={() => setCat(c)} className={`px-3 py-1.5 rounded-full border whitespace-nowrap ${cat === c ? 'bg-green-700 text-white border-green-700' : 'bg-white'}`}>{t(`store.cat_${c}`)}</button>)}
           </div>
           <div className="grid grid-cols-2 lg:grid-cols-4 gap-3">{shown.map((p) => <ProductCard key={p.id} p={p} onAdd={add} onCompare={toggleCompare} comparing={compare.includes(p.id)} />)}</div>
           {compare.length >= 2 && (
-            <div className="fixed bottom-24 lg:bottom-6 end-6 z-30"><Button variant="amber" onClick={() => setShowCompare(true)}>⚖️ {t('store.compare')} ({compare.length})</Button></div>
+            <div className="fixed bottom-24 lg:bottom-6 end-6 z-30"><Button variant="amber" onClick={() => setShowCompare(true)}> {t('store.compare')} ({compare.length})</Button></div>
           )}
         </>
       )}
@@ -80,10 +80,10 @@ function ProductCard({ p, onAdd, onCompare, comparing }) {
   const save = p.mrp - p.farmer_price
   return (
     <Card className="p-4 flex flex-col">
-      <div className="text-4xl mb-2" aria-hidden>{CAT_ICON[p.category]}</div>
+      <div className="product-category-mark" aria-hidden="true">{CAT_CODE[p.category] || 'AG'}</div>
       <div className="text-xs text-stone-500">{p.companies?.name}</div>
       <div className="font-bold leading-tight">{p.name}</div>
-      <div className="text-xs text-stone-500 flex-1">{p.unit_label} · ★ {p.rating}</div>
+      <div className="text-xs text-stone-500 flex-1">{p.unit_label} ·  {p.rating}</div>
       <div className="mt-2">
         {save > 0 && <div className="text-xs text-stone-400 line-through tabular-nums">{t('store.mrp')} {rupees(p.mrp)}</div>}
         <div className="text-lg font-extrabold text-green-800 tabular-nums">{rupees(p.farmer_price)}</div>
@@ -91,7 +91,7 @@ function ProductCard({ p, onAdd, onCompare, comparing }) {
       </div>
       <div className="flex gap-1 mt-3">
         <Button size="sm" className="flex-1" onClick={() => onAdd(p.id)} disabled={p.stock < 1}>{t('store.add')}</Button>
-        <Button size="sm" variant={comparing ? 'amber' : 'ghost'} onClick={() => onCompare(p.id)} aria-pressed={comparing} title={t('store.compare')}>⚖️</Button>
+        <Button size="sm" variant={comparing ? 'amber' : 'ghost'} onClick={() => onCompare(p.id)} aria-pressed={comparing} title={t('store.compare')}>{t('store.compare')}</Button>
       </div>
     </Card>
   )
@@ -101,7 +101,7 @@ function CompareTable({ items }) {
   const { t } = useTranslation()
   const specKeys = [...new Set(items.flatMap((p) => Object.keys(p.specs || {})))]
   const rows = [
-    [t('store.mrp'), (p) => rupees(p.mrp)], [t('store.yourPrice'), (p) => rupees(p.farmer_price)], ['★', (p) => p.rating],
+    [t('store.mrp'), (p) => rupees(p.mrp)], [t('store.yourPrice'), (p) => rupees(p.farmer_price)], ['', (p) => p.rating],
     [t('listing.unit'), (p) => p.unit_label], ...specKeys.map((k) => [k, (p) => p.specs?.[k] ?? '—']),
     [t('store.inStock', { count: '' }), (p) => p.stock],
   ]
@@ -155,7 +155,7 @@ function Checkout({ open, onClose, cart, setCart, products, points, onOrdered })
 
   return (
     <Modal open={open} onClose={onClose} title={t('store.cart')}>
-      {lines.length === 0 ? <Empty icon="🛒">{t('store.emptyCart')}</Empty> : (
+      {lines.length === 0 ? <Empty icon="">{t('store.emptyCart')}</Empty> : (
         <div className="space-y-4">
           {lines.map(({ p, q }) => (
             <div key={p.id} className="flex items-center justify-between gap-2">
@@ -173,7 +173,7 @@ function Checkout({ open, onClose, cart, setCart, products, points, onOrdered })
               {coupons.map((c) => <option key={c.id} value={c.id}>{c.offers?.title} ({c.code})</option>)}
             </select>
           </Field>
-          <Field label={`⭐ ${t('store.usePoints')}`} hint={t('store.pointsAvail', { points })}>
+          <Field label={` ${t('store.usePoints')}`} hint={t('store.pointsAvail', { points })}>
             <input type="range" className="w-full accent-green-700" min="0" max={calc.maxPts} value={Math.min(usePts, calc.maxPts)} onChange={(e) => setUsePts(Number(e.target.value))} />
           </Field>
           <dl className="text-sm space-y-1">
@@ -184,12 +184,12 @@ function Checkout({ open, onClose, cart, setCart, products, points, onOrdered })
           </dl>
           <Field label={t('store.payment')}>
             <select className={inputCls} value={pay} onChange={(e) => setPay(e.target.value)}>
-              <option value="cod">{t('store.cod')}</option><option value="sandbox">🧪 {t('wallet.sandbox')}</option>
+              <option value="cod">{t('store.cod')}</option><option value="sandbox"> {t('wallet.sandbox')}</option>
             </select>
           </Field>
           <Field label={t('store.address')}><textarea className={inputCls} rows={2} value={address} onChange={(e) => setAddress(e.target.value)} /></Field>
           <ErrorBox error={error} />
-          <Button size="lg" className="w-full" loading={busy} onClick={place}>✅ {t('store.checkout')}</Button>
+          <Button size="lg" className="w-full" loading={busy} onClick={place}> {t('store.checkout')}</Button>
         </div>
       )}
     </Modal>
@@ -210,7 +210,7 @@ function Orders() {
     return () => { supabase.removeChannel(ch) }
   }, [])
   if (!orders) return null
-  if (!orders.length) return <Card><Empty icon="📦">{t('common.none')}</Empty></Card>
+  if (!orders.length) return <Card><Empty icon="">{t('common.none')}</Empty></Card>
   const steps = ['placed', 'confirmed', 'shipped', 'delivered']
   return (
     <div className="space-y-3">

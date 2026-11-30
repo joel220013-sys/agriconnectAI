@@ -5,7 +5,7 @@ import { supabase, unwrap, publicUrl } from '../../lib/supabase'
 import { api } from '../../lib/api'
 import { useAuth } from '../../context/AuthContext'
 import { Button, Card, ErrorBox, Field, inputCls, PageTitle, Success } from '../../components/ui'
-import { cropEmoji, rupees } from '../../lib/format'
+import { rupees } from '../../lib/format'
 
 const DELIVERY = [['farm_pickup', 'farmPickup'], ['deliver_to_buyer', 'deliverToBuyer'], ['mandi_handover', 'mandiHandover']]
 
@@ -78,7 +78,7 @@ export default function NewListing() {
 
   return (
     <div className="max-w-3xl">
-      <PageTitle>➕ {t('listing.new')}</PageTitle>
+      <PageTitle> {t('listing.new')}</PageTitle>
       <form onSubmit={submit} className="space-y-4">
         <Card className="p-5 space-y-4">
           <Field label={t('listing.crop')}>
@@ -87,8 +87,8 @@ export default function NewListing() {
                 <button type="button" key={c.id} aria-pressed={f.crop_id === c.id}
                   onClick={() => setF({ ...f, crop_id: c.id, unit: c.default_unit })}
                   className={`rounded-xl border-2 p-2 text-center ${f.crop_id === c.id ? 'border-green-700 bg-green-50' : 'border-stone-200'}`}>
-                  <span className="block text-3xl" aria-hidden>{cropEmoji(c.id)}</span>
-                  <span className="block text-xs font-medium leading-tight mt-1">{t(`crops.${c.id}`)}</span>
+                  <span className="crop-selection-mark" aria-hidden="true">{t(`crops.${c.id}`).slice(0, 1)}</span>
+                  <span className="block text-xs font-medium leading-tight mt-2">{t(`crops.${c.id}`)}</span>
                 </button>
               ))}
             </div>
@@ -121,7 +121,7 @@ export default function NewListing() {
           {files.length > 0 && (
             <div className="flex gap-2 overflow-x-auto">{files.map((fl, i) => <img key={i} src={URL.createObjectURL(fl)} alt="" className="w-20 h-20 object-cover rounded-lg" />)}</div>
           )}
-          {files.length > 0 && <Button type="button" variant="secondary" size="sm" onClick={checkQuality} loading={aiBusy}>🔍 {t('listing.checkQuality')}</Button>}
+          {files.length > 0 && <Button type="button" variant="secondary" size="sm" onClick={checkQuality} loading={aiBusy}> {t('listing.checkQuality')}</Button>}
           {quality && (
             <div className="rounded-xl bg-violet-50 border border-violet-200 p-3 text-sm text-violet-900">
               {quality.grade ? t('listing.qualityResult', { grade: quality.grade, score: quality.score }) : quality.message}
@@ -133,7 +133,7 @@ export default function NewListing() {
         <Card className="p-5 space-y-4">
           <div className="flex flex-wrap items-center justify-between gap-2">
             <b>{t('common.price')}</b>
-            <Button type="button" variant="secondary" size="sm" onClick={suggest} loading={aiBusy} disabled={!f.crop_id}>🤖 {t('listing.suggest')}</Button>
+            <Button type="button" variant="secondary" size="sm" onClick={suggest} loading={aiBusy} disabled={!f.crop_id}> {t('listing.suggest')}</Button>
           </div>
           {hint && <Success>{hint}</Success>}
           <div className="grid sm:grid-cols-2 gap-4">
@@ -169,7 +169,7 @@ export default function NewListing() {
         </Card>
 
         <ErrorBox error={error} />
-        <Button type="submit" size="lg" className="w-full" loading={busy} disabled={!f.crop_id}>{busy ? t('listing.publishing') : `🚀 ${t('listing.publish')}`}</Button>
+        <Button type="submit" size="lg" className="w-full" loading={busy} disabled={!f.crop_id}>{busy ? t('listing.publishing') : ` ${t('listing.publish')}`}</Button>
       </form>
     </div>
   )
