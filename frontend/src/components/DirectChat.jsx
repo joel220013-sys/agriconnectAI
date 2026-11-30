@@ -44,7 +44,12 @@ export default function DirectChat({ listingId = null, peerId, peerName, compact
     return () => { supabase.removeChannel(ch) }
   }, [me, peerId, listingId, load])
 
-  useEffect(() => { endRef.current?.scrollIntoView({ behavior: 'smooth' }) }, [msgs.length])
+  // keep the newest message in view by scrolling only the message list (scrollIntoView would also
+  // scroll the whole page down to the chat every time a listing opens)
+  useEffect(() => {
+    const box = endRef.current?.parentElement
+    if (box) box.scrollTop = box.scrollHeight
+  }, [msgs.length])
 
   const send = async (e) => {
     e.preventDefault()

@@ -1,7 +1,8 @@
 import i18n from '../i18n'
 
 const slug = (s) => (s || '').toLowerCase().replace(/[^a-z0-9]+/g, '_').replace(/^_|_$/g, '')
-const tr = (key, fallback, vars) => i18n.t(key, { defaultValue: fallback, ...(vars || {}) })
+// empty names (e.g. a listing without a state) stay empty instead of showing the bare key "db.states."
+const tr = (key, fallback, vars) => (key.endsWith('.') ? (fallback || '') : i18n.t(key, { defaultValue: fallback, ...(vars || {}) }))
 
 function trCropEn(name) {
   if (!name) return ''
