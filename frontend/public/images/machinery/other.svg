@@ -1,0 +1,6 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 360 220" width="360" height="220">
+  <rect width="360" height="220" rx="16" fill="#edf3ec"/>
+  <circle cx="315" cy="40" r="56" fill="#1b3d31" opacity="0.06"/>
+  <rect x="105" y="100" width="150" height="46" rx="10" fill="#245441"/><polygon points="118,146 242,146 258,170 102,170" fill="#bf9655"/><circle cx="180" cy="88" r="12" fill="#214a39"/>
+  <text x="20" y="34" font-family="system-ui,sans-serif" font-size="12" font-weight="700" letter-spacing="1.2" fill="#1b3d31">FARM MACHINERY</text>
+</svg>

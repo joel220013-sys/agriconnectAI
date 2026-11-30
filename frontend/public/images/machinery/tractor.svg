@@ -1,0 +1,6 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 360 220" width="360" height="220">
+  <rect width="360" height="220" rx="16" fill="#e9f0e9"/>
+  <circle cx="315" cy="40" r="56" fill="#1b3d31" opacity="0.06"/>
+  <rect x="115" y="96" width="120" height="58" rx="10" fill="#245441"/><rect x="180" y="64" width="60" height="44" rx="6" fill="#2f6b53"/><circle cx="132" cy="166" r="24" fill="#1b3d31" stroke="#bf9655" stroke-width="6"/><circle cx="232" cy="158" r="34" fill="#1b3d31" stroke="#bf9655" stroke-width="7"/><circle cx="132" cy="166" r="8" fill="#f5f6f2"/><circle cx="232" cy="158" r="12" fill="#f5f6f2"/>
+  <text x="20" y="34" font-family="system-ui,sans-serif" font-size="12" font-weight="700" letter-spacing="1.2" fill="#1b3d31">TRACTOR · 50 HP</text>
+</svg>

@@ -9,6 +9,7 @@ import ListingCard from '../../components/ListingCard'
 import SpeakButton from '../../components/SpeakButton'
 import { cropName } from '../../lib/crops'
 import { dateTime, num, rupees, timeAgo } from '../../lib/format'
+import LandDashboardModule from '../../components/land/LandDashboardModule'
 
 const TX_TONE = { pending_payment: 'amber', paid: 'sky', completed: 'green', cancelled: 'stone' }
 
@@ -133,6 +134,8 @@ export default function FarmerDashboard() {
           </Card>
         </section>
       )}
+
+      <LandDashboardModule defaultView="owner" />
     </div>
   )
 }

@@ -1,0 +1,6 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 360 220" width="360" height="220">
+  <rect width="360" height="220" rx="16" fill="#f2ede2"/>
+  <circle cx="315" cy="40" r="56" fill="#214a39" opacity="0.06"/>
+  <rect x="108" y="88" width="144" height="70" rx="10" fill="#245441"/><polygon points="216,88 260,64 260,112 216,112" fill="#bf9655"/><circle cx="145" cy="124" r="22" fill="#e9f0e9" stroke="#bf9655" stroke-width="5"/><circle cx="132" cy="170" r="14" fill="#1b3d31"/><circle cx="228" cy="170" r="14" fill="#1b3d31"/>
+  <text x="20" y="34" font-family="system-ui,sans-serif" font-size="12" font-weight="700" letter-spacing="1.2" fill="#214a39">MULTICROP THRESHER</text>
+</svg>

@@ -1,0 +1,10 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 640 360" fill="none">
+  <rect width="640" height="360" fill="#eef4f7"/>
+  <path d="M0 245 Q170 212 340 242 T640 226 L640 360 L0 360 Z" fill="#cfe2df"/>
+  <path d="M0 282 Q210 258 410 282 T640 268 L640 360 L0 360 Z" fill="#1e5c57"/>
+  <rect x="85" y="196" width="16" height="90" rx="4" fill="#6b4f3a"/>
+  <circle cx="93" cy="182" r="34" fill="#2d634b"/>
+  <rect x="355" y="164" width="154" height="72" rx="10" fill="#ffffff" stroke="#0f766e" stroke-width="3"/>
+  <text x="432" y="195" text-anchor="middle" font-family="system-ui,sans-serif" font-size="14" font-weight="700" fill="#0f766e">LONG-TERM LEASE</text>
+  <text x="432" y="217" text-anchor="middle" font-family="system-ui,sans-serif" font-size="12" fill="#475569">Agricultural Agreement</text>
+</svg>

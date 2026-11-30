@@ -1,0 +1,6 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 360 220" width="360" height="220">
+  <rect width="360" height="220" rx="16" fill="#eef2ea"/>
+  <circle cx="315" cy="40" r="56" fill="#214a39" opacity="0.06"/>
+  <rect x="90" y="92" width="180" height="40" rx="8" fill="#245441"/><rect x="102" y="102" width="156" height="14" rx="4" fill="#bf9655"/><path d="M110 132 L105 174 M145 132 L140 174 M180 132 L175 174 M215 132 L210 174 M250 132 L245 174" stroke="#1b3d31" stroke-width="6" stroke-linecap="round"/>
+  <text x="20" y="34" font-family="system-ui,sans-serif" font-size="12" font-weight="700" letter-spacing="1.2" fill="#214a39">SEED DRILL · 9 TYNE</text>
+</svg>

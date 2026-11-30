@@ -1,0 +1,6 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 360 220" width="360" height="220">
+  <rect width="360" height="220" rx="16" fill="#edf3ec"/>
+  <circle cx="315" cy="40" r="56" fill="#2a5a44" opacity="0.06"/>
+  <rect x="85" y="110" width="190" height="32" rx="8" fill="#245441"/><path d="M95 142 L265 142" stroke="#bf9655" stroke-width="10" stroke-linecap="round"/><circle cx="115" cy="160" r="16" fill="none" stroke="#1b3d31" stroke-width="5"/><circle cx="158" cy="160" r="16" fill="none" stroke="#1b3d31" stroke-width="5"/><circle cx="202" cy="160" r="16" fill="none" stroke="#1b3d31" stroke-width="5"/><circle cx="245" cy="160" r="16" fill="none" stroke="#1b3d31" stroke-width="5"/>
+  <text x="20" y="34" font-family="system-ui,sans-serif" font-size="12" font-weight="700" letter-spacing="1.2" fill="#2a5a44">ROTAVATOR · 6 FT</text>
+</svg>

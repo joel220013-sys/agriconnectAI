@@ -1,0 +1,6 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 360 220" width="360" height="220">
+  <rect width="360" height="220" rx="16" fill="#eef4f0"/>
+  <circle cx="315" cy="40" r="56" fill="#1b3d31" opacity="0.06"/>
+  <line x1="92" y1="92" x2="268" y2="152" stroke="#245441" stroke-width="8" stroke-linecap="round"/><line x1="268" y1="92" x2="92" y2="152" stroke="#245441" stroke-width="8" stroke-linecap="round"/><rect x="148" y="106" width="64" height="34" rx="10" fill="#bf9655"/><ellipse cx="92" cy="86" rx="34" ry="7" fill="#1b3d31"/><ellipse cx="268" cy="86" rx="34" ry="7" fill="#1b3d31"/><ellipse cx="92" cy="158" rx="34" ry="7" fill="#1b3d31"/><ellipse cx="268" cy="158" rx="34" ry="7" fill="#1b3d31"/>
+  <text x="20" y="34" font-family="system-ui,sans-serif" font-size="12" font-weight="700" letter-spacing="1.2" fill="#1b3d31">AGRI DRONE · 10L RTK</text>
+</svg>

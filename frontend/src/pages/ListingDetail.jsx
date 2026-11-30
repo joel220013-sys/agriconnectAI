@@ -13,6 +13,7 @@ import SpeakButton from '../components/SpeakButton'
 import DirectChat from '../components/DirectChat'
 import { ChatIcon, VerifiedIcon } from '../components/Icons'
 import { tStateName } from '../lib/dbText'
+import FakeBidAlertPanel from '../components/bidding/FakeBidAlertPanel'
 
 const DELIVERY_KEY = { farm_pickup: 'farmPickup', deliver_to_buyer: 'deliverToBuyer', mandi_handover: 'mandiHandover' }
 
@@ -297,6 +298,13 @@ export default function ListingDetail() {
           })()}
 
           {events.length > 1 && <BidChart events={events} minPrice={listing.min_price} unit={unit} />}
+
+          <FakeBidAlertPanel
+            listingId={id}
+            isAuthenticated={!!profile}
+            refreshKey={`${bids.length}-${events.length}-${top?.price_per_unit || ''}`}
+            unit={unit}
+          />
         </div>
       </div>
 

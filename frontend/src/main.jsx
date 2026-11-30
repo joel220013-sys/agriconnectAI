@@ -18,6 +18,13 @@ const FarmerDashboard = lazy(() => import('./pages/farmer/FarmerDashboard'))
 const NewListing = lazy(() => import('./pages/farmer/NewListing'))
 const Rewards = lazy(() => import('./pages/farmer/Rewards'))
 const Store = lazy(() => import('./pages/farmer/Store'))
+const AgriMachine = lazy(() => import('./pages/farmer/AgriMachine'))
+const LandMarketplace = lazy(() => import('./pages/land/LandMarketplace'))
+const BuyLand = lazy(() => import('./pages/land/BuyLand'))
+const SellLand = lazy(() => import('./pages/land/SellLand'))
+const RentLand = lazy(() => import('./pages/land/RentLand'))
+const LeaseLand = lazy(() => import('./pages/land/LeaseLand'))
+const LandDetail = lazy(() => import('./pages/land/LandDetail'))
 const BuyerDashboard = lazy(() => import('./pages/buyer/BuyerDashboard'))
 const Browse = lazy(() => import('./pages/buyer/Browse'))
 const Wallet = lazy(() => import('./pages/buyer/Wallet'))
@@ -97,6 +104,13 @@ function App() {
           <Route path="sell" element={<Only roles={['farmer']}><NewListing /></Only>} />
           <Route path="rewards" element={<Only roles={['farmer']}><Rewards /></Only>} />
           <Route path="store" element={<Only roles={['farmer']}><Store /></Only>} />
+          <Route path="machinery" element={<AgriMachine />} />
+          <Route path="land" element={<LandMarketplace />} />
+          <Route path="land/buy" element={<BuyLand />} />
+          <Route path="land/sell" element={<SellLand />} />
+          <Route path="land/rent" element={<RentLand />} />
+          <Route path="land/lease" element={<LeaseLand />} />
+          <Route path="land/:id" element={<LandDetail />} />
           <Route path="browse" element={<Browse />} />
           <Route path="wallet" element={<Only roles={['buyer']}><Wallet /></Only>} />
           <Route path="listing/:id" element={<ListingDetail />} />

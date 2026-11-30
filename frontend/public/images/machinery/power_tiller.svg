@@ -1,0 +1,6 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 360 220" width="360" height="220">
+  <rect width="360" height="220" rx="16" fill="#e9f0e9"/>
+  <circle cx="315" cy="40" r="56" fill="#1b3d31" opacity="0.06"/>
+  <path d="M90 120 L165 120 L235 84 L265 84" fill="none" stroke="#245441" stroke-width="12" stroke-linecap="round"/><rect x="108" y="96" width="64" height="38" rx="8" fill="#bf9655"/><circle cx="138" cy="158" r="28" fill="#1b3d31" stroke="#f5f6f2" stroke-width="5"/><circle cx="138" cy="158" r="10" fill="#bf9655"/>
+  <text x="20" y="34" font-family="system-ui,sans-serif" font-size="12" font-weight="700" letter-spacing="1.2" fill="#1b3d31">POWER TILLER · 13 HP</text>
+</svg>

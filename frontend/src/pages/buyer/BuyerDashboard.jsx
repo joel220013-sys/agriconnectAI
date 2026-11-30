@@ -6,6 +6,7 @@ import { useAuth } from '../../context/AuthContext'
 import { Badge, Card, Empty, Loading, Stat } from '../../components/ui'
 import { num, rupees, timeAgo } from '../../lib/format'
 import { cropName } from '../../lib/crops'
+import LandDashboardModule from '../../components/land/LandDashboardModule'
 
 export default function BuyerDashboard() {
   const { t } = useTranslation()
@@ -81,6 +82,8 @@ export default function BuyerDashboard() {
           </Card>
         )}
       </section>
+
+      <LandDashboardModule defaultView="searcher" />
     </div>
   )
 }

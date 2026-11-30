@@ -1,0 +1,14 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 640 360" fill="none">
+  <rect width="640" height="360" fill="#eef4ec"/>
+  <path d="M0 245 Q160 205 320 235 T640 220 L640 360 L0 360 Z" fill="#c7dec2"/>
+  <path d="M0 278 Q200 248 400 276 T640 262 L640 360 L0 360 Z" fill="#2d634b"/>
+  <circle cx="520" cy="78" r="34" fill="#fbbf24" opacity="0.85"/>
+  <g stroke="#214a39" stroke-width="4" fill="none" stroke-linecap="round">
+    <path d="M120 265 L120 200 M120 222 L95 205 M120 212 L144 196"/>
+    <path d="M195 270 L195 190 M195 215 L170 198 M195 205 L220 190"/>
+    <path d="M275 268 L275 208 M275 228 L254 214 M275 220 L296 206"/>
+  </g>
+  <rect x="372" y="168" width="128" height="72" rx="10" fill="#ffffff" stroke="#214a39" stroke-width="3"/>
+  <text x="436" y="198" text-anchor="middle" font-family="system-ui,sans-serif" font-size="14" font-weight="700" fill="#214a39">FOR SALE</text>
+  <text x="436" y="220" text-anchor="middle" font-family="system-ui,sans-serif" font-size="12" fill="#475569">Agricultural Land</text>
+</svg>

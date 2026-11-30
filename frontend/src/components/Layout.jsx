@@ -8,10 +8,10 @@ import { rupees, num } from '../lib/format'
 
 const NAV = {
   farmer: [['/', 'nav.home'], ['/sell', 'nav.sell'], ['/deals', 'nav.deals'], ['/market', 'nav.market'],
-    ['/india-prices', 'nav.indiaPrices'], ['/rewards', 'nav.rewards'], ['/store', 'nav.store'], ['/assistant', 'nav.assistant']],
+    ['/india-prices', 'nav.indiaPrices'], ['/machinery', 'nav.machinery'], ['/rewards', 'nav.rewards'], ['/store', 'nav.store'], ['/assistant', 'nav.assistant'], ['/land', 'nav.land']],
   buyer: [['/', 'nav.home'], ['/browse', 'nav.browse'], ['/deals', 'nav.deals'], ['/wallet', 'nav.wallet'],
-    ['/market', 'nav.market'], ['/india-prices', 'nav.indiaPrices'], ['/assistant', 'nav.assistant']],
-  admin: [['/admin', 'nav.admin'], ['/market', 'nav.market'], ['/india-prices', 'nav.indiaPrices'], ['/browse', 'nav.browse']],
+    ['/market', 'nav.market'], ['/india-prices', 'nav.indiaPrices'], ['/assistant', 'nav.assistant'], ['/land', 'nav.land']],
+  admin: [['/admin', 'nav.admin'], ['/market', 'nav.market'], ['/india-prices', 'nav.indiaPrices'], ['/browse', 'nav.browse'], ['/land', 'nav.land']],
 }
 const MOBILE = { farmer: [0, 1, 2, 6, 4], buyer: [0, 1, 2, 3, 5], admin: [0, 1, 2] }
 

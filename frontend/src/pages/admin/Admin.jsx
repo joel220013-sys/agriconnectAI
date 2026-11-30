@@ -6,8 +6,10 @@ import { Badge, Button, Card, ErrorBox, Field, inputCls, PageTitle, Stat, Succes
 import { dateTime, num, rupees, timeAgo } from '../../lib/format'
 import { cropName } from '../../lib/crops'
 import { tCompanyName, tOfferTitle, tProductName, tStateName, tUnitLabel } from '../../lib/dbText'
+import FakeBidDetectionPanel from '../../components/admin/FakeBidDetectionPanel'
+import AdminLandPanel from '../../components/admin/AdminLandPanel'
 
-const TABS = ['overview', 'users', 'listings', 'bids', 'transactions', 'orders', 'catalog']
+const TABS = ['overview', 'users', 'listings', 'bids', 'fakeBids', 'land', 'transactions', 'orders', 'catalog']
 const ORDER_FLOW = ['placed', 'confirmed', 'shipped', 'delivered']
 const CATS = ['seeds', 'fertilizer', 'pesticide', 'tools', 'equipment', 'irrigation']
 
@@ -40,6 +42,8 @@ export default function Admin() {
       {tab === 'users' && <Users act={act} tick={tick} onError={setError} />}
       {tab === 'listings' && <Listings act={act} tick={tick} onError={setError} />}
       {tab === 'bids' && <Bids onError={setError} />}
+      {tab === 'fakeBids' && <FakeBidDetectionPanel onError={setError} />}
+      {tab === 'land' && <AdminLandPanel onError={setError} />}
       {tab === 'transactions' && <Transactions act={act} tick={tick} onError={setError} />}
       {tab === 'orders' && <Orders act={act} tick={tick} onError={setError} />}
       {tab === 'catalog' && <Catalog tick={tick} onDone={() => { setTick((x) => x + 1); setMsg(t('common.saved')) }} onError={setError} />}
