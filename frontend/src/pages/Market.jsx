@@ -39,7 +39,7 @@ export default function Market() {
 
   return (
     <div className="space-y-5">
-      <PageTitle> {t('market.title')}</PageTitle>
+      <PageTitle>{t('market.title')}</PageTitle>
       <ErrorBox error={error} />
       <div className="flex gap-2 overflow-x-auto pb-1" role="tablist" aria-label={t('market.selectCrop')}>
         {crops.map((c) => (
@@ -53,10 +53,10 @@ export default function Market() {
       {!ins ? <Loading /> : (
         <>
           <div className="grid grid-cols-2 lg:grid-cols-4 gap-3">
-            <Stat icon="" label={t('market.avg')} value={rupees(ins.average_price)} sub={`/ ${t('common.quintal')}`} />
-            <Stat icon="" label={t('market.best')} value={rupees(best?.modal_price)} sub={best?.market} tone="amber" />
-            <Stat icon="" label={t('market.trend30')} value={avg30 === null ? '—' : `${avg30 > 0 ? '+' : ''}${avg30.toFixed(1)}%`} tone="sky" />
-            <Stat icon="" label={t('market.forecast')} tone="stone"
+            <Stat label={t('market.avg')} value={rupees(ins.average_price)} sub={`/ ${t('common.quintal')}`} />
+            <Stat label={t('market.best')} value={rupees(best?.modal_price)} sub={best?.market} tone="amber" />
+            <Stat label={t('market.trend30')} value={avg30 === null ? '—' : `${avg30 > 0 ? '+' : ''}${avg30.toFixed(1)}%`} tone="sky" />
+            <Stat label={t('market.forecast')} tone="stone"
               value={fc?.trend ? `${fc.trend.change_pct > 0 ? '+' : ''}${fc.trend.change_pct}%` : '—'}
               sub={fc?.trend ? `${t(`market.${fc.trend.direction}`)} → ${rupees(fc.trend.in_14_days)}` : null} />
           </div>
@@ -87,7 +87,7 @@ export default function Market() {
             </Card>
             <MandiMap markets={ins.markets} />
           </div>
-          <p className="text-xs text-stone-500"> {t('market.modelNote')} {t('market.dataNote')}</p>
+          <p className="text-xs text-stone-500">{t('market.modelNote')} {t('market.dataNote')}</p>
         </>
       )}
     </div>
@@ -156,7 +156,7 @@ function Recommend({ crop }) {
 
   return (
     <Card className="p-5 space-y-3">
-      <h2 className="font-bold"> {t('market.recommend')}</h2>
+      <h2 className="font-bold">{t('market.recommend')}</h2>
       <div className="flex flex-wrap gap-3 items-end">
         <Field label={`${t('market.quantity')} (${t('common.quintal')})`}><input className={`${inputCls} w-32`} type="number" min="1" value={qty} onChange={(e) => setQty(e.target.value)} /></Field>
         {!loc && <Button variant="secondary" onClick={() => navigator.geolocation?.getCurrentPosition((p) => setLoc({ lat: p.coords.latitude, lng: p.coords.longitude }), (e) => setError(e))}> {t('profile.useGps')}</Button>}
@@ -199,7 +199,7 @@ function MandiMap({ markets }) {
   return (
     <Card className="overflow-hidden">
       <div className="flex justify-between items-center px-5 pt-4 pb-2">
-        <h2 className="font-bold"> {t('market.map')}</h2>
+        <h2 className="font-bold">{t('market.map')}</h2>
         <div className="flex items-center gap-1 text-xs text-stone-500" aria-hidden>
           {rupees(lo)} {SEQ.map((c) => <span key={c} className="w-4 h-3 inline-block" style={{ background: c }} />)} {rupees(hi)}
         </div>

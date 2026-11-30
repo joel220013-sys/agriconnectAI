@@ -18,7 +18,7 @@ export default function Admin() {
 
   return (
     <div className="space-y-4">
-      <PageTitle> {t('admin.title')}</PageTitle>
+      <PageTitle>{t('admin.title')}</PageTitle>
       <div className="flex gap-2 overflow-x-auto">
         {TABS.map((k) => (
           <button key={k} onClick={() => setTab(k)} className={`px-4 py-2 rounded-xl font-semibold whitespace-nowrap ${tab === k ? 'bg-green-700 text-white' : 'bg-white border border-stone-200'}`}>{t(`admin.${k}`)}</button>
@@ -43,16 +43,16 @@ function Overview({ tick }) {
   return (
     <div className="grid grid-cols-2 lg:grid-cols-4 gap-3">
       <Stat icon="‍" label={t('admin.farmers')} value={num(s.farmers)} />
-      <Stat icon="" label={t('admin.buyers')} value={num(s.buyers)} tone="sky" />
-      <Stat icon="" label={t('admin.pending')} value={num(s.pending_verifications)} tone="amber" />
-      <Stat icon="" label={t('farmer.activeListings')} value={num(s.active_listings)} sub={`${num(s.sold_listings)} ${t('listing.status_sold')}`} />
-      <Stat icon="" label={t('admin.bids')} value={num(s.bids_total)} tone="sky" />
-      <Stat icon="" label={t('admin.transactions')} value={num(s.transactions)} />
-      <Stat icon="" label={t('admin.tradeValue')} value={rupees(s.trade_value)} tone="green" />
-      <Stat icon="" label={t('admin.escrow')} value={rupees(s.escrow_held)} tone="stone" />
-      <Stat icon="" label={t('wallet.balance')} value={rupees(s.wallet_balances)} tone="stone" />
-      <Stat icon="" label={t('admin.pointsIssued')} value={num(s.points_issued)} tone="amber" />
-      <Stat icon="" label={t('admin.orders')} value={num(s.orders)} />
+      <Stat label={t('admin.buyers')} value={num(s.buyers)} tone="sky" />
+      <Stat label={t('admin.pending')} value={num(s.pending_verifications)} tone="amber" />
+      <Stat label={t('farmer.activeListings')} value={num(s.active_listings)} sub={`${num(s.sold_listings)} ${t('listing.status_sold')}`} />
+      <Stat label={t('admin.bids')} value={num(s.bids_total)} tone="sky" />
+      <Stat label={t('admin.transactions')} value={num(s.transactions)} />
+      <Stat label={t('admin.tradeValue')} value={rupees(s.trade_value)} tone="green" />
+      <Stat label={t('admin.escrow')} value={rupees(s.escrow_held)} tone="stone" />
+      <Stat label={t('wallet.balance')} value={rupees(s.wallet_balances)} tone="stone" />
+      <Stat label={t('admin.pointsIssued')} value={num(s.points_issued)} tone="amber" />
+      <Stat label={t('admin.orders')} value={num(s.orders)} />
     </div>
   )
 }
@@ -130,7 +130,7 @@ function Bids() {
     <Table head={[t('common.date'), t('listing.crop'), 'Event', t('common.price'), t('common.quantity')]}>
       {rows.map((e) => (
         <tr key={e.id}>
-          <Td>{dateTime(e.created_at)}</Td><Td><Link className="text-green-800" to={`/listing/${e.listing_id}`}>{t(`crops.${e.crop_id}`)}</Link></Td>
+          <Td className="ref text-xs">{dateTime(e.created_at)}</Td><Td><Link className="text-green-800" to={`/listing/${e.listing_id}`}>{t(`crops.${e.crop_id}`)}</Link></Td>
           <Td><Badge tone={e.event === 'accepted' ? 'green' : e.event === 'raised' ? 'sky' : 'stone'}>{e.event}</Badge></Td>
           <Td className="tabular-nums">{rupees(e.price_per_unit)}</Td><Td className="tabular-nums">{num(e.quantity)}</Td>
         </tr>
@@ -147,7 +147,7 @@ function Transactions({ act, tick }) {
     <Table head={[t('deal.receipt'), t('listing.crop'), t('common.amount'), t('common.status'), 'Payout', '']}>
       {rows.map((d) => (
         <tr key={d.id}>
-          <Td><b>{d.receipt_no}</b><div className="text-xs text-stone-500">{dateTime(d.created_at)}</div></Td>
+          <Td><b className="ref">{d.receipt_no}</b><div className="ref text-xs text-stone-500">{dateTime(d.created_at)}</div></Td>
           <Td>{t(`crops.${d.crop_id}`)} · {num(d.quantity)} {d.unit}</Td>
           <Td className="tabular-nums font-semibold">{rupees(d.total_amount)}</Td>
           <Td><Badge>{t(`deal.status_${d.status}`)}</Badge></Td><Td><Badge tone="violet">{d.payout_status}</Badge></Td>
@@ -168,7 +168,7 @@ function Orders({ act, tick }) {
         const next = ORDER_FLOW[ORDER_FLOW.indexOf(o.status) + 1]
         return (
           <tr key={o.id}>
-            <Td><b>{o.order_no}</b><div className="text-xs text-stone-500">{dateTime(o.created_at)}</div></Td>
+            <Td><b className="ref">{o.order_no}</b><div className="ref text-xs text-stone-500">{dateTime(o.created_at)}</div></Td>
             <Td className="text-xs">{o.order_items.map((i) => `${i.products?.name} × ${i.quantity}`).join(', ')}</Td>
             <Td className="tabular-nums">{rupees(o.total, 2)}</Td>
             <Td><Badge>{t(`order.status_${o.status}`)}</Badge></Td>

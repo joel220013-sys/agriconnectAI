@@ -40,7 +40,7 @@ export default function Browse() {
   const set = (k) => (e) => setQ({ ...q, [k]: e.target.value })
   return (
     <div>
-      <PageTitle> {t('buyer.find')}</PageTitle>
+      <PageTitle>{t('buyer.find')}</PageTitle>
       <Card className="p-4 mb-5 grid grid-cols-2 lg:grid-cols-5 gap-3">
         <Field label={t('listing.crop')}>
           <select className={inputCls} value={q.crop} onChange={set('crop')}>
@@ -57,7 +57,7 @@ export default function Browse() {
         <Field label={`${t('common.quantity')} ≥`}><input className={inputCls} type="number" min="0" value={q.minQty} onChange={set('minQty')} /></Field>
         <Field label={t('buyer.maxPrice')}><input className={inputCls} type="number" min="0" value={q.maxPrice} onChange={set('maxPrice')} /></Field>
       </Card>
-      {!rows ? <Loading /> : rows.length === 0 ? <Card><Empty icon="">{t('buyer.noResults')}</Empty></Card> : (
+      {!rows ? <Loading /> : rows.length === 0 ? <Card><Empty>{t('buyer.noResults')}</Empty></Card> : (
         <>
           <p className="text-sm text-stone-500 mb-3">{t('buyer.results', { count: rows.length })}</p>
           <div className="grid sm:grid-cols-2 lg:grid-cols-3 gap-4">{rows.map((l) => <ListingCard key={l.id} l={l} />)}</div>

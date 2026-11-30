@@ -1,10 +1,28 @@
-@import url('https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600;700&display=swap');
+/* Fonts
+   DM Sans  - body & UI: paragraphs, buttons, inputs, navigation, tables   (400 500 600 700)
+   Manrope  - headings: h1-h6, page titles, card headers, hero            (500 600 700 800)
+   System monospace - reference numbers, OTP digits, timestamps, IDs, codes
+   Noto fallbacks render Indian scripts that the Latin web fonts do not cover. */
+@import url('https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600;700&family=Manrope:wght@500;600;700;800&display=swap');
 @import "tailwindcss";
 
 @theme {
   --font-sans: "DM Sans", "Noto Sans", "Noto Sans Devanagari", "Noto Sans Kannada", "Noto Sans Tamil", "Noto Sans Telugu",
     "Noto Sans Malayalam", "Noto Sans Bengali", "Noto Sans Gujarati", "Noto Sans Gurmukhi", "Noto Sans Oriya",
     "Noto Nastaliq Urdu", "Noto Sans Ol Chiki", "Noto Sans Meetei Mayek", system-ui, sans-serif;
+  --font-body: "DM Sans", "Noto Sans", "Noto Sans Devanagari", "Noto Sans Kannada", "Noto Sans Tamil", "Noto Sans Telugu",
+    "Noto Sans Malayalam", "Noto Sans Bengali", "Noto Sans Gujarati", "Noto Sans Gurmukhi", "Noto Sans Oriya",
+    "Noto Nastaliq Urdu", "Noto Sans Ol Chiki", "Noto Sans Meetei Mayek", system-ui, sans-serif;
+  --font-dmsans: "DM Sans", "Noto Sans", "Noto Sans Devanagari", "Noto Sans Kannada", "Noto Sans Tamil", "Noto Sans Telugu",
+    "Noto Sans Malayalam", "Noto Sans Bengali", "Noto Sans Gujarati", "Noto Sans Gurmukhi", "Noto Sans Oriya",
+    "Noto Nastaliq Urdu", "Noto Sans Ol Chiki", "Noto Sans Meetei Mayek", system-ui, sans-serif;
+  --font-heading: "Manrope", "Noto Sans", "Noto Sans Devanagari", "Noto Sans Kannada", "Noto Sans Tamil", "Noto Sans Telugu",
+    "Noto Sans Malayalam", "Noto Sans Bengali", "Noto Sans Gujarati", "Noto Sans Gurmukhi", "Noto Sans Oriya",
+    "Noto Nastaliq Urdu", "Noto Sans Ol Chiki", "Noto Sans Meetei Mayek", system-ui, sans-serif;
+  --font-manrope: "Manrope", "Noto Sans", "Noto Sans Devanagari", "Noto Sans Kannada", "Noto Sans Tamil", "Noto Sans Telugu",
+    "Noto Sans Malayalam", "Noto Sans Bengali", "Noto Sans Gujarati", "Noto Sans Gurmukhi", "Noto Sans Oriya",
+    "Noto Nastaliq Urdu", "Noto Sans Ol Chiki", "Noto Sans Meetei Mayek", system-ui, sans-serif;
+  --font-mono: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
   --color-farm-950: #142d25;
   --color-farm-900: #1b3d31;
   --color-farm-800: #245441;
@@ -17,9 +35,7 @@
 }
 
 :root {
-  font-family: "DM Sans", "Noto Sans", "Noto Sans Devanagari", "Noto Sans Kannada", "Noto Sans Tamil", "Noto Sans Telugu",
-    "Noto Sans Malayalam", "Noto Sans Bengali", "Noto Sans Gujarati", "Noto Sans Gurmukhi", "Noto Sans Oriya",
-    "Noto Nastaliq Urdu", "Noto Sans Ol Chiki", "Noto Sans Meetei Mayek", system-ui, sans-serif;
+  font-family: var(--font-sans);
   color: #202720;
   background: #f5f6f2;
   font-synthesis: none;
@@ -28,6 +44,15 @@
   -moz-osx-font-smoothing: grayscale;
   color-scheme: light;
 }
+
+@layer base {
+  h1, h2, h3, h4, h5, h6 { font-family: var(--font-heading); letter-spacing: -.02em; }
+  code, kbd, samp, pre { font-family: var(--font-mono); font-size: .92em; }
+}
+/* headings that are not h-tags: brand, card headers, hero/preview titles */
+.brand-lockup, .market-preview-title, .card-title { font-family: var(--font-heading); }
+/* reference numbers & codes: easier to read and compare digit by digit */
+.ref { font-family: var(--font-mono); font-variant-numeric: tabular-nums; letter-spacing: 0; }
 
 html { min-width: 320px; scroll-behavior: smooth; -webkit-tap-highlight-color: transparent; }
 body { @apply bg-canvas text-ink antialiased; margin: 0; min-height: 100vh; }

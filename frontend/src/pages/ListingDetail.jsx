@@ -118,7 +118,7 @@ export default function ListingDetail() {
         <div className="lg:col-span-3 space-y-5">
           <Card className="p-5">
             <div className="flex items-center justify-between mb-3">
-              <h2 className="text-lg font-bold"> {t('listing.orderBook')}</h2>
+              <h2 className="text-lg font-bold">{t('listing.orderBook')}</h2>
               {listing.status === 'active' && <Badge tone="red"><span className="live-dot">●</span> {t('listing.live')}</Badge>}
             </div>
             <div className="grid grid-cols-3 gap-3 mb-4 text-center">
@@ -127,7 +127,7 @@ export default function ListingDetail() {
               <MiniStat label={t('farmer.minPrice')} value={rupees(listing.min_price)} />
             </div>
 
-            {bids.length === 0 ? <Empty icon="">{t('listing.noBids')}</Empty> : (
+            {bids.length === 0 ? <Empty>{t('listing.noBids')}</Empty> : (
               <div className="overflow-x-auto -mx-5">
                 <table className="w-full text-sm">
                   <thead className="text-stone-500 text-xs uppercase">
@@ -142,7 +142,7 @@ export default function ListingDetail() {
                         <tr key={b.id} className={`border-t border-stone-100 ${flash === b.id ? 'flash' : ''} ${b.status === 'accepted' ? 'bg-green-50' : ''}`}>
                           <td className="px-5 py-3">
                             <div className="font-semibold flex items-center gap-1 flex-wrap">
-                              {i === 0 && b.status === 'active' && <Badge tone="amber"> {t('listing.best')}</Badge>}
+                              {i === 0 && b.status === 'active' && <Badge tone="amber">{t('listing.best')}</Badge>}
                               {b.buyer_id === profile?.id ? t('listing.you') : (n.business_name || n.full_name || '—')}
                               {n.verification === 'approved' && <span title={t('common.verified')} aria-label={t('common.verified')}></span>}
                             </div>
@@ -182,7 +182,7 @@ export default function ListingDetail() {
             <p>{t('listing.confirmAccept', { price: rupees(confirm.price_per_unit), unit, qty: num(confirm.quantity), total: rupees(confirm.total_amount) })}</p>
             <div className="flex gap-2 justify-end">
               <Button variant="ghost" onClick={() => setConfirm(null)}>{t('common.cancel')}</Button>
-              <Button loading={busy} onClick={() => act('accept_bid', { p_bid_id: confirm.id }, ` ${t('listing.accepted')}`)}> {t('common.confirm')}</Button>
+              <Button loading={busy} onClick={() => act('accept_bid', { p_bid_id: confirm.id }, `${t('listing.accepted')}`)}> {t('common.confirm')}</Button>
             </div>
           </div>
         )}
@@ -230,8 +230,8 @@ function BidForm({ listing, myBid, top, wallet, unit, onPlaced }) {
   return (
     <Card className="p-5">
       <div className="flex justify-between items-center mb-3">
-        <h2 className="text-lg font-bold">{myBid ? ` ${t('bid.raise')}` : ` ${t('bid.place')}`}</h2>
-        {myBid && <Badge tone={leading ? 'green' : 'amber'}>{leading ? ` ${t('bid.leading')}` : ` ${t('bid.outbid')}`}</Badge>}
+        <h2 className="text-lg font-bold">{myBid ? `${t('bid.raise')}` : `${t('bid.place')}`}</h2>
+        {myBid && <Badge tone={leading ? 'green' : 'amber'}>{leading ? `${t('bid.leading')}` : `${t('bid.outbid')}`}</Badge>}
       </div>
       <form onSubmit={submit} className="space-y-3">
         <div className="grid sm:grid-cols-2 gap-3">

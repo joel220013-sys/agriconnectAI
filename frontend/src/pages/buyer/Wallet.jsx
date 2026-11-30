@@ -30,14 +30,14 @@ export default function Wallet() {
       <PageTitle action={<Button onClick={() => setOpen(true)}> {t('wallet.add')}</Button>}> {t('wallet.title')}</PageTitle>
       <Success>{msg}</Success>
       <div className="grid sm:grid-cols-2 gap-3">
-        <Stat icon="" label={t('wallet.balance')} value={rupees(w.balance, 2)} sub={low ? ` ${t('wallet.lowBalance')}` : null} />
-        <Stat icon="" label={t('wallet.held')} value={rupees(w.held, 2)} tone="sky" />
+        <Stat label={t('wallet.balance')} value={rupees(w.balance, 2)} sub={low ? `${t('wallet.lowBalance')}` : null} />
+        <Stat label={t('wallet.held')} value={rupees(w.held, 2)} tone="sky" />
       </div>
       <p className="text-sm text-stone-500">{t('wallet.optionalNote')}</p>
 
       <Card>
         <h2 className="font-bold px-5 pt-4 pb-2">{t('wallet.history')}</h2>
-        {entries.length === 0 ? <Empty icon="">{t('common.none')}</Empty> : (
+        {entries.length === 0 ? <Empty>{t('common.none')}</Empty> : (
           <div className="overflow-x-auto">
             <table className="w-full text-sm">
               <thead className="text-xs text-stone-500 uppercase"><tr>
@@ -46,7 +46,7 @@ export default function Wallet() {
               <tbody>
                 {entries.map((e) => (
                   <tr key={e.id} className="border-t border-stone-100">
-                    <td className="px-5 py-3 whitespace-nowrap">{dateTime(e.created_at)}</td>
+                    <td className="ref text-xs px-5 py-3 whitespace-nowrap">{dateTime(e.created_at)}</td>
                     <td className="px-2"><Badge tone={TONE[e.entry_type]}>{t(`wallet.type_${e.entry_type}`)}</Badge><div className="text-xs text-stone-400">{e.description}</div></td>
                     <td className="px-2 text-end font-semibold tabular-nums">{SIGN[e.entry_type]}{rupees(e.amount, 2)}</td>
                     <td className="px-2 text-end tabular-nums">{rupees(e.balance_after, 2)}</td>
@@ -64,8 +64,8 @@ export default function Wallet() {
         {receipt && (
           <div className="space-y-2 text-sm" id="receipt">
             <div className="text-center"><img src="/favicon.svg" alt="" className="w-10 h-10 mx-auto" /><b>{t('app.name')}</b></div>
-            <Row k="Receipt No." v={receipt.receipt_no} />
-            <Row k={t('common.date')} v={dateTime(receipt.created_at)} />
+            <Row k="Receipt No." v={<span className="ref">{receipt.receipt_no}</span>} />
+            <Row k={t('common.date')} v={<span className="ref">{dateTime(receipt.created_at)}</span>} />
             <Row k={t('common.status')} v={t(`wallet.type_${receipt.entry_type}`)} />
             <Row k={t('common.amount')} v={rupees(receipt.amount, 2)} />
             <Row k={t('wallet.balanceAfter')} v={rupees(receipt.balance_after, 2)} />

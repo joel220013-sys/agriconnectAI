@@ -78,7 +78,7 @@ export default function NewListing() {
 
   return (
     <div className="max-w-3xl">
-      <PageTitle> {t('listing.new')}</PageTitle>
+      <PageTitle>{t('listing.new')}</PageTitle>
       <form onSubmit={submit} className="space-y-4">
         <Card className="p-5 space-y-4">
           <Field label={t('listing.crop')}>
@@ -169,7 +169,7 @@ export default function NewListing() {
         </Card>
 
         <ErrorBox error={error} />
-        <Button type="submit" size="lg" className="w-full" loading={busy} disabled={!f.crop_id}>{busy ? t('listing.publishing') : ` ${t('listing.publish')}`}</Button>
+        <Button type="submit" size="lg" className="w-full" loading={busy} disabled={!f.crop_id}>{busy ? t('listing.publishing') : `${t('listing.publish')}`}</Button>
       </form>
     </div>
   )

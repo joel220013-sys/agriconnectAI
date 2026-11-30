@@ -50,7 +50,7 @@ export default function Store() {
           <p className="text-stone-600">{t('store.sub')}</p>
           {recommended.length > 0 && !cat && (
             <section>
-              <h2 className="font-bold mb-2"> {t('store.recommended')}</h2>
+              <h2 className="font-bold mb-2">{t('store.recommended')}</h2>
               <div className="grid grid-cols-2 lg:grid-cols-4 gap-3">{recommended.map((p) => <ProductCard key={p.id} p={p} onAdd={add} onCompare={toggleCompare} comparing={compare.includes(p.id)} />)}</div>
             </section>
           )}
@@ -155,7 +155,7 @@ function Checkout({ open, onClose, cart, setCart, products, points, onOrdered })
 
   return (
     <Modal open={open} onClose={onClose} title={t('store.cart')}>
-      {lines.length === 0 ? <Empty icon="">{t('store.emptyCart')}</Empty> : (
+      {lines.length === 0 ? <Empty>{t('store.emptyCart')}</Empty> : (
         <div className="space-y-4">
           {lines.map(({ p, q }) => (
             <div key={p.id} className="flex items-center justify-between gap-2">
@@ -173,7 +173,7 @@ function Checkout({ open, onClose, cart, setCart, products, points, onOrdered })
               {coupons.map((c) => <option key={c.id} value={c.id}>{c.offers?.title} ({c.code})</option>)}
             </select>
           </Field>
-          <Field label={` ${t('store.usePoints')}`} hint={t('store.pointsAvail', { points })}>
+          <Field label={`${t('store.usePoints')}`} hint={t('store.pointsAvail', { points })}>
             <input type="range" className="w-full accent-green-700" min="0" max={calc.maxPts} value={Math.min(usePts, calc.maxPts)} onChange={(e) => setUsePts(Number(e.target.value))} />
           </Field>
           <dl className="text-sm space-y-1">
@@ -184,7 +184,7 @@ function Checkout({ open, onClose, cart, setCart, products, points, onOrdered })
           </dl>
           <Field label={t('store.payment')}>
             <select className={inputCls} value={pay} onChange={(e) => setPay(e.target.value)}>
-              <option value="cod">{t('store.cod')}</option><option value="sandbox"> {t('wallet.sandbox')}</option>
+              <option value="cod">{t('store.cod')}</option><option value="sandbox">{t('wallet.sandbox')}</option>
             </select>
           </Field>
           <Field label={t('store.address')}><textarea className={inputCls} rows={2} value={address} onChange={(e) => setAddress(e.target.value)} /></Field>
@@ -210,7 +210,7 @@ function Orders() {
     return () => { supabase.removeChannel(ch) }
   }, [])
   if (!orders) return null
-  if (!orders.length) return <Card><Empty icon="">{t('common.none')}</Empty></Card>
+  if (!orders.length) return <Card><Empty>{t('common.none')}</Empty></Card>
   const steps = ['placed', 'confirmed', 'shipped', 'delivered']
   return (
     <div className="space-y-3">
@@ -218,7 +218,7 @@ function Orders() {
       {orders.map((o) => (
         <Card key={o.id} className="p-4">
           <div className="flex justify-between flex-wrap gap-2">
-            <div><b>{o.order_no}</b><div className="text-sm text-stone-500">{dateTime(o.created_at)}</div></div>
+            <div><b className="ref">{o.order_no}</b><div className="ref text-sm text-stone-500">{dateTime(o.created_at)}</div></div>
             <div className="text-end"><b className="text-lg tabular-nums">{rupees(o.total, 2)}</b><div><Badge tone={ORDER_TONE[o.status]}>{t(`order.status_${o.status}`)}</Badge></div></div>
           </div>
           <div className="text-sm text-stone-600 mt-1">{o.order_items.map((i) => `${i.products?.name} × ${i.quantity}`).join(', ')}</div>

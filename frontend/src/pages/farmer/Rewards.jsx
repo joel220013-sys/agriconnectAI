@@ -38,16 +38,16 @@ export default function Rewards() {
 
   return (
     <div className="space-y-6">
-      <PageTitle> {t('rewards.title')}</PageTitle>
+      <PageTitle>{t('rewards.title')}</PageTitle>
       <div className="grid sm:grid-cols-2 gap-3">
-        <Stat icon="" label={t('rewards.balance')} value={num(pts)} tone="amber" />
-        <Stat icon="" label={t('rewards.lifetime')} value={num(profile.farmer?.lifetime_points)} />
+        <Stat label={t('rewards.balance')} value={num(pts)} tone="amber" />
+        <Stat label={t('rewards.lifetime')} value={num(profile.farmer?.lifetime_points)} />
       </div>
-      <p className="text-sm text-stone-600 rounded-xl bg-stone-100 px-4 py-3"> {t('rewards.notCash')}</p>
+      <p className="text-sm text-stone-600 rounded-xl bg-stone-100 px-4 py-3">{t('rewards.notCash')}</p>
       <Success>{msg}</Success><ErrorBox error={error} />
 
       <section>
-        <h2 className="text-lg font-bold mb-3"> {t('rewards.offers')}</h2>
+        <h2 className="text-lg font-bold mb-3">{t('rewards.offers')}</h2>
         <div className="grid sm:grid-cols-2 lg:grid-cols-3 gap-3">
           {offers.map((o) => (
             <Card key={o.id} className="p-4 flex flex-col">
@@ -65,7 +65,7 @@ export default function Rewards() {
 
       {coupons.length > 0 && (
         <section>
-          <h2 className="text-lg font-bold mb-3"> {t('rewards.myCoupons')}</h2>
+          <h2 className="text-lg font-bold mb-3">{t('rewards.myCoupons')}</h2>
           <Card className="divide-y divide-stone-100">
             {coupons.map((c) => (
               <div key={c.id} className="px-4 py-3 flex justify-between items-center gap-3">
@@ -79,7 +79,7 @@ export default function Rewards() {
 
       <div className="grid lg:grid-cols-2 gap-6">
         <section>
-          <h2 className="text-lg font-bold mb-3"> {t('rewards.howToEarn')}</h2>
+          <h2 className="text-lg font-bold mb-3">{t('rewards.howToEarn')}</h2>
           <Card className="divide-y divide-stone-100">
             {rules.map((r) => (
               <div key={r.code} className="px-4 py-3 flex justify-between"><span>{r.description}</span><b className="text-green-700 tabular-nums">+{r.points}</b></div>
@@ -87,7 +87,7 @@ export default function Rewards() {
           </Card>
         </section>
         <section>
-          <h2 className="text-lg font-bold mb-3"> {t('rewards.history')}</h2>
+          <h2 className="text-lg font-bold mb-3">{t('rewards.history')}</h2>
           <Card className="divide-y divide-stone-100 max-h-96 overflow-auto">
             {ledger.map((r) => (
               <div key={r.id} className="px-4 py-3 flex justify-between gap-3">

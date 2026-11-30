@@ -131,7 +131,7 @@ export default function SandboxCheckout({ order, merchant = 'AgriConnect AI', on
                   <div className="relative">
                     <input inputMode="numeric" autoComplete="off" value={card.number}
                       onChange={(e) => setCard({ ...card, number: e.target.value.replace(/\D/g, '').slice(0, 16).replace(/(\d{4})(?=\d)/g, '$1 ') })}
-                      className="mt-1 w-full rounded-lg border border-stone-300 px-3 py-2.5 pe-28 tracking-wider tabular-nums focus:border-green-700 outline-none" />
+                      className="mt-1 w-full rounded-lg border border-stone-300 px-3 py-2.5 ref pe-28 tracking-wider focus:border-green-700 outline-none" />
                     {network && <span className="absolute end-3 top-1/2 -translate-y-1/2 mt-0.5 text-xs font-extrabold text-stone-600">{network}</span>}
                   </div>
                 </label>

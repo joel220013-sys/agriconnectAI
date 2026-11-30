@@ -36,10 +36,10 @@ export default function BuyerDashboard() {
     <div className="space-y-6">
       <h1 className="dashboard-heading">{t('buyer.hello', { name: profile.buyer?.business_name || profile.full_name || '' })}</h1>
       <div className="grid grid-cols-2 lg:grid-cols-4 gap-3">
-        <Stat icon="" label={t('wallet.balance')} value={rupees(w.balance)} />
-        <Stat icon="" label={t('wallet.held')} value={rupees(w.held)} tone="sky" />
-        <Stat icon="" label={t('buyer.myBids')} value={num(bids.length)} tone="amber" />
-        <Stat icon="" label={t('buyer.wonDeals')} value={num(deals.length)} tone="stone" />
+        <Stat label={t('wallet.balance')} value={rupees(w.balance)} />
+        <Stat label={t('wallet.held')} value={rupees(w.held)} tone="sky" />
+        <Stat label={t('buyer.myBids')} value={num(bids.length)} tone="amber" />
+        <Stat label={t('buyer.wonDeals')} value={num(deals.length)} tone="stone" />
       </div>
 
       {pending.length > 0 && (
@@ -49,13 +49,13 @@ export default function BuyerDashboard() {
       )}
 
       <div className="flex gap-3">
-        <Link to="/browse" className="flex-1 rounded-2xl bg-green-700 text-white p-5 font-bold text-lg hover:bg-green-800"> {t('buyer.find')}</Link>
-        <Link to="/wallet" className="flex-1 rounded-2xl bg-white border border-stone-200 p-5 font-bold text-lg hover:border-green-700"> {t('wallet.add')}</Link>
+        <Link to="/browse" className="flex-1 rounded-2xl bg-green-700 text-white p-5 font-bold text-lg hover:bg-green-800">{t('buyer.find')}</Link>
+        <Link to="/wallet" className="flex-1 rounded-2xl bg-white border border-stone-200 p-5 font-bold text-lg hover:border-green-700">{t('wallet.add')}</Link>
       </div>
 
       <section>
         <h2 className="text-lg font-bold mb-3">{t('buyer.myBids')}</h2>
-        {bids.length === 0 ? <Card><Empty icon="">{t('common.none')}</Empty></Card> : (
+        {bids.length === 0 ? <Card><Empty>{t('common.none')}</Empty></Card> : (
           <Card className="divide-y divide-stone-100">
             {bids.map((b) => {
               const l = b.listings

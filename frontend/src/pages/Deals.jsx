@@ -46,9 +46,9 @@ export default function Deals() {
   const isBuyer = profile.role === 'buyer'
   return (
     <div>
-      <PageTitle> {t('deal.title')}</PageTitle>
+      <PageTitle>{t('deal.title')}</PageTitle>
       <ErrorBox error={error} />
-      {rows.length === 0 ? <Card><Empty icon="">{t('deal.noDeals')}</Empty></Card> : (
+      {rows.length === 0 ? <Card><Empty>{t('deal.noDeals')}</Empty></Card> : (
         <div className="space-y-3 mt-3">
           {rows.map((d) => {
             const other = names[isBuyer ? d.farmer_id : d.buyer_id]
@@ -57,9 +57,9 @@ export default function Deals() {
                 <div className="flex flex-wrap justify-between gap-3">
                   <div>
                     <div className="font-bold text-lg">{t(`crops.${d.crop_id}`)} · {num(d.quantity)} {t(`common.${d.unit}`)}</div>
-                    <div className="text-sm text-stone-500">{d.receipt_no} · {dateTime(d.created_at)}</div>
+                    <div className="ref text-sm text-stone-500">{d.receipt_no} · {dateTime(d.created_at)}</div>
                     <div className="text-sm">{isBuyer ? t('deal.farmer') : t('deal.buyer')}: <b>{other?.full_name || '—'}</b> {other?.district ? `(${other.district})` : ''}</div>
-                    {contact[d.id] && <div className="text-sm"> <a className="text-green-700 font-semibold" href={`tel:${contact[d.id].phone}`}>+{contact[d.id].phone}</a></div>}
+                    {contact[d.id] && <div className="text-sm"> <a className="ref text-green-700 font-semibold" href={`tel:${contact[d.id].phone}`}>+{contact[d.id].phone}</a></div>}
                   </div>
                   <div className="text-end">
                     <div className="text-2xl font-extrabold tabular-nums">{rupees(d.total_amount)}</div>

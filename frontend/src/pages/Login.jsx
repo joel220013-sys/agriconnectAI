@@ -57,7 +57,7 @@ export default function Login() {
           <LanguagePicker compact />
         </div>
         <Card className="p-6">
-          <h1 className="text-xl font-bold mb-4"> {t('auth.title')}</h1>
+          <h1 className="text-xl font-bold mb-4">{t('auth.title')}</h1>
           {step === 'phone' ? (
             <form onSubmit={send} className="space-y-4">
               <Field label={t('auth.phone')}>
@@ -88,7 +88,7 @@ export default function Login() {
                     </Field>
                   </>
                 )}
-                {role === 'farmer' && <p className="text-sm text-green-800 font-medium"> {t('auth.freeNote')}</p>}
+                {role === 'farmer' && <p className="text-sm text-green-800 font-medium">{t('auth.freeNote')}</p>}
               </fieldset>
               <ErrorBox error={error} />
               <Button type="submit" size="lg" className="w-full" loading={busy}>{t('auth.sendOtp')}</Button>
@@ -97,7 +97,7 @@ export default function Login() {
             <form onSubmit={verify} className="space-y-4">
               <Success>{t('auth.otpSent', { phone: e164 })}</Success>
               <Field label={t('auth.otp')}>
-                <input className={`${inputCls} text-center text-2xl tracking-[0.5em]`} inputMode="numeric" autoComplete="one-time-code"
+                <input className={`${inputCls} ref text-center text-2xl tracking-[0.5em]`} inputMode="numeric" autoComplete="one-time-code"
                   maxLength={6} value={otp} onChange={(e) => setOtp(e.target.value.replace(/\D/g, ''))} autoFocus required />
               </Field>
               <ErrorBox error={error} />

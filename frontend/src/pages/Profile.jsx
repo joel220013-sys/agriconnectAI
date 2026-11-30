@@ -64,8 +64,8 @@ export default function Profile() {
       <PageTitle>{t('profile.title')}</PageTitle>
       {profile.role === 'farmer' && (
         <div className="mb-4">{profile.profile_completed
-          ? <Badge tone="green"> {t('profile.completed')}</Badge>
-          : <div className="rounded-xl bg-amber-50 border border-amber-200 px-4 py-3 text-amber-900 font-medium"> {t('profile.complete', { points: 100 })}</div>}
+          ? <Badge tone="green">{t('profile.completed')}</Badge>
+          : <div className="rounded-xl bg-amber-50 border border-amber-200 px-4 py-3 text-amber-900 font-medium">{t('profile.complete', { points: 100 })}</div>}
         </div>
       )}
       <form onSubmit={save} className="space-y-4">
@@ -132,7 +132,7 @@ export default function Profile() {
       </form>
 
       <Card className="p-5 mt-6">
-        <h2 className="font-bold mb-3"> {t('common.language')}</h2>
+        <h2 className="font-bold mb-3">{t('common.language')}</h2>
         <LanguagePicker />
       </Card>
       <Button variant="ghost" className="mt-4" onClick={signOut}>{t('common.logout')}</Button>

@@ -72,7 +72,7 @@ export default function Assistant() {
   return (
     <div className="max-w-3xl mx-auto flex flex-col h-[calc(100vh-11rem)] lg:h-[calc(100vh-8rem)]">
       <div className="flex items-center justify-between mb-3 gap-2">
-        <h1 className="text-xl font-bold"> {t('assistant.title')}</h1>
+        <h1 className="text-xl font-bold">{t('assistant.title')}</h1>
         <div className="flex items-center gap-2">
           <label className="text-sm flex items-center gap-1"><input type="checkbox" checked={autoSpeak} onChange={(e) => setAutoSpeak(e.target.checked)} /> {t('assistant.autoSpeak')}</label>
           {msgs.length > 0 && <Button size="sm" variant="ghost" onClick={() => { setMsgs([]); setConv(null) }}>{t('assistant.newChat')}</Button>}
@@ -99,13 +99,13 @@ export default function Assistant() {
                   {m.actions?.filter((a) => a.type === 'open_listing_form').map((a, j) => (
                     <Button key={j} size="sm" onClick={() => nav('/sell', { state: { prefill: a.prefill } })}> {t('assistant.openForm')}</Button>
                   ))}
-                  {m.tools?.length > 0 && <span className="text-[11px] text-stone-400"> {[...new Set(m.tools)].join(', ')}</span>}
+                  {m.tools?.length > 0 && <span className="text-[11px] text-stone-400">{[...new Set(m.tools)].join(', ')}</span>}
                 </div>
               )}
             </div>
           </div>
         ))}
-        {busy && <div className="text-stone-500 text-sm animate-pulse"> {t('assistant.thinking')}</div>}
+        {busy && <div className="text-stone-500 text-sm animate-pulse">{t('assistant.thinking')}</div>}
         <div ref={endRef} />
       </Card>
 
