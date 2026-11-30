@@ -1,6 +1,6 @@
 import { useEffect, useState } from 'react'
 import { useTranslation } from 'react-i18next'
-import { LANGUAGES, langInfo, setLanguage } from '../i18n'
+import { hasUiTranslation, LANGUAGES, langInfo, setLanguage } from '../i18n'
 import { supabase } from '../lib/supabase'
 import { allVoiceSupport } from '../lib/voice'
 import { useAuth } from '../context/AuthContext'
@@ -8,18 +8,26 @@ import { Modal } from './ui'
 import { SpeakerIcon } from './SpeakButton'
 import { MicIcon } from './VoiceFab'
 
+function GlobeIcon({ size = 16 }) {
+  return (
+    <svg viewBox="0 0 24 24" width={size} height={size} fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+      <circle cx="12" cy="12" r="10" /><path d="M2 12h20" /><path d="M12 2a15.3 15.3 0 0 1 4 10 15.3 15.3 0 0 1-4 10 15.3 15.3 0 0 1-4-10 15.3 15.3 0 0 1 4-10z" />
+    </svg>
+  )
+}
+
 /** Small badges: can this language be read aloud / heard on this device? Never colour alone — icon + word. */
 function VoiceBadges({ s, code }) {
   const { t } = useTranslation()
   if (!s) return null
-  if (!s.speak && !s.listen) return <span className="mt-1.5 block text-[11px] text-stone-400" dir="ltr">{t('voice.textOnly')}</span>
+  if (!s.speak && !s.listen) return <span className="mt-1 block text-[10px] text-stone-400" dir="ltr">{t('voice.textOnly')}</span>
   return (
-    <span className="mt-1.5 flex flex-wrap gap-1" dir="ltr">
-      {s.speak && <span className="inline-flex items-center gap-0.5 rounded-full bg-green-100 text-green-900 px-1.5 py-0.5 text-[11px] font-semibold"><SpeakerIcon size={11} />
+    <span className="mt-1 flex flex-wrap gap-1" dir="ltr">
+      {s.speak && <span className="inline-flex items-center gap-0.5 rounded-md bg-green-100 text-green-900 px-1.5 py-0.5 text-[10px] font-medium leading-tight"><SpeakerIcon size={10} />
         {s.speakVia && s.speakVia !== code
           ? t(s.speakTranslated ? 'voice.badgeSpeakIn' : 'voice.badgeSpeakVia', { voice: langInfo(s.speakVia).name })
           : t('voice.badgeSpeak')}</span>}
-      {s.listen && <span className="inline-flex items-center gap-0.5 rounded-full bg-sky-100 text-sky-900 px-1.5 py-0.5 text-[11px] font-semibold"><MicIcon size={11} />{t('voice.badgeListen')}</span>}
+      {s.listen && <span className="inline-flex items-center gap-0.5 rounded-md bg-sky-100 text-sky-900 px-1.5 py-0.5 text-[10px] font-medium leading-tight"><MicIcon size={10} />{t('voice.badgeListen')}</span>}
     </span>
   )
 }
@@ -44,12 +52,13 @@ export default function LanguagePicker({ compact, onPick }) {
   }
 
   const grid = (
-    <div className="grid gap-2 grid-cols-[repeat(auto-fill,minmax(9.5rem,1fr))]">
+    <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-4 gap-2">
       {LANGUAGES.map((l) => (
         <button key={l.code} onClick={() => pick(l.code)} lang={l.code} dir={l.rtl ? 'rtl' : 'ltr'}
-          className={`rounded-xl border px-3 py-3 text-start hover:border-green-700 ${i18n.language === l.code ? 'border-green-700 bg-green-50' : 'border-stone-200'}`}>
-          <span className="block text-lg font-semibold">{l.native}</span>
-          <span className="block text-xs text-stone-500">{l.name}</span>
+          className={`rounded-xl border px-2.5 py-2 text-start transition-colors hover:border-green-700 ${i18n.language === l.code ? 'border-green-700 bg-green-50' : 'border-stone-200 bg-white'}`}>
+          <span className="block text-base font-semibold leading-snug text-stone-900">{l.native}</span>
+          <span className="block text-[11px] text-stone-500">{l.name}</span>
+          {!hasUiTranslation(l.code) && <span className="mt-1 inline-block rounded bg-stone-100 text-stone-500 px-1.5 py-0.5 text-[10px] leading-tight" dir="ltr">{t('voice.uiEnglishOnly')}</span>}
           {support && <VoiceBadges s={support[l.code]} code={l.code} />}
         </button>
       ))}
@@ -59,8 +68,9 @@ export default function LanguagePicker({ compact, onPick }) {
   if (!compact) return grid
   return (
     <>
-      <button onClick={() => setOpen(true)} className="px-2.5 py-1.5 rounded-lg hover:bg-white/10 text-sm font-semibold" aria-label={t('common.language')}>
-         <span className="hidden sm:inline">{langInfo(i18n.language).native}</span>
+      <button onClick={() => setOpen(true)} className="inline-flex items-center gap-1.5 px-2.5 py-1.5 rounded-lg hover:bg-stone-100 text-stone-700 text-sm font-semibold" aria-label={t('common.language')}>
+        <GlobeIcon size={16} />
+        <span className="hidden sm:inline">{langInfo(i18n.language).native}</span>
       </button>
       <Modal open={open} onClose={() => setOpen(false)} title={t('landing.chooseLang')} wide>{grid}</Modal>
     </>

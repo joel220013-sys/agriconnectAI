@@ -7,6 +7,7 @@ import { Badge, Button, Card, Empty, ErrorBox, Field, inputCls, Modal, PageTitle
 import SandboxCheckout from '../../components/SandboxCheckout'
 import { StarIcon } from '../../components/Icons'
 import { dateTime, rupees } from '../../lib/format'
+import { tCompanyName, tOfferTitle, tProductName, tUnitLabel } from '../../lib/dbText'
 
 const CATS = ['seeds', 'fertilizer', 'pesticide', 'tools', 'equipment', 'irrigation']
 const CAT_CODE = { seeds: 'SE', fertilizer: 'FE', pesticide: 'CP', tools: 'TL', equipment: 'EQ', irrigation: 'IR' }
@@ -83,10 +84,10 @@ function ProductCard({ p, onAdd, onCompare, comparing }) {
   return (
     <Card className="p-4 flex flex-col">
       <div className="product-category-mark" aria-hidden="true">{CAT_CODE[p.category] || 'AG'}</div>
-      <div className="text-xs text-stone-500">{p.companies?.name}</div>
-      <div className="font-bold leading-tight mt-2">{p.name}</div>
+      <div className="text-xs text-stone-500">{tCompanyName(p.companies?.name)}</div>
+      <div className="font-bold leading-tight mt-2">{tProductName(p.name)}</div>
       <div className="text-xs text-stone-500 flex-1 flex items-center gap-1 mt-0.5">
-        <span>{p.unit_label}</span>
+        <span>{tUnitLabel(p.unit_label)}</span>
         {p.rating != null && <><span>·</span><StarIcon size={12} className="text-amber-500 inline" /><span className="tabular-nums">{p.rating}</span></>}
       </div>
       <div className="mt-2">
@@ -107,13 +108,13 @@ function CompareTable({ items }) {
   const specKeys = [...new Set(items.flatMap((p) => Object.keys(p.specs || {})))]
   const rows = [
     [t('store.mrp'), (p) => rupees(p.mrp)], [t('store.yourPrice'), (p) => rupees(p.farmer_price)], [t('store.rating'), (p) => p.rating ?? '—'],
-    [t('listing.unit'), (p) => p.unit_label], ...specKeys.map((k) => [k, (p) => p.specs?.[k] ?? '—']),
+    [t('listing.unit'), (p) => tUnitLabel(p.unit_label)], ...specKeys.map((k) => [k, (p) => p.specs?.[k] ?? '—']),
     [t('store.inStock', { count: '' }), (p) => p.stock],
   ]
   return (
     <div className="overflow-x-auto">
       <table className="w-full text-sm">
-        <thead><tr><th />{items.map((p) => <th key={p.id} className="text-start p-2">{p.name}</th>)}</tr></thead>
+        <thead><tr><th />{items.map((p) => <th key={p.id} className="text-start p-2">{tProductName(p.name)}</th>)}</tr></thead>
         <tbody>{rows.map(([label, fn]) => <tr key={label} className="border-t border-stone-100"><td className="p-2 text-stone-500">{label}</td>{items.map((p) => <td key={p.id} className="p-2 font-semibold tabular-nums">{fn(p)}</td>)}</tr>)}</tbody>
       </table>
     </div>
@@ -176,7 +177,7 @@ function Checkout({ open, onClose, cart, setCart, products, points, onOrdered })
         <div className="space-y-4">
           {lines.map(({ p, q }) => (
             <div key={p.id} className="flex items-center justify-between gap-2">
-              <div className="min-w-0"><div className="font-semibold truncate">{p.name}</div><div className="text-sm text-stone-500 tabular-nums">{rupees(p.farmer_price)}</div></div>
+              <div className="min-w-0"><div className="font-semibold truncate">{tProductName(p.name)}</div><div className="text-sm text-stone-500 tabular-nums">{rupees(p.farmer_price)}</div></div>
               <div className="flex items-center gap-1">
                 <button className="w-8 h-8 rounded-lg border" onClick={() => setCart((c) => { const n = { ...c, [p.id]: c[p.id] - 1 }; if (n[p.id] <= 0) delete n[p.id]; return n })} aria-label="-">−</button>
                 <span className="w-6 text-center tabular-nums">{q}</span>
@@ -187,7 +188,7 @@ function Checkout({ open, onClose, cart, setCart, products, points, onOrdered })
           <Field label={t('store.coupon')}>
             <select className={inputCls} value={coupon} onChange={(e) => setCoupon(e.target.value)}>
               <option value="">{t('store.noCoupon')}</option>
-              {coupons.map((c) => <option key={c.id} value={c.id}>{c.offers?.title} ({c.code})</option>)}
+              {coupons.map((c) => <option key={c.id} value={c.id}>{tOfferTitle(c.offers?.title)} ({c.code})</option>)}
             </select>
           </Field>
           <Field label={`${t('store.usePoints')}`} hint={t('store.pointsAvail', { points })}>
@@ -244,8 +245,8 @@ function Orders() {
             <div><b className="ref">{o.order_no}</b><div className="ref text-sm text-stone-500">{dateTime(o.created_at)}</div></div>
             <div className="text-end"><b className="text-lg tabular-nums">{rupees(o.total, 2)}</b><div><Badge tone={ORDER_TONE[o.status]}>{t(`order.status_${o.status}`)}</Badge></div></div>
           </div>
-          <div className="text-sm text-stone-600 mt-1">{o.order_items.map((i) => `${i.products?.name} × ${i.quantity}`).join(', ')}</div>
-          {(o.offer_discount > 0 || o.points_used > 0) && <div className="text-xs text-green-700">−{rupees(Number(o.offer_discount) + Number(o.points_discount), 2)} ({o.points_used} pts)</div>}
+          <div className="text-sm text-stone-600 mt-1">{o.order_items.map((i) => `${tProductName(i.products?.name)} × ${i.quantity}`).join(', ')}</div>
+          {(o.offer_discount > 0 || o.points_used > 0) && <div className="text-xs text-green-700">−{rupees(Number(o.offer_discount) + Number(o.points_discount), 2)} ({t('store.pts', { count: o.points_used })})</div>}
           {o.status !== 'cancelled' && (
             <ol className="flex mt-3 text-xs" aria-label={t('store.track')}>
               {steps.map((s, i) => {

@@ -1,4 +1,5 @@
 import { useEffect } from 'react'
+import { createPortal } from 'react-dom'
 import { useTranslation } from 'react-i18next'
 
 export function Button({ variant = 'primary', size = 'md', className = '', loading, children, ...props }) {
@@ -68,22 +69,28 @@ export function Modal({ open, onClose, title, children, wide }) {
   useEffect(() => {
     if (!open) return
     const onKey = (e) => e.key === 'Escape' && onClose?.()
+    const prevOverflow = document.body.style.overflow
+    document.body.style.overflow = 'hidden'
     window.addEventListener('keydown', onKey)
-    return () => window.removeEventListener('keydown', onKey)
+    return () => {
+      document.body.style.overflow = prevOverflow
+      window.removeEventListener('keydown', onKey)
+    }
   }, [open, onClose])
   if (!open) return null
-  return (
-    <div className="fixed inset-0 z-50 bg-black/40 grid place-items-end sm:place-items-center p-0 sm:p-4" onClick={onClose}>
+  return createPortal(
+    <div className="fixed inset-0 z-50 bg-black/45 grid place-items-end sm:place-items-center p-0 sm:p-6" onClick={onClose}>
       <div role="dialog" aria-modal="true" aria-label={title}
-        className={`bg-white w-full ${wide ? 'sm:max-w-3xl' : 'sm:max-w-md'} rounded-t-2xl sm:rounded-2xl max-h-[92vh] overflow-auto`}
+        className={`bg-white w-full ${wide ? 'sm:max-w-3xl' : 'sm:max-w-md'} rounded-t-2xl sm:rounded-2xl max-h-[88vh] sm:max-h-[84vh] flex flex-col overflow-hidden`}
         onClick={(e) => e.stopPropagation()}>
-        <div className="flex items-center justify-between px-5 py-4 border-b border-stone-200 sticky top-0 bg-white">
-          <h2 className="font-bold text-lg">{title}</h2>
-          <button onClick={onClose} className="w-9 h-9 rounded-full hover:bg-stone-100 text-xl" aria-label={t('common.close')}>×</button>
+        <div className="flex items-center justify-between px-5 py-3.5 border-b border-stone-200 bg-white shrink-0">
+          <h2 className="font-bold text-base sm:text-lg text-stone-900">{title}</h2>
+          <button onClick={onClose} className="w-8 h-8 rounded-full hover:bg-stone-100 text-stone-600 grid place-items-center text-xl leading-none" aria-label={t('common.close')}>×</button>
         </div>
-        <div className="p-5">{children}</div>
+        <div className="p-4 sm:p-5 overflow-y-auto flex-1 min-h-0">{children}</div>
       </div>
-    </div>
+    </div>,
+    document.body,
   )
 }
 

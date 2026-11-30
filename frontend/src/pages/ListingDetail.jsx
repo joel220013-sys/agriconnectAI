@@ -12,6 +12,7 @@ import CropImage from '../components/CropImage'
 import SpeakButton from '../components/SpeakButton'
 import DirectChat from '../components/DirectChat'
 import { ChatIcon, VerifiedIcon } from '../components/Icons'
+import { tStateName } from '../lib/dbText'
 
 const DELIVERY_KEY = { farm_pickup: 'farmPickup', deliver_to_buyer: 'deliverToBuyer', mandi_handover: 'mandiHandover' }
 
@@ -143,7 +144,7 @@ export default function ListingDetail() {
               <Info k={t('listing.expectedPrice', { unit })} v={rupees(listing.expected_price)} />
               <Info k={t('listing.minPrice', { unit })} v={rupees(listing.min_price)} />
               <Info k={t('listing.harvested')} v={date(listing.harvest_date)} />
-              <Info k={t('listing.location')} v={[listing.village, listing.district, listing.state].filter(Boolean).join(', ')} />
+              <Info k={t('listing.location')} v={[listing.village, listing.district, tStateName(listing.state)].filter(Boolean).join(', ')} />
               <Info k={t('listing.seller')} v={farmer?.full_name || '—'} />
               {closed
                 ? <Info k={t('listing.closedOn')} v={dateTime(listing.closed_at || listing.updated_at)} />

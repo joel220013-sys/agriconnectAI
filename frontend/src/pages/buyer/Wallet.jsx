@@ -1,5 +1,6 @@
 import { useEffect, useState } from 'react'
 import { useTranslation } from 'react-i18next'
+import { tWalletDesc } from '../../lib/dbText'
 import { supabase } from '../../lib/supabase'
 import { api } from '../../lib/api'
 import { useAuth } from '../../context/AuthContext'
@@ -48,7 +49,7 @@ export default function Wallet() {
                 {entries.map((e) => (
                   <tr key={e.id} className="border-t border-stone-100">
                     <td className="ref text-xs px-5 py-3 whitespace-nowrap">{dateTime(e.created_at)}</td>
-                    <td className="px-2"><Badge tone={TONE[e.entry_type]}>{t(`wallet.type_${e.entry_type}`)}</Badge><div className="text-xs text-stone-400">{e.description}</div></td>
+                    <td className="px-2"><Badge tone={TONE[e.entry_type]}>{t(`wallet.type_${e.entry_type}`)}</Badge><div className="text-xs text-stone-400">{tWalletDesc(e.description)}</div></td>
                     <td className="px-2 text-end font-semibold tabular-nums">{SIGN[e.entry_type]}{rupees(e.amount, 2)}</td>
                     <td className="px-2 text-end tabular-nums">{rupees(e.balance_after, 2)}</td>
                     <td className="px-5 text-end"><button className="text-green-700 font-semibold" onClick={() => setReceipt(e)}>{t('wallet.receipt')}</button></td>
@@ -65,13 +66,13 @@ export default function Wallet() {
         {receipt && (
           <div className="space-y-2 text-sm" id="receipt">
             <div className="text-center"><img src="/favicon.svg" alt="" className="w-10 h-10 mx-auto" /><b>{t('app.name')}</b></div>
-            <Row k="Receipt No." v={<span className="ref">{receipt.receipt_no}</span>} />
+            <Row k={t('wallet.receiptNo')} v={<span className="ref">{receipt.receipt_no}</span>} />
             <Row k={t('common.date')} v={<span className="ref">{dateTime(receipt.created_at)}</span>} />
             <Row k={t('common.status')} v={t(`wallet.type_${receipt.entry_type}`)} />
             <Row k={t('common.amount')} v={rupees(receipt.amount, 2)} />
             <Row k={t('wallet.balanceAfter')} v={rupees(receipt.balance_after, 2)} />
             <Row k={t('wallet.held')} v={rupees(receipt.held_after, 2)} />
-            <p className="text-stone-500">{receipt.description}</p>
+            <p className="text-stone-500">{tWalletDesc(receipt.description)}</p>
             <Button variant="secondary" className="w-full" onClick={() => window.print()}><PrinterIcon size={16} /> {t('common.print')}</Button>
           </div>
         )}

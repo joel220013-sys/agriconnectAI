@@ -1,5 +1,6 @@
 import { useEffect, useMemo, useState } from 'react'
 import { useTranslation } from 'react-i18next'
+import { tMarketName, tStateName } from '../lib/dbText'
 import { Line } from 'react-chartjs-2'
 import { MapContainer, TileLayer, CircleMarker, Tooltip as MapTip } from 'react-leaflet'
 import 'leaflet/dist/leaflet.css'
@@ -62,7 +63,7 @@ export default function Market() {
         <>
           <div className="grid grid-cols-2 lg:grid-cols-4 gap-3">
             <Stat label={t('market.avg')} value={rupees(ins.average_price)} sub={`/ ${t('common.quintal')}`} />
-            <Stat label={t('market.best')} value={rupees(best?.modal_price)} sub={best?.market} tone="amber" />
+            <Stat label={t('market.best')} value={rupees(best?.modal_price)} sub={tMarketName(best?.market)} tone="amber" />
             <Stat label={t('market.trend30')} value={avg30 === null ? '—' : `${avg30 > 0 ? '+' : ''}${avg30.toFixed(1)}%`} tone="sky" />
             <Stat label={t('market.forecast')} tone="stone"
               value={fc?.trend ? `${fc.trend.change_pct > 0 ? '+' : ''}${fc.trend.change_pct}%` : '—'}
@@ -78,12 +79,12 @@ export default function Market() {
               <div className="overflow-x-auto max-h-[420px]">
                 <table className="w-full text-sm">
                   <thead className="text-xs text-stone-500 sticky top-0 bg-white"><tr>
-                    <th className="text-start px-5 py-2">Mandi</th><th className="text-end px-2">{t('common.price')}</th>
+                    <th className="text-start px-5 py-2">{t('market.mandiCol')}</th><th className="text-end px-2">{t('common.price')}</th>
                     <th className="text-end px-2">7d</th><th className="text-end px-2">30d</th><th className="text-start px-5">{t('market.demand')}</th></tr></thead>
                   <tbody>
                     {ins.markets.map((m) => (
                       <tr key={m.market_id} className="border-t border-stone-100">
-                        <td className="px-5 py-2"><div className="font-semibold">{m.market}</div><div className="text-xs text-stone-500">{m.state}</div></td>
+                        <td className="px-5 py-2"><div className="font-semibold">{tMarketName(m.market)}</div><div className="text-xs text-stone-500">{tStateName(m.state)}</div></td>
                         <td className="px-2 text-end font-bold tabular-nums">{rupees(m.modal_price)}</td>
                         <Pct v={m.change_7d_pct} /><Pct v={m.change_30d_pct} />
                         <td className="px-5"><Badge tone={DEMAND_TONE[m.demand_signal]}>{t(`market.demand_${m.demand_signal}`)}</Badge></td>
@@ -176,12 +177,12 @@ function Recommend({ crop }) {
         <div className="overflow-x-auto">
           <table className="w-full text-sm">
             <thead className="text-xs text-stone-500"><tr>
-              <th className="text-start py-2">Mandi</th><th className="text-end px-2">{t('common.price')}</th><th className="text-end px-2">{t('market.distance')}</th>
+              <th className="text-start py-2">{t('market.mandiCol')}</th><th className="text-end px-2">{t('common.price')}</th><th className="text-end px-2">{t('market.distance')}</th>
               <th className="text-end px-2">{t('market.transport')}</th><th className="text-end px-2">{t('market.deduction')}</th><th className="text-end px-2">{t('market.net')}</th></tr></thead>
             <tbody>
               {res.recommendations.map((r, i) => (
                 <tr key={r.market_id} className={`border-t border-stone-100 ${i === 0 ? 'bg-green-50 font-semibold' : ''}`}>
-                  <td className="py-2">{i === 0 && ' '}{r.market}<div className="text-xs text-stone-500 font-normal">{r.state}</div></td>
+                  <td className="py-2">{i === 0 && ' '}{tMarketName(r.market)}<div className="text-xs text-stone-500 font-normal">{tStateName(r.state)}</div></td>
                   <td className="px-2 text-end tabular-nums">{rupees(r.modal_price)}</td>
                   <td className="px-2 text-end tabular-nums">{r.distance_km === null ? '—' : `${num(r.distance_km)} km`}</td>
                   <td className="px-2 text-end tabular-nums">−{rupees(r.transport_per_quintal)}</td>
@@ -220,7 +221,7 @@ function MandiMap({ markets }) {
           {mapped.map((m) => (
             <CircleMarker key={m.market_id} center={[m.lat, m.lng]} radius={10}
               pathOptions={{ color: '#ffffff', weight: 2, fillColor: step(m.modal_price), fillOpacity: 1 }}>
-              <MapTip>{m.market}: <b>{rupees(m.modal_price)}</b> / {t('common.quintal')}</MapTip>
+              <MapTip>{tMarketName(m.market)}: <b>{rupees(m.modal_price)}</b> / {t('common.quintal')}</MapTip>
             </CircleMarker>
           ))}
         </MapContainer>

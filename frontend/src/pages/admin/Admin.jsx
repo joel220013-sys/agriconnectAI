@@ -5,6 +5,7 @@ import { supabase, rpc, unwrap } from '../../lib/supabase'
 import { Badge, Button, Card, ErrorBox, Field, inputCls, PageTitle, Stat, Success } from '../../components/ui'
 import { dateTime, num, rupees, timeAgo } from '../../lib/format'
 import { cropName } from '../../lib/crops'
+import { tCompanyName, tOfferTitle, tProductName, tStateName, tUnitLabel } from '../../lib/dbText'
 
 const TABS = ['overview', 'users', 'listings', 'bids', 'transactions', 'orders', 'catalog']
 const ORDER_FLOW = ['placed', 'confirmed', 'shipped', 'delivered']
@@ -99,9 +100,9 @@ function Users({ act, tick, onError }) {
       {rows.map((u) => (
         <tr key={u.id}>
           <Td><b>{u.full_name || '—'}</b>{u.buyer?.business_name && <div className="text-xs text-stone-500">{u.buyer.business_name} <span className="ref">{u.buyer.gstin}</span></div>}</Td>
-          <Td><Badge tone={u.role === 'admin' ? 'stone' : u.role === 'buyer' ? 'sky' : 'green'}>{u.role}</Badge> {u.is_suspended && <Badge tone="red">suspended</Badge>}</Td>
-          <Td>{[u.district, u.state].filter(Boolean).join(', ')}</Td>
-          <Td>{u.buyer && <Badge tone={u.buyer.verification === 'approved' ? 'green' : u.buyer.verification === 'pending' ? 'amber' : 'stone'}>{u.buyer.verification}</Badge>}</Td>
+          <Td><Badge tone={u.role === 'admin' ? 'stone' : u.role === 'buyer' ? 'sky' : 'green'}>{t(u.role === 'admin' ? 'nav.admin' : `auth.${u.role}`)}</Badge> {u.is_suspended && <Badge tone="red">{t('admin.suspended')}</Badge>}</Td>
+          <Td>{[u.district, tStateName(u.state)].filter(Boolean).join(', ')}</Td>
+          <Td>{u.buyer && <Badge tone={u.buyer.verification === 'approved' ? 'green' : u.buyer.verification === 'pending' ? 'amber' : 'stone'}>{t(`admin.verify_${u.buyer.verification}`, { defaultValue: u.buyer.verification })}</Badge>}</Td>
           <Td className="ref text-xs">{timeAgo(u.created_at)}</Td>
           <Td className="whitespace-nowrap">
             {u.buyer && u.buyer.verification !== 'approved' && <Button size="sm" onClick={() => act('admin_set_buyer_verification', { p_buyer_id: u.id, p_status: 'approved' })}>{t('admin.approve')}</Button>}{' '}
@@ -232,13 +233,13 @@ function Orders({ act, tick, onError }) {
       .then(({ data, error }) => { if (error) throw error; setRows(data || []) }).catch(onError)
   }, [tick, onError])
   return (
-    <Table head={['Order', t('store.cart'), t('store.payable'), t('common.status'), t('admin.setStatus')]}>
+    <Table head={[t('admin.orderCol'), t('store.cart'), t('store.payable'), t('common.status'), t('admin.setStatus')]}>
       {rows.map((o) => {
         const next = ORDER_FLOW[ORDER_FLOW.indexOf(o.status) + 1]
         return (
           <tr key={o.id}>
             <Td><b className="ref">{o.order_no}</b><div className="ref text-xs text-stone-500">{dateTime(o.created_at)}</div></Td>
-            <Td className="text-xs">{o.order_items.map((i) => `${i.products?.name} × ${i.quantity}`).join(', ')}</Td>
+            <Td className="text-xs">{o.order_items.map((i) => `${tProductName(i.products?.name)} × ${i.quantity}`).join(', ')}</Td>
             <Td className="tabular-nums">{rupees(o.total, 2)}</Td>
             <Td><Badge>{t(`order.status_${o.status}`)}</Badge></Td>
             <Td className="whitespace-nowrap">
@@ -365,8 +366,8 @@ function Catalog({ tick, onDone, onError }) {
       <Table head={[t('admin.productName'), t('admin.company'), t('admin.mrp'), t('admin.farmerPrice'), t('admin.stock'), t('common.status'), '']}>
         {products.map((p) => (
           <tr key={p.id}>
-            <Td><b>{p.name}</b><div className="text-xs text-stone-500">{t(`store.cat_${p.category}`)} · {p.unit_label}</div></Td>
-            <Td>{p.companies?.name || '—'}</Td>
+            <Td><b>{tProductName(p.name)}</b><div className="text-xs text-stone-500">{t(`store.cat_${p.category}`)} · {tUnitLabel(p.unit_label)}</div></Td>
+            <Td>{tCompanyName(p.companies?.name) || '—'}</Td>
             <Td className="tabular-nums">{rupees(p.mrp)}</Td>
             <Td className="tabular-nums font-semibold">{rupees(p.farmer_price)}</Td>
             <Td className="tabular-nums">{num(p.stock)}</Td>
@@ -379,9 +380,9 @@ function Catalog({ tick, onDone, onError }) {
       <Table head={[t('admin.offerTitle'), t('admin.company'), t('admin.discountPct'), t('admin.pointsCost'), t('common.status'), '']}>
         {offers.map((o) => (
           <tr key={o.id}>
-            <Td><b>{o.title}</b>{o.category && <div className="text-xs text-stone-500">{t(`store.cat_${o.category}`)}</div>}</Td>
-            <Td>{o.companies?.name || '—'}</Td>
-            <Td className="tabular-nums">{o.discount_percent}%{o.max_discount ? ` (max ${rupees(o.max_discount)})` : ''}</Td>
+            <Td><b>{tOfferTitle(o.title)}</b>{o.category && <div className="text-xs text-stone-500">{t(`store.cat_${o.category}`)}</div>}</Td>
+            <Td>{tCompanyName(o.companies?.name) || '—'}</Td>
+            <Td className="tabular-nums">{o.discount_percent}%{o.max_discount ? ` (${t('admin.maxDiscountInline', { amount: rupees(o.max_discount) })})` : ''}</Td>
             <Td className="tabular-nums">{num(o.points_cost)}</Td>
             <Td><Badge tone={o.active ? 'green' : 'stone'}>{o.active ? t('admin.active') : t('admin.inactive')}</Badge></Td>
             <Td><Button size="sm" variant="ghost" onClick={() => toggleActive('offers', o)}>{o.active ? t('admin.disable') : t('admin.enable')}</Button></Td>

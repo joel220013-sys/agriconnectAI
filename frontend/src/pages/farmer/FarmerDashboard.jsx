@@ -1,6 +1,7 @@
 import { useEffect, useState } from 'react'
 import { Link } from 'react-router-dom'
 import { useTranslation } from 'react-i18next'
+import { tLedgerReason } from '../../lib/dbText'
 import { supabase, rpc } from '../../lib/supabase'
 import { useAuth } from '../../context/AuthContext'
 import { Badge, Button, Card, Empty, Loading, Stat } from '../../components/ui'
@@ -122,7 +123,7 @@ export default function FarmerDashboard() {
           <Card className="divide-y divide-stone-100">
             {ledger.map((r) => (
               <div key={r.id} className="px-4 py-3 flex justify-between gap-3">
-                <span>{r.reason} <span className="text-xs text-stone-400">{timeAgo(r.created_at)}</span></span>
+                <span>{tLedgerReason(r.reason)} <span className="text-xs text-stone-400">{timeAgo(r.created_at)}</span></span>
                 <b className={`tabular-nums ${r.points > 0 ? 'text-green-700' : 'text-red-600'}`}>{r.points > 0 ? '+' : ''}{r.points}</b>
               </div>
             ))}

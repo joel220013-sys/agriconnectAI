@@ -1,4 +1,5 @@
 import { useEffect, useRef, useState } from 'react'
+import { createPortal } from 'react-dom'
 import { Link, useLocation, useNavigate } from 'react-router-dom'
 import { useTranslation } from 'react-i18next'
 import { api } from '../lib/api'
@@ -71,10 +72,10 @@ export default function VoiceFab() {
         </button>
       )}
 
-      {open && (
+      {open && createPortal(
         <div className="fixed inset-0 z-50 bg-black/30 grid place-items-end sm:place-items-center sm:p-4" onClick={close}>
           <div ref={panel} tabIndex={-1} role="dialog" aria-modal="true" aria-label={t('voice.title')} onClick={(e) => e.stopPropagation()}
-            className="bg-white w-full sm:max-w-md rounded-t-3xl sm:rounded-3xl max-h-[92vh] overflow-auto outline-none">
+            className="bg-white w-full sm:max-w-md rounded-t-3xl sm:rounded-3xl max-h-[90vh] overflow-auto outline-none">
             <div className="flex items-center justify-between px-5 pt-4">
               <div>
                 <div className="font-heading font-bold text-stone-900">{t('voice.title')}</div>
@@ -127,7 +128,8 @@ export default function VoiceFab() {
               <Link to="/assistant" onClick={close} className="font-semibold text-green-800">{t('voice.fullChat')}</Link>
             </div>
           </div>
-        </div>
+        </div>,
+        document.body,
       )}
     </>
   )

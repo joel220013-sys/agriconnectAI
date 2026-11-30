@@ -1,5 +1,7 @@
 import { useEffect, useRef, useState } from 'react'
+import { createPortal } from 'react-dom'
 import { useTranslation } from 'react-i18next'
+import { tNotifBody, tNotifTitle } from '../lib/dbText'
 import { useNavigate } from 'react-router-dom'
 import { supabase } from '../lib/supabase'
 import { timeAgo } from '../lib/format'
@@ -81,8 +83,8 @@ export default function Notifications() {
                 className={`w-full text-start px-4 py-3 border-b border-stone-100 hover:bg-stone-50 flex gap-3 ${n.is_read ? '' : 'bg-green-50/60'}`}>
                 <span className="notification-type-mark" aria-hidden="true">{TYPE_CODE[n.type] || 'I'}</span>
                 <span className="min-w-0">
-                  <span className="block font-semibold text-sm">{n.title}</span>
-                  {n.body && <span className="block text-sm text-stone-600">{n.body}</span>}
+                  <span className="block font-semibold text-sm">{tNotifTitle(n.title)}</span>
+                  {n.body && <span className="block text-sm text-stone-600">{tNotifBody(n.body)}</span>}
                   <span className="block text-xs text-stone-400 mt-0.5">{timeAgo(n.created_at)}</span>
                 </span>
               </button>
@@ -90,12 +92,13 @@ export default function Notifications() {
           </div>
         )}
       </div>
-      {toast && (
+      {toast && createPortal(
         <button onClick={() => { go(toast); setToast(null) }} role="status"
           className="fixed bottom-24 sm:bottom-6 start-1/2 -translate-x-1/2 rtl:translate-x-1/2 z-50 bg-stone-900 text-white rounded-2xl shadow-xl px-4 py-3 flex gap-3 max-w-sm text-start">
           <span className="notification-type-mark" aria-hidden="true">{TYPE_CODE[toast.type] || 'I'}</span>
-          <span><b className="block text-sm">{toast.title}</b><span className="text-sm text-stone-300">{toast.body}</span></span>
-        </button>
+          <span><b className="block text-sm">{tNotifTitle(toast.title)}</b><span className="text-sm text-stone-300">{tNotifBody(toast.body)}</span></span>
+        </button>,
+        document.body,
       )}
     </>
   )

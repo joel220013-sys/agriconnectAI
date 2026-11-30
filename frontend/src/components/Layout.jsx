@@ -24,12 +24,12 @@ export default function Layout() {
   return (
     <div className="app-shell min-h-screen flex flex-col">
       <header className="app-header sticky top-0 z-30">
-        <div className="app-header-inner max-w-7xl mx-auto px-4 sm:px-6 min-h-16 flex flex-wrap items-center gap-x-5 gap-y-2">
-          <Link to="/" className="brand-lockup flex items-center gap-2.5 font-bold shrink-0">
+        <div className="app-header-inner max-w-7xl mx-auto px-4 sm:px-6 min-h-16 flex items-center gap-x-3 sm:gap-x-4">
+          <Link to="/" className="brand-lockup flex items-center gap-2 font-bold shrink-0">
             <img src="/favicon.svg" alt="" className="w-8 h-8" />
             <span>{t('app.name')}</span>
           </Link>
-          <nav className="primary-nav hidden xl:flex items-center gap-1" aria-label="Main navigation">
+          <nav className="primary-nav hidden xl:flex items-center gap-0.5 min-w-0 flex-1 overflow-x-auto" aria-label="Main navigation">
             {items.map(([to, key]) => (
               <NavLink key={to} to={to} end={to === '/'}
                 className={({ isActive }) => `nav-link ${isActive ? 'is-active' : ''}`}>
@@ -37,19 +37,19 @@ export default function Layout() {
               </NavLink>
             ))}
           </nav>
-          <div className="header-tools ms-auto flex items-center gap-1.5 sm:gap-2">
+          <div className="header-tools ms-auto flex items-center gap-1.5 sm:gap-2 shrink-0">
             {role === 'farmer' && profile?.farmer && (
-              <Link to="/rewards" className="account-chip tabular-nums"><span className="account-chip-label">{t('farmer.points')}</span>{num(profile.farmer.reward_points)}</Link>
+              <Link to="/rewards" className="account-chip tabular-nums whitespace-nowrap"><span className="account-chip-label">{t('farmer.points')}</span>{num(profile.farmer.reward_points)}</Link>
             )}
             {role === 'buyer' && profile?.wallet && (
-              <Link to="/wallet" className="account-chip tabular-nums"><span className="account-chip-label">{t('wallet.balance')}</span>{rupees(profile.wallet.balance)}</Link>
+              <Link to="/wallet" className="account-chip tabular-nums whitespace-nowrap"><span className="account-chip-label">{t('wallet.balance')}</span>{rupees(profile.wallet.balance)}</Link>
             )}
             <LanguagePicker compact />
             <Notifications />
-            <Link to="/profile" className="profile-avatar" aria-label={t('nav.profile')}>
+            <Link to="/profile" className="profile-avatar shrink-0" aria-label={t('nav.profile')}>
               {(profile?.full_name || '?').slice(0, 1).toUpperCase()}
             </Link>
-            <button onClick={signOut} className="logout-button hidden sm:block">{t('common.logout')}</button>
+            <button onClick={signOut} className="logout-button hidden sm:block whitespace-nowrap">{t('common.logout')}</button>
           </div>
         </div>
         <nav className="mobile-top-nav xl:hidden max-w-7xl mx-auto px-4 sm:px-6 flex gap-1 overflow-x-auto" aria-label="Main navigation">

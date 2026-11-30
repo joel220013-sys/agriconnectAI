@@ -1,4 +1,5 @@
 import { useEffect, useMemo, useState } from 'react'
+import { createPortal } from 'react-dom'
 import { api } from '../lib/api'
 import { rupees } from '../lib/format'
 
@@ -74,7 +75,7 @@ export default function SandboxCheckout({ order, merchant = 'AgriConnect AI', su
   }
   const canPay = (method === 'upi' && upiValid) || (method === 'card' && cardValid) || (method === 'netbanking' && bank) || (method === 'wallet' && wallet)
 
-  return (
+  return createPortal(
     <div className="fixed inset-0 z-[60] bg-black/60 grid place-items-center p-0 sm:p-4" role="dialog" aria-modal="true" aria-label="Payment">
       <div className="w-full sm:max-w-[760px] h-full sm:h-auto sm:max-h-[94vh] bg-white sm:rounded-2xl overflow-hidden shadow-2xl flex flex-col sm:flex-row">
         {/* left: merchant + amount + methods */}
@@ -249,7 +250,8 @@ export default function SandboxCheckout({ order, merchant = 'AgriConnect AI', su
           )}
         </section>
       </div>
-    </div>
+    </div>,
+    document.body,
   )
 }
 

@@ -6,6 +6,7 @@ import { Badge, Button, Card, ErrorBox, Field, inputCls, PageTitle, Success } fr
 import LanguagePicker from '../components/LanguagePicker'
 import { num } from '../lib/format'
 import { allCrops, cropName, searchCrops } from '../lib/crops'
+import { tStateName } from '../lib/dbText'
 
 const STATES = ['Andhra Pradesh', 'Assam', 'Bihar', 'Chhattisgarh', 'Delhi', 'Goa', 'Gujarat', 'Haryana', 'Himachal Pradesh',
   'Jammu and Kashmir', 'Jharkhand', 'Karnataka', 'Kerala', 'Madhya Pradesh', 'Maharashtra', 'Manipur', 'Meghalaya', 'Mizoram',
@@ -75,7 +76,7 @@ export default function Profile() {
         <Card className="p-5 grid sm:grid-cols-2 gap-4">
           <Field label={t('auth.name')}><input className={inputCls} value={f.full_name} onChange={set('full_name')} required /></Field>
           <Field label={t('profile.state')}>
-            <select className={inputCls} value={f.state} onChange={set('state')}>{STATES.map((s) => <option key={s}>{s}</option>)}</select>
+            <select className={inputCls} value={f.state} onChange={set('state')}>{STATES.map((s) => <option key={s} value={s}>{tStateName(s)}</option>)}</select>
           </Field>
           <Field label={t('profile.district')}><input className={inputCls} value={f.district} onChange={set('district')} /></Field>
           <Field label={t('profile.village')}><input className={inputCls} value={f.village} onChange={set('village')} /></Field>
@@ -157,7 +158,7 @@ export default function Profile() {
               <div className="flex justify-between gap-3"><dt className="text-stone-500">{t('farmer.points')}</dt><dd className="font-semibold text-stone-900 tabular-nums">{num(profile.farmer?.reward_points)}</dd></div>
             )}
             {(f.district || f.state) && (
-              <div className="flex justify-between gap-3"><dt className="text-stone-500">{t('listing.location')}</dt><dd className="text-stone-900 text-right">{[f.village, f.district, f.state].filter(Boolean).join(', ')}</dd></div>
+              <div className="flex justify-between gap-3"><dt className="text-stone-500">{t('listing.location')}</dt><dd className="text-stone-900 text-right">{[f.village, f.district, tStateName(f.state)].filter(Boolean).join(', ')}</dd></div>
             )}
           </dl>
           <Button variant="secondary" className="w-full mt-5" onClick={signOut}>{t('common.logout')}</Button>
