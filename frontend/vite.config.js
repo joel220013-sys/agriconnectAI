@@ -6,5 +6,9 @@ import tailwindcss from '@tailwindcss/vite'
 export default defineConfig({
   plugins: [react(), tailwindcss()],
   envDir: '..',
-  server: { port: 5173 },
+  server: {
+    port: 5173,
+    // allow v0 / Vercel sandbox previews to reach the dev server
+    allowedHosts: ['localhost', '.vercel.run', '.vusercontent.net', '.vercel.app'],
+  },
 })
