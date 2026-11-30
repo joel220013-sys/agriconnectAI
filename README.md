@@ -195,6 +195,7 @@ Output: `supabase/data/crops.json` and the migration `supabase/migrations/202612
 
 ## Datasets & attribution
 - **Mandi prices:** the repository ships **synthetic** data (`source='synthetic'`) shaped like **Agmarknet** (Directorate of Marketing & Inspection, Govt. of India) daily prices, so it runs without keys. Real data: the *Current Daily Price of Various Commodities from Various Markets (Mandi)* dataset on **data.gov.in**, published under the Government Open Data License – India.
+- **Live India Prices (real):** official Agmarknet prices from **data.gov.in** (`scripts/sync_india_prices.py`; data.gov.in blocks foreign cloud servers, so run it from a computer in India) and from **CEDA, Ashoka University** (`scripts/import_ceda_prices.py`). *Source: CEDA, Ashoka University — Agmarknet data*, used under CEDA's terms (free for non-commercial use with attribution). CEDA publishes with a delay; the page always shows each price's real date.
 - **Mandi locations:** approximate public coordinates of APMC markets.
 - **Map tiles:** © OpenStreetMap contributors (ODbL).
 - **Crop list:** *World Agricultural Master Catalogue* (provided reference document), cleaned as described above.

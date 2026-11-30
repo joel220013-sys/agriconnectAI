@@ -894,6 +894,8 @@
     "obsCount": "{{count}} records",
     "comparisonTitle": "Market-to-market price comparison",
     "comparisonSub": "Latest recorded modal and maximum prices across mandis",
-    "loginToSync": "Log in to refresh prices"
+    "loginToSync": "Log in to refresh prices",
+    "delayedTitle": "Latest published price: {{date}}.",
+    "delayedBody": "These are real Agmarknet prices, but the source publishes them with a delay, so they are not today's prices."
   }
 }

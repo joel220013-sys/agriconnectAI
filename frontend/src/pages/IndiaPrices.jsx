@@ -322,6 +322,12 @@ export default function IndiaPrices() {
         </Card>
       ) : (
         <>
+          {summary?.latest_date && (Date.now() - new Date(summary.latest_date).getTime()) / 86400000 > 14 && (
+            <div role="note" className="rounded-2xl border border-sky-200 bg-sky-50 px-4 py-3 text-sm text-sky-950">
+              <b>{t('indiaPrices.delayedTitle', { date: date(summary.latest_date) })}</b>{' '}
+              {t('indiaPrices.delayedBody')}
+            </div>
+          )}
           {/* Current, Min, Max, Modal, Previous, Price Change & % Change KPI strip */}
           <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-6 gap-3">
             <Stat

@@ -176,11 +176,18 @@ def _upsert_price_rows(rows: list[dict]) -> int:
     if not rows:
         return 0
     matcher = _load_crop_matcher()
-    inserted = 0
+    params = []
+    for r in rows:
+        cid = r.get("crop_id") or match_crop_id(r["commodity_name"], matcher)
+        params.append((
+            cid, r["commodity_name"][:120], (r.get("variety") or "")[:120], (r.get("grade") or "")[:60],
+            r["state"][:100], r["district"][:100], r["market"][:120], r["price_date"],
+            r.get("min_price"), r.get("max_price"), r["modal_price"], r.get("arrivals_tonnes"), r["source"]))
+    # de-duplicate within the batch (same key twice in one statement would conflict with itself)
+    params = list({(p[1], p[2], p[4], p[5], p[6], p[7], p[12]): p for p in params}.values())
     with service_tx() as cur:
-        for r in rows:
-            cid = r.get("crop_id") or match_crop_id(r["commodity_name"], matcher)
-            cur.execute("""
+        # one round-trip batch instead of one per row (thousands of rows per import)
+        cur.executemany("""
                 insert into public.india_market_prices
                   (crop_id, commodity_name, variety, grade, state, district, market,
                    price_date, min_price, max_price, modal_price, arrivals_tonnes, source)
@@ -194,23 +201,8 @@ def _upsert_price_rows(rows: list[dict]) -> int:
                   modal_price = excluded.modal_price,
                   arrivals_tonnes = coalesce(excluded.arrivals_tonnes, public.india_market_prices.arrivals_tonnes),
                   fetched_at = now()
-            """, (
-                cid,
-                r["commodity_name"][:120],
-                (r.get("variety") or "")[:120],
-                (r.get("grade") or "")[:60],
-                r["state"][:100],
-                r["district"][:100],
-                r["market"][:120],
-                r["price_date"],
-                r.get("min_price"),
-                r.get("max_price"),
-                r["modal_price"],
-                r.get("arrivals_tonnes"),
-                r["source"],
-            ))
-            inserted += 1
-    return inserted
+            """, params)
+    return len(params)
 
 
 def _fetch_data_gov_in(api_key: str, state: str = "", district: str = "", commodity: str = "", limit: int = 500,
@@ -429,7 +421,20 @@ def _resolve_crop(crop_id: str) -> dict | None:
 
 
 def _query_saved_rows(crop: dict, state: str = "", district: str = "", market: str = "", days: int = 365) -> list[dict]:
-    cutoff = dt.date.today() - dt.timedelta(days=max(7, min(days, 730)))
+    """The history window ends at the newest REAL price available for these filters (not today):
+    sources such as CEDA publish with a delay, and a window anchored to today would hide them.
+    Every row keeps its real date, which the page shows."""
+    params = {"cid": crop["id"], "name": crop["name_en"], "st": state.strip() or None,
+              "dist": district.strip() or None, "mkt": market.strip() or None}
+    with public_tx() as cur:
+        cur.execute("""
+            select max(price_date) as d from public.india_market_prices
+             where (crop_id = %(cid)s or lower(commodity_name) = lower(%(name)s))
+               and (%(st)s::text is null or state = %(st)s)
+               and (%(dist)s::text is null or district = %(dist)s)
+               and (%(mkt)s::text is null or market = %(mkt)s)""", params)
+        newest = (cur.fetchone() or {}).get("d") or dt.date.today()
+    cutoff = newest - dt.timedelta(days=max(7, min(days, 730)))
     with public_tx() as cur:
         cur.execute("""
             select id, crop_id, commodity_name, variety, grade, state, district, market,
@@ -441,14 +446,7 @@ def _query_saved_rows(crop: dict, state: str = "", district: str = "", market: s
                and (%(dist)s::text is null or district = %(dist)s)
                and (%(mkt)s::text is null or market = %(mkt)s)
              order by price_date asc, state asc, district asc, market asc
-        """, {
-            "cid": crop["id"],
-            "name": crop["name_en"],
-            "cutoff": cutoff,
-            "st": state.strip() or None,
-            "dist": district.strip() or None,
-            "mkt": market.strip() or None,
-        })
+        """, {**params, "cutoff": cutoff})
         return cur.fetchall()
 
 
