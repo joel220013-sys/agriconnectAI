@@ -89,7 +89,7 @@ export default function Notifications() {
       {toast && (
         <button onClick={() => { go(toast); setToast(null) }} role="status"
           className="fixed bottom-24 sm:bottom-6 start-1/2 -translate-x-1/2 rtl:translate-x-1/2 z-50 bg-stone-900 text-white rounded-2xl shadow-xl px-4 py-3 flex gap-3 max-w-sm text-start">
-          <span aria-hidden>{ICON[toast.type] || ''}</span>
+          <span className="notification-type-mark" aria-hidden="true">{TYPE_CODE[toast.type] || 'I'}</span>
           <span><b className="block text-sm">{toast.title}</b><span className="text-sm text-stone-300">{toast.body}</span></span>
         </button>
       )}

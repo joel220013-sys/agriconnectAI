@@ -7,6 +7,7 @@ import { AuthProvider, useAuth } from './context/AuthContext'
 import { configError } from './lib/supabase'
 import { loadCrops } from './lib/crops'
 import Layout from './components/Layout'
+import ErrorBoundary from './components/ErrorBoundary'
 import { Loading } from './components/ui'
 import Landing from './pages/Landing'
 import Login from './pages/Login'
@@ -77,10 +78,12 @@ function App() {
 
 createRoot(document.getElementById('root')).render(
   <StrictMode>
-    <BrowserRouter>
-      <AuthProvider>
-        <App />
-      </AuthProvider>
-    </BrowserRouter>
+    <ErrorBoundary>
+      <BrowserRouter>
+        <AuthProvider>
+          <App />
+        </AuthProvider>
+      </BrowserRouter>
+    </ErrorBoundary>
   </StrictMode>,
 )
