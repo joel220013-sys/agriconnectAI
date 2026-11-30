@@ -24,6 +24,7 @@ const Wallet = lazy(() => import('./pages/buyer/Wallet'))
 const ListingDetail = lazy(() => import('./pages/ListingDetail'))
 const Deals = lazy(() => import('./pages/Deals'))
 const Market = lazy(() => import('./pages/Market'))
+const IndiaPrices = lazy(() => import('./pages/IndiaPrices'))
 const Assistant = lazy(() => import('./pages/Assistant'))
 const Profile = lazy(() => import('./pages/Profile'))
 const Admin = lazy(() => import('./pages/admin/Admin'))
@@ -39,7 +40,7 @@ function Only({ roles, children }) {
   return roles.includes(role) || role === 'admin' ? children : <Navigate to="/" replace />
 }
 
-function PublicMarket() {
+function PublicShell({ children }) {
   const { t } = useTranslation()
   return (
     <div className="min-h-screen flex flex-col">
@@ -57,10 +58,18 @@ function PublicMarket() {
         </div>
       </header>
       <main className="flex-1 max-w-7xl w-full mx-auto px-4 sm:px-6 py-7">
-        <Market />
+        {children}
       </main>
     </div>
   )
+}
+
+function PublicMarket() {
+  return <PublicShell><Market /></PublicShell>
+}
+
+function PublicIndiaPrices() {
+  return <PublicShell><IndiaPrices /></PublicShell>
 }
 
 function App() {
@@ -74,6 +83,7 @@ function App() {
       <Routes>
         <Route path="/login" element={<Login />} />
         <Route path="/market" element={<Suspense fallback={<Loading />}><PublicMarket /></Suspense>} />
+        <Route path="/india-prices" element={<Suspense fallback={<Loading />}><PublicIndiaPrices /></Suspense>} />
         <Route path="*" element={<Landing />} />
       </Routes>
     )
@@ -92,6 +102,7 @@ function App() {
           <Route path="listing/:id" element={<ListingDetail />} />
           <Route path="deals" element={<Deals />} />
           <Route path="market" element={<Market />} />
+          <Route path="india-prices" element={<IndiaPrices />} />
           <Route path="assistant" element={<Assistant />} />
           <Route path="profile" element={<Profile />} />
           <Route path="admin" element={<Only roles={['admin']}><Admin /></Only>} />

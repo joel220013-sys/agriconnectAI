@@ -21,6 +21,7 @@ export default function Landing() {
         </Link>
         <nav className="flex items-center gap-2 sm:gap-4" aria-label="Public navigation">
           <Link to="/market" className="landing-market-link hidden sm:inline-flex">{t('nav.market')}</Link>
+          <Link to="/india-prices" className="landing-market-link hidden md:inline-flex">{t('nav.indiaPrices')}</Link>
           <LanguagePicker compact />
         </nav>
       </header>
