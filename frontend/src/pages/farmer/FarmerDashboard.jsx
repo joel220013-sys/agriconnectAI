@@ -60,14 +60,17 @@ export default function FarmerDashboard() {
 
   return (
     <div className="space-y-6">
-      <div className="flex flex-wrap items-center justify-between gap-3">
-        <h1 className="dashboard-heading">{t('farmer.hello', { name: profile.full_name || '' })}</h1>
-        <div className="flex flex-wrap items-center gap-2">
+      <section className="farmer-dashboard-hero">
+        <div className="farmer-dashboard-copy">
+          <p className="dashboard-kicker">{t('app.name')}</p>
+          <h1 className="dashboard-heading">{t('farmer.hello', { name: profile.full_name || '' })}</h1>
+        </div>
+        <div className="farmer-dashboard-actions">
           <SpeakButton label={t('voice.hearSummary')} text={() => t('voice.farmerSummary', {
             name: profile.full_name || '', active: active.length, bids: liveBids, earned: rupees(earned), points: num(profile.farmer?.reward_points) })} />
           <Button variant="amber" size="sm" onClick={doCheckin} disabled={!!checkin}>{checkin ? `${t('farmer.checkedIn')}` : `${t('farmer.checkin')}`}</Button>
         </div>
-      </div>
+      </section>
 
       {!profile.profile_completed && (
         <Link to="/profile" className="block rounded-2xl bg-amber-50 border border-amber-200 px-4 py-3 text-amber-900 font-medium">{t('profile.complete', { points: 100 })} →</Link>

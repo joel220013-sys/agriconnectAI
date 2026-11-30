@@ -51,7 +51,7 @@ export default function Assistant() {
   const starters = profile?.role === 'buyer' ? ['q1', 'q5', 'q6'] : ['q1', 'q2', 'q3', 'q4', 'q5', 'q6']
 
   return (
-    <div className="max-w-3xl mx-auto flex flex-col h-[calc(100vh-11rem)] lg:h-[calc(100vh-8rem)]">
+    <div className="assistant-page max-w-3xl mx-auto flex flex-col h-[calc(100vh-11rem)] lg:h-[calc(100vh-8rem)]">
       <div className="flex items-center justify-between mb-3 gap-2">
         <h1 className="text-xl font-bold">{t('assistant.title')}</h1>
         <div className="flex items-center gap-2">
@@ -60,7 +60,7 @@ export default function Assistant() {
         </div>
       </div>
 
-      <Card className="flex-1 overflow-auto p-4 space-y-3" aria-live="polite">
+      <Card className="assistant-transcript flex-1 overflow-auto p-4 space-y-3" aria-live="polite">
         {msgs.length === 0 && (
           <div className="text-center py-6">
             <p className="assistant-welcome-label">KRISHI MITRA</p>

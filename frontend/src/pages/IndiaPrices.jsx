@@ -6,7 +6,7 @@ import { useAuth } from '../context/AuthContext'
 import { allCrops, CATEGORIES, cropName, searchCrops } from '../lib/crops'
 import { date, rupees } from '../lib/format'
 import { tMarketName, tStateName } from '../lib/dbText'
-import { Badge, Button, Card, Empty, ErrorBox, Field, inputCls, Loading, PageTitle, Stat, Success } from '../components/ui'
+import { Badge, Button, Card, Empty, ErrorBox, Field, inputCls, Loading, PhotoBanner, Stat, Success } from '../components/ui'
 import { MandiComparisonChart, PriceTrendChart } from '../components/indiaPrices/PriceCharts'
 
 const PERIODS = ['daily', 'weekly', 'monthly']
@@ -150,19 +150,18 @@ export default function IndiaPrices() {
 
   return (
     <div className="space-y-5">
-      <PageTitle
+      <PhotoBanner
+        image="/images/produce-market.png"
+        label={t('indiaPrices.sourceLabel')}
+        title={t('indiaPrices.title')}
+        detail={t('indiaPrices.subtitle')}
+        className="prices-banner"
         action={session ? (
-          <Button variant="secondary" size="sm" loading={syncing} onClick={triggerSync}>
-            {t('indiaPrices.syncBtn')}
-          </Button>
+          <Button variant="secondary" size="sm" loading={syncing} onClick={triggerSync}>{t('indiaPrices.syncBtn')}</Button>
         ) : (
-          <Link to="/login" className="text-sm font-semibold text-green-800 hover:underline">{t('indiaPrices.loginToSync')}</Link>
+          <Link to="/login" className="photo-banner-action">{t('indiaPrices.loginToSync')}</Link>
         )}
-      >
-        {t('indiaPrices.title')}
-      </PageTitle>
-
-      <p className="text-sm text-stone-600">{t('indiaPrices.subtitle')}</p>
+      />
 
       {statusInfo && !statusInfo.any_api_configured && (
         <div className="rounded-xl bg-amber-50 border border-amber-200 px-4 py-3 text-sm text-amber-950">

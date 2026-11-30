@@ -35,7 +35,11 @@ export default function BuyerDashboard() {
 
   return (
     <div className="space-y-6">
-      <h1 className="dashboard-heading">{t('buyer.hello', { name: profile.buyer?.business_name || profile.full_name || '' })}</h1>
+      <section className="buyer-dashboard-hero">
+        <p className="dashboard-kicker">{t('app.name')}</p>
+        <h1 className="dashboard-heading">{t('buyer.hello', { name: profile.buyer?.business_name || profile.full_name || '' })}</h1>
+        <p className="buyer-dashboard-note">{t('buyer.myBids')}</p>
+      </section>
       <div className="grid grid-cols-2 lg:grid-cols-4 gap-3">
         <Stat label={t('wallet.balance')} value={rupees(w.balance)} />
         <Stat label={t('wallet.held')} value={rupees(w.held)} tone="sky" />

@@ -27,7 +27,7 @@ export default function Landing() {
       </header>
 
       <main>
-        <section className="landing-hero max-w-7xl mx-auto px-5 sm:px-8 py-14 sm:py-20 lg:py-24">
+        <section className="landing-hero max-w-7xl mx-auto px-5 sm:px-8 py-12 sm:py-16 lg:py-20">
           <div className="landing-hero-copy">
             <p className="eyebrow">{t('landing.eyebrow')}</p>
             <h1>{t('landing.hero')}</h1>
@@ -38,9 +38,25 @@ export default function Landing() {
             </div>
             <p className="landing-note">{t('landing.note')}</p>
           </div>
+          <div className="landing-hero-photo">
+            <img src="/images/farmer-field-hero.png" alt="" fetchPriority="high" />
+            <div className="landing-photo-shade" />
+            <div className="landing-photo-caption">
+              <span>{t('landing.previewTop')}</span>
+              <strong>{t('landing.discovery')}</strong>
+              <small>{t('landing.openBidding')}</small>
+            </div>
+            <div className="landing-photo-stamp"><span>{t('landing.commission')}</span><strong>0%</strong></div>
+          </div>
+        </section>
+
+        <section className="landing-market-section max-w-7xl mx-auto px-5 sm:px-8">
+          <div className="landing-market-heading">
+            <div><p className="eyebrow">{t('landing.featuresEyebrow')}</p><h2>{t('landing.previewTitle')}</h2></div>
+            <Link to="/market" className="landing-market-link">{t('nav.market')} <span aria-hidden="true">→</span></Link>
+          </div>
           <div className="market-preview" aria-label="Illustrative marketplace summary">
             <div className="market-preview-top"><span>{t('landing.previewTop')}</span><span className="market-live"><i />{t('landing.liveBidding')}</span></div>
-            <div className="market-preview-title">{t('landing.previewTitle')}</div>
             <div className="market-preview-plot" aria-hidden="true">
               <div className="plot-grid"><span>₹2,400</span><span>₹2,200</span><span>₹2,000</span></div>
               <svg viewBox="0 0 520 180" role="img" aria-label="Illustrative rising market price trend">

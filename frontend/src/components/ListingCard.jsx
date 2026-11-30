@@ -10,7 +10,7 @@ const STATUS_TONE = { active: 'green', sold: 'sky', cancelled: 'stone' }
 export default function ListingCard({ l, flash }) {
   const { t } = useTranslation()
   return (
-    <Link to={`/listing/${l.id}`} className={`block rounded-2xl bg-white border border-stone-200 shadow-sm hover:shadow-md hover:border-green-600 transition overflow-hidden ${flash ? 'flash' : ''}`}>
+    <Link to={`/listing/${l.id}`} className={`listing-card block rounded-2xl bg-white border border-stone-200 shadow-sm hover:shadow-md hover:border-green-600 transition overflow-hidden ${flash ? 'flash' : ''}`}>
       <div className="h-32 bg-stone-100 relative">
         {l.images?.[0]
           ? <img src={l.images[0]} alt={`${cropName(l.crop_id)} produce`} className="w-full h-full object-cover" loading="lazy" />

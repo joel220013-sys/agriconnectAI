@@ -5,6 +5,7 @@ import { supabase, rpc } from '../lib/supabase'
 import { useAuth } from '../context/AuthContext'
 import { Badge, Button, Card, Empty, ErrorBox, Field, Loading, Modal, PageTitle } from '../components/ui'
 import DirectChat from '../components/DirectChat'
+import CropImage from '../components/CropImage'
 import { ChatIcon, StarIcon } from '../components/Icons'
 import { dateTime, num, rupees } from '../lib/format'
 import { cropName } from '../lib/crops'
@@ -59,11 +60,14 @@ export default function Deals() {
             return (
               <Card key={d.id} className="p-4">
                 <div className="flex flex-wrap justify-between gap-3">
-                  <div>
-                    <div className="font-bold text-lg">{cropName(d.crop_id)} · {num(d.quantity)} {t(`common.${d.unit}`)}</div>
-                    <div className="ref text-sm text-stone-500">{d.receipt_no} · {dateTime(d.created_at)}</div>
-                    <div className="text-sm">{isBuyer ? t('deal.farmer') : t('deal.buyer')}: <b>{other?.full_name || '—'}</b> {other?.district ? `(${other.district})` : ''}</div>
-                    {contact[d.id] && <div className="text-sm"> <a className="ref text-green-700 font-semibold" href={`tel:${contact[d.id].phone}`}>+{contact[d.id].phone}</a></div>}
+                  <div className="deal-primary-info">
+                    <span className="deal-crop-image" aria-hidden="true"><CropImage id={d.crop_id} rounded="rounded-xl" /></span>
+                    <div className="min-w-0">
+                      <div className="font-bold text-lg">{cropName(d.crop_id)} · {num(d.quantity)} {t(`common.${d.unit}`)}</div>
+                      <div className="ref text-sm text-stone-500">{d.receipt_no} · {dateTime(d.created_at)}</div>
+                      <div className="text-sm">{isBuyer ? t('deal.farmer') : t('deal.buyer')}: <b>{other?.full_name || '—'}</b> {other?.district ? `(${other.district})` : ''}</div>
+                      {contact[d.id] && <div className="text-sm"><a className="ref text-green-700 font-semibold" href={`tel:${contact[d.id].phone}`}>+{contact[d.id].phone}</a></div>}
+                    </div>
                   </div>
                   <div className="text-end">
                     <div className="text-2xl font-extrabold tabular-nums">{rupees(d.total_amount)}</div>

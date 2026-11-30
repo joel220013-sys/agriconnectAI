@@ -3,7 +3,7 @@ import { Link } from 'react-router-dom'
 import { useTranslation } from 'react-i18next'
 import { supabase, rpc } from '../../lib/supabase'
 import { useAuth } from '../../context/AuthContext'
-import { Badge, Button, Card, ErrorBox, PageTitle, Stat, Success } from '../../components/ui'
+import { Badge, Button, Card, ErrorBox, PhotoBanner, Stat, Success } from '../../components/ui'
 import { date, num, timeAgo } from '../../lib/format'
 import { tCompanyName, tLedgerReason, tOfferDesc, tOfferTitle, tProductName, tRule } from '../../lib/dbText'
 
@@ -39,7 +39,7 @@ export default function Rewards() {
 
   return (
     <div className="space-y-6">
-      <PageTitle>{t('rewards.title')}</PageTitle>
+      <PhotoBanner image="/images/farmer-field-hero.png" label={t('farmer.points')} title={t('rewards.title')} detail={t('rewards.howToEarn')} className="rewards-banner" />
       <div className="grid sm:grid-cols-2 gap-3">
         <Stat label={t('rewards.balance')} value={num(pts)} tone="amber" />
         <Stat label={t('rewards.lifetime')} value={num(profile.farmer?.lifetime_points)} />

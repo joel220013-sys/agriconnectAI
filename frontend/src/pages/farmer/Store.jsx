@@ -4,7 +4,7 @@ import { useTranslation } from 'react-i18next'
 import { supabase, rpc } from '../../lib/supabase'
 import { api } from '../../lib/api'
 import { useAuth } from '../../context/AuthContext'
-import { Badge, Button, Card, Empty, ErrorBox, Field, inputCls, Modal, PageTitle, Success } from '../../components/ui'
+import { Badge, Button, Card, Empty, ErrorBox, Field, inputCls, Modal, PhotoBanner, Success } from '../../components/ui'
 import SandboxCheckout from '../../components/SandboxCheckout'
 import { StarIcon } from '../../components/Icons'
 import { dateTime, rupees } from '../../lib/format'
@@ -39,7 +39,7 @@ export default function Store() {
 
   return (
     <div className="space-y-5">
-      <PageTitle action={<Button onClick={() => setShowCart(true)}> {t('store.cart')} ({count})</Button>}> {t('store.title')}</PageTitle>
+      <PhotoBanner image="/images/produce-market.png" label={t('store.recommended')} title={t('store.title')} detail={t('store.sub')} className="store-banner" action={<Button onClick={() => setShowCart(true)}>{t('store.cart')} ({count})</Button>} />
       <div className="flex gap-2">
         {['shop', 'orders'].map((k) => (
           <button key={k} onClick={() => setParams({ tab: k })} className={`px-4 py-2 rounded-xl font-semibold ${tab === k ? 'bg-green-700 text-white' : 'bg-white border border-stone-200'}`}>
@@ -51,7 +51,6 @@ export default function Store() {
 
       {tab === 'orders' ? <Orders /> : (
         <>
-          <p className="text-stone-600">{t('store.sub')}</p>
           {recommended.length > 0 && !cat && (
             <section>
               <h2 className="font-bold mb-2">{t('store.recommended')}</h2>

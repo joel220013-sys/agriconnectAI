@@ -8,7 +8,7 @@ import 'leaflet/dist/leaflet.css'
 import { api } from '../lib/api'
 import { supabase } from '../lib/supabase'
 import { useAuth } from '../context/AuthContext'
-import { Badge, Button, Card, ErrorBox, Field, inputCls, Loading, PageTitle, Stat } from '../components/ui'
+import { Badge, Button, Card, ErrorBox, Field, inputCls, Loading, PhotoBanner, Stat } from '../components/ui'
 import { date, rupees, num } from '../lib/format'
 import { C, baseScales, lineInteraction } from '../lib/chartTheme'
 import { cropName } from '../lib/crops'
@@ -49,7 +49,7 @@ export default function Market() {
 
   return (
     <div className="space-y-5">
-      <PageTitle>{t('market.title')}</PageTitle>
+      <PhotoBanner image="/images/produce-market.png" label={t('landing.featuresEyebrow')} title={t('market.title')} className="market-banner" />
       <ErrorBox error={error} />
       <div className="flex gap-2 overflow-x-auto pb-1" role="tablist" aria-label={t('market.selectCrop')}>
         {crops.map((c) => (

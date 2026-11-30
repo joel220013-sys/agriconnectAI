@@ -1,7 +1,7 @@
 import { useEffect, useState } from 'react'
 import { useTranslation } from 'react-i18next'
 import { supabase } from '../../lib/supabase'
-import { Card, Empty, Field, inputCls, Loading, PageTitle } from '../../components/ui'
+import { Card, Empty, Field, inputCls, Loading, PhotoBanner } from '../../components/ui'
 import ListingCard from '../../components/ListingCard'
 import { allCrops, cropName } from '../../lib/crops'
 
@@ -42,7 +42,7 @@ export default function Browse() {
   const set = (k) => (e) => setQ({ ...q, [k]: e.target.value })
   return (
     <div>
-      <PageTitle>{t('buyer.find')}</PageTitle>
+      <PhotoBanner image="/images/produce-market.png" label={t('landing.featuresEyebrow')} title={t('buyer.find')} detail={t('landing.sub')} className="browse-banner" />
       <Card className="p-4 mb-5 grid grid-cols-2 lg:grid-cols-6 gap-3">
         <Field label={t('listing.crop')}>
           <select className={inputCls} value={q.crop} onChange={set('crop')}>

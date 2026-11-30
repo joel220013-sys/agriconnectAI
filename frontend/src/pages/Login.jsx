@@ -52,8 +52,8 @@ export default function Login() {
   return (
     <div className="auth-page min-h-screen grid place-items-center p-4">
       <div className="w-full max-w-md">
-        <div className="flex justify-between items-center mb-4">
-          <Link to="/" className="flex items-center gap-2 font-extrabold text-lg"><img src="/favicon.svg" alt="" className="w-8 h-8" />{t('app.name')}</Link>
+        <div className="auth-brand-row flex justify-between items-center mb-4">
+          <Link to="/" className="auth-brand-lockup flex items-center gap-2 font-extrabold text-lg"><img src="/favicon.svg" alt="" className="w-8 h-8" />{t('app.name')}</Link>
           <LanguagePicker compact />
         </div>
         <Card className="p-6">

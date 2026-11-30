@@ -106,6 +106,23 @@ export function Field({ label, hint, children }) {
 
 export const inputCls = 'w-full rounded-xl border border-stone-300 bg-white px-3 py-2.5 text-base focus:border-green-700 focus:ring-2 focus:ring-green-700/20 outline-none'
 
+export function PhotoBanner({ image, label, title, detail, action, className = '' }) {
+  return (
+    <section className={`photo-banner ${className}`}>
+      <img src={image} alt="" aria-hidden="true" loading="lazy" decoding="async" />
+      <div className="photo-banner-overlay" aria-hidden="true" />
+      <div className="photo-banner-content">
+        <div className="photo-banner-copy">
+          {label && <p className="photo-banner-label">{label}</p>}
+          <h1>{title}</h1>
+          {detail && <p className="photo-banner-detail">{detail}</p>}
+        </div>
+        {action && <div className="photo-banner-action-wrap">{action}</div>}
+      </div>
+    </section>
+  )
+}
+
 export function PageTitle({ children, action }) {
   return (
     <div className="page-title flex items-end justify-between gap-4 mb-7">
