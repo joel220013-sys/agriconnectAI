@@ -13,7 +13,9 @@ export default function Browse() {
 
 
   useEffect(() => {
-    let query = supabase.from('listings').select('*').eq('status', 'active').order('created_at', { ascending: false }).limit(60)
+    let query = supabase.from('listings').select('*').eq('status', 'active')
+      .or(`bid_end_at.is.null,bid_end_at.gt."${new Date().toISOString()}"`)   // hide listings whose bidding has ended
+      .order('created_at', { ascending: false }).limit(60)
     if (q.crop) query = query.eq('crop_id', q.crop)
     if (q.district) query = query.ilike('district', `%${q.district}%`)
     if (q.grade) query = query.eq('quality_grade', q.grade)

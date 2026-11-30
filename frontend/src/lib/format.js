@@ -35,3 +35,10 @@ export function timeAgo(d) {
   return rtf.format(-Math.round(s / 86400), 'day')
 }
 
+
+/** Local time `hours` from now, in the yyyy-MM-ddTHH:mm format a datetime-local input uses. */
+export function localInput(hours) {
+  const d = new Date(Date.now() + hours * 3600 * 1000)
+  d.setMinutes(d.getMinutes() - d.getTimezoneOffset())
+  return d.toISOString().slice(0, 16)
+}

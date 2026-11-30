@@ -60,8 +60,24 @@ export default function ListingDetail() {
     return () => { supabase.removeChannel(ch) }
   }, [id, load])
 
+  // re-check the deadline every 30 s so the page flips to "bidding ended" without a reload
+  const [now, setNow] = useState(Date.now())
+  useEffect(() => { const iv = setInterval(() => setNow(Date.now()), 30000); return () => clearInterval(iv) }, [])
+
   const isOwner = profile?.id === listing?.farmer_id
   const isBuyer = profile?.role === 'buyer'
+  const ended = listing?.status === 'active' && !!listing.bid_end_at && new Date(listing.bid_end_at).getTime() <= now
+  const open = listing?.status === 'active' && !ended
+
+  const extend = async (days) => {
+    setBusy(true); setError(null); setMsg(null)
+    try {
+      const bid_end_at = days ? new Date(Date.now() + days * 86400000).toISOString() : null
+      const { error: e } = await supabase.from('listings').update({ bid_end_at }).eq('id', id)
+      if (e) throw e
+      setMsg(t('listing.reopened')); await load()
+    } catch (e) { setError(e) } finally { setBusy(false) }
+  }
   const myBid = bids.find((b) => b.buyer_id === profile?.id && b.status === 'active')
   const top = bids.find((b) => b.status === 'active')
 
@@ -94,7 +110,9 @@ export default function ListingDetail() {
           <div className="p-5 space-y-3">
             <div className="flex justify-between items-start gap-2">
               <h1 className="text-2xl font-bold tracking-tight">{cropName(listing.crop_id)}{listing.variety ? ` · ${listing.variety}` : ''}</h1>
-              <Badge tone={listing.status === 'active' ? 'green' : 'sky'}>{listing.status === 'active' && <span className="live-dot">●</span>}{t(`listing.status_${listing.status}`)}</Badge>
+              {ended
+                ? <Badge tone="amber">{t('listing.biddingEnded')}</Badge>
+                : <Badge tone={listing.status === 'active' ? 'green' : 'sky'}>{listing.status === 'active' && <span className="live-dot">●</span>}{t(`listing.status_${listing.status}`)}</Badge>}
             </div>
             <dl className="grid grid-cols-2 gap-3 text-sm">
               <Info k={t('common.quantity')} v={`${num(listing.quantity)} ${unit}`} />
@@ -121,7 +139,7 @@ export default function ListingDetail() {
           <Card className="p-5">
             <div className="flex items-center justify-between mb-3">
               <h2 className="text-lg font-bold">{t('listing.orderBook')}</h2>
-              {listing.status === 'active' && <Badge tone="red"><span className="live-dot">●</span> {t('listing.live')}</Badge>}
+              {open && <Badge tone="red"><span className="live-dot">●</span> {t('listing.live')}</Badge>}
             </div>
             <div className="grid grid-cols-3 gap-3 mb-4 text-center">
               <MiniStat label={t('farmer.highestBid')} value={rupees(listing.highest_bid)} big />
@@ -169,7 +187,23 @@ export default function ListingDetail() {
             )}
           </Card>
 
-          {isBuyer && listing.status === 'active' && (
+          {ended && (
+            <Card className="p-5 border-amber-200 bg-amber-50">
+              <h2 className="font-semibold text-amber-950">{t('listing.biddingEnded')}</h2>
+              <p className="text-sm text-amber-900 mt-1">
+                {isOwner ? t('listing.endedOwner', { time: dateTime(listing.bid_end_at) }) : t('listing.endedBuyer', { time: dateTime(listing.bid_end_at) })}
+              </p>
+              {isOwner && (
+                <div className="flex flex-wrap gap-2 mt-3">
+                  {[[1, 'in1Day'], [3, 'in3Days'], [7, 'in7Days'], [0, 'noDeadline']].map(([d, k]) => (
+                    <Button key={k} type="button" size="sm" variant="secondary" loading={busy} onClick={() => extend(d)}>{t('listing.reopenFor', { when: t(`listing.${k}`) })}</Button>
+                  ))}
+                </div>
+              )}
+            </Card>
+          )}
+
+          {isBuyer && open && (
             <BidForm listing={listing} myBid={myBid} top={top} wallet={profile.wallet} unit={unit}
               onPlaced={async () => { setMsg(t('bid.placed')); await load() }} />
           )}

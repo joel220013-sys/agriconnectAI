@@ -5,13 +5,12 @@ import { supabase, unwrap, publicUrl } from '../../lib/supabase'
 import { api } from '../../lib/api'
 import { useAuth } from '../../context/AuthContext'
 import { Button, Card, ErrorBox, Field, inputCls, PageTitle, Success } from '../../components/ui'
-import { date, dateTime, rupees } from '../../lib/format'
+import { date, dateTime, localInput, rupees } from '../../lib/format'
 import { cropName, getCrop } from '../../lib/crops'
 import CropPicker from '../../components/CropPicker'
 import CropImage from '../../components/CropImage'
 
 const DELIVERY = [['farm_pickup', 'farmPickup'], ['deliver_to_buyer', 'deliverToBuyer'], ['mandi_handover', 'mandiHandover']]
-
 export default function NewListing() {
   const { t } = useTranslation()
   const nav = useNavigate()
@@ -59,6 +58,9 @@ export default function NewListing() {
 
   const submit = async (e) => {
     e.preventDefault()
+    if (f.bid_end_at && new Date(f.bid_end_at) < new Date(Date.now() + 15 * 60 * 1000)) {
+      setError(new Error(t('listing.deadlineTooSoon'))); return
+    }
     setBusy(true); setError(null)
     try {
       const images = []
@@ -154,8 +156,20 @@ export default function NewListing() {
             </div>
           </Field>
           <div className="grid sm:grid-cols-2 gap-4">
-            <Field label={t('listing.deadline')} hint={t('listing.noDeadline') + ' = ' + t('common.optional')}>
-              <input className={inputCls} type="datetime-local" value={f.bid_end_at} onChange={set('bid_end_at')} />
+            <Field label={t('listing.deadline')} hint={t('listing.deadlineHelp')}>
+              <div className="flex flex-wrap gap-1.5 mb-2">
+                {[[0, 'noDeadline'], [1, 'in1Day'], [3, 'in3Days'], [7, 'in7Days']].map(([days, k]) => {
+                  const v = days ? localInput(days * 24) : ''
+                  const on = days ? f.bid_end_at?.slice(0, 10) === v.slice(0, 10) : !f.bid_end_at
+                  return (
+                    <button type="button" key={k} aria-pressed={on} onClick={() => setF({ ...f, bid_end_at: v })}
+                      className={`px-3 py-1.5 rounded-full border text-xs font-semibold ${on ? 'bg-green-800 text-white border-green-800' : 'bg-white border-stone-300 text-stone-700'}`}>
+                      {t(`listing.${k}`)}
+                    </button>
+                  )
+                })}
+              </div>
+              <input className={inputCls} type="datetime-local" min={localInput(1)} value={f.bid_end_at} onChange={set('bid_end_at')} />
             </Field>
             <Field label={t('listing.description')}><textarea className={inputCls} rows={2} value={f.description} onChange={set('description')} /></Field>
           </div>
