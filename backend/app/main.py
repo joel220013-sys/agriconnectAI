@@ -26,7 +26,8 @@ app = FastAPI(
     description="Farmer-to-market bidding platform: AI agent, market intelligence, payments sandbox, voice.",
     lifespan=lifespan,
 )
-app.add_middleware(CORSMiddleware, allow_origins=config.FRONTEND_ORIGINS, allow_credentials=True,
+app.add_middleware(CORSMiddleware, allow_origins=config.FRONTEND_ORIGINS,
+                   allow_origin_regex=config.FRONTEND_ORIGIN_REGEX or None,
                    allow_methods=["*"], allow_headers=["*"])
 
 for r in (agent.router, market.router, payments.router, voice.router, quality.router):

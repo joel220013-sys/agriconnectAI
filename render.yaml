@@ -1,0 +1,32 @@
+# Render Blueprint — deploys the FastAPI backend.
+# Render dashboard -> New -> Blueprint -> pick this repo. Fill the "sync: false" values when asked.
+services:
+  - type: web
+    name: agriconnect-api
+    runtime: python
+    plan: free
+    region: singapore            # close to the Supabase database (ap-southeast-1)
+    buildCommand: pip install -r backend/requirements.txt
+    startCommand: uvicorn backend.app.main:app --host 0.0.0.0 --port $PORT
+    healthCheckPath: /health
+    envVars:
+      - key: PYTHON_VERSION
+        value: 3.12.8
+      - key: SUPABASE_URL
+        value: https://cnxpvdgsjzsgcienvdyj.supabase.co
+      - key: DATABASE_URL           # Supabase transaction pooler URL (port 6543) — secret
+        sync: false
+      - key: FRONTEND_ORIGINS       # your Vercel URL(s), comma separated
+        sync: false
+      - key: PAYMENT_PROVIDER
+        value: sandbox
+      - key: SANDBOX_GATEWAY_SECRET
+        generateValue: true
+      - key: ANTHROPIC_API_KEY      # optional: full AI agent
+        sync: false
+      - key: LLM_MODEL
+        value: claude-opus-5-5
+      - key: BHASHINI_USER_ID       # optional: Indian-language speech
+        sync: false
+      - key: BHASHINI_API_KEY
+        sync: false
