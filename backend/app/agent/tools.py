@@ -205,6 +205,7 @@ def run_tool(name: str, args: dict, uid: str, role: str) -> tuple[str, dict | No
             draft = {"crop_id": args["crop"], "quantity": args["quantity"], "unit": args["unit"],
                      "quality_grade": args["quality_grade"], "expected_price": expected, "min_price": minimum}
             res = {"draft": draft, "market_average_per_quintal": avg, "best_market_per_quintal": top,
+                   "data_source": ins.get("data_source"),
                    "explanation": "Expected price ~ best mandi price adjusted for grade; minimum ~ 95% of average mandi price."}
             action = {"type": "open_listing_form", "prefill": draft}
     else:

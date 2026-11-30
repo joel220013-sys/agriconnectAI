@@ -49,7 +49,8 @@ export default function NewListing() {
       const g = { A: 1.08, B: 1, C: 0.88 }[f.quality_grade]
       setF((x) => ({ ...x, expected_price: Math.round(best * g * unitFactor * 100) / 100,
         min_price: Math.round(d.average_price * g * 0.95 * unitFactor * 100) / 100 }))
-      setHint(t('listing.suggested', { avg: rupees(d.average_price), best: rupees(best) }))
+      setHint(t('listing.suggested', { avg: rupees(d.average_price), best: rupees(best) })
+        + (d.data_source !== 'real' ? ` ${t('listing.suggestedDemo')}` : ''))
     } catch (e) { setError(e) } finally { setAiBusy(false) }
   }
 

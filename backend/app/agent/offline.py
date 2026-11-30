@@ -135,6 +135,13 @@ def _grade(text: str) -> str:
     return m.group(1).upper() if m else "B"
 
 
+DEMO_NOTE = " (Note: these are demo prices for testing, not live market data.)"
+
+
+def _demo(d: dict) -> str:
+    return DEMO_NOTE if d.get("data_source") and d.get("data_source") != "real" else ""
+
+
 def _rs(x) -> str:
     return f"Rs {float(x or 0):,.0f}"
 
@@ -188,6 +195,7 @@ def offline_reply(message: str, user_id: str, role: str) -> dict:
                 " (add your village or GPS in Profile for distance-based advice)")
             reply = (f"Best places to sell {q:g} {unit} of {d.get('crop_name', crop)} after transport and mandi "
                      f"charges{loc}:\n" + "\n".join(lines))
+            reply += _demo(d)
             live = d.get("agriconnect") or {}
             if live.get("best_bid"):
                 reply += (f"\nOn AgriConnect, buyers are bidding up to {_rs(live['best_bid'])}/quintal with no "
@@ -231,7 +239,7 @@ def offline_reply(message: str, user_id: str, role: str) -> dict:
                 dr = d["draft"]
                 reply = (f"I prepared your listing: {q:g} {unit} of {crop}, grade {dr['quality_grade']}. Suggested expected "
                          f"price {_rs(dr['expected_price'])} per {unit} and minimum {_rs(dr['min_price'])} per {unit}, "
-                         f"based on today's mandi prices. Tap 'Open the filled form', add photos and publish.")
+                         f"based on today's mandi prices. Tap 'Open the filled form', add photos and publish." + _demo(d))
             else:
                 reply = (f"There is no market price data for {crop} yet, so I cannot suggest a price. "
                          "Tap 'Sell crop' and enter your own expected and minimum price.")
@@ -246,9 +254,10 @@ def offline_reply(message: str, user_id: str, role: str) -> dict:
         reply = (f"{crop.title()} price forecast for the next 14 days: about {_rs(t.get('in_14_days'))}/quintal, "
                  f"{t.get('direction')} ({t.get('change_pct')}%) from {_rs(t.get('current'))} now. "
                  "Forecasts are estimates, not guarantees." if t else f"No forecast available for {crop} yet.")
+        m0, _ = _tool("get_market_prices", {"crop": crop}, user_id, role, used)
+        reply += _demo(m0)
         if intent == "demand":
-            m, _ = _tool("get_market_prices", {"crop": crop}, user_id, role, used)
-            sig = [x for x in m.get("markets", []) if x.get("demand_signal")][:3]
+            sig = [x for x in m0.get("markets", []) if x.get("demand_signal")][:3]
             if sig:
                 reply += " Demand: " + "; ".join(f"{x['market']} {x['demand_signal']}" for x in sig) + "."
 
@@ -301,7 +310,7 @@ def offline_reply(message: str, user_id: str, role: str) -> dict:
             reply = f"No market price data for {d.get('crop_name', crop)} yet."
         else:
             lines = [f"- {m['market']}: {_rs(m['modal_price'])}/quintal (30 days {m['change_30d_pct']:+}%)" for m in top]
-            reply = f"{d.get('crop_name', crop)} best mandi prices today:\n" + "\n".join(lines)
+            reply = f"{d.get('crop_name', crop)} best mandi prices today:\n" + "\n".join(lines) + _demo(d)
             if intent == "recommend":
                 reply += "\nTell me your quantity (e.g. 'where to sell 20 quintal') for net-price advice."
 

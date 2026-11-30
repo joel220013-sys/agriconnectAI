@@ -47,11 +47,17 @@ def crop_insights(crop: str, state: str | None = None) -> dict:
              where a.now_p is not null and (%(state)s::text is null or m.state = %(state)s)
              order by a.now_p desc""", {"crop": crop, "state": state})
         rows = cur.fetchall()
+        # where these prices come from: generated demo data vs. real Agmarknet (data.gov.in) records
+        cur.execute("""select bool_or(source = 'synthetic') as demo, bool_or(source <> 'synthetic') as real
+                         from market_prices where crop_id = %s""", (crop,))
+        src = cur.fetchone() or {}
     for r in rows:
         r["modal_price"] = float(r["modal_price"])
         r["demand_signal"] = _demand_signal(r["change_30d_pct"], r["arrivals_change_pct"])
     avg = round(sum(r["modal_price"] for r in rows) / len(rows)) if rows else None
-    return {"crop": crop, "crop_name": c["name_en"], "unit": "quintal", "average_price": avg, "markets": rows}
+    data_source = "real" if src.get("real") and not src.get("demo") else "mixed" if src.get("real") else "simulated"
+    return {"crop": crop, "crop_name": c["name_en"], "unit": "quintal", "average_price": avg, "markets": rows,
+            "data_source": data_source}
 
 
 def _demand_signal(price_chg, arr_chg) -> str:
@@ -94,7 +100,7 @@ def recommend_markets(crop: str, quantity: float = 10, unit: str = "quintal",
                          from listings where crop_id = %s and status = 'active' and unit = 'quintal'""", (crop,))
         live = cur.fetchone()
     return {
-        "crop": crop, "crop_name": ins["crop_name"], "quantity_quintals": qtl,
+        "crop": crop, "crop_name": ins["crop_name"], "quantity_quintals": qtl, "data_source": ins.get("data_source"),
         "assumptions": {"transport_rs_per_quintal_km": config.TRANSPORT_RS_PER_QUINTAL_KM,
                         "mandi_deduction_pct": config.MANDI_DEDUCTION_PCT,
                         "location_known": lat is not None},

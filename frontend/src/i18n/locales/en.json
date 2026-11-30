@@ -269,7 +269,8 @@
     "how3": "The buyer's money is held safely and paid to you after delivery.",
     "warn_permit": "Trading this crop may need a government permit or licence in your state. Check before selling.",
     "warn_toxic": "Parts of this plant are poisonous if handled or eaten wrongly. Label and handle it safely.",
-    "warn_invasive": "This is an invasive species in India. Selling or moving it may be restricted."
+    "warn_invasive": "This is an invasive species in India. Selling or moving it may be restricted.",
+    "suggestedDemo": "(Based on demo prices, not live market data — set your own price.)"
   },
   "bid": {
     "place": "Place bid",
@@ -457,7 +458,12 @@
     "maxBid": "Peak bid",
     "acceptedAvg": "Accepted avg",
     "bidEvents": "Bids",
-    "mandiCol": "Mandi"
+    "mandiCol": "Mandi",
+    "simulatedTitle": "Demo prices — not real market data",
+    "simulatedBody": "These mandi prices, the chart and the forecast are simulated so the app can be demonstrated. Do not use them to decide where or when to sell.",
+    "mixedBody": "Part of this crop's price history is simulated demo data. Check Live India Prices for official prices only.",
+    "seeRealPrices": "See real prices",
+    "simulatedTag": "Simulated"
   },
   "assistant": {
     "title": "Krishi Mitra — AI assistant",

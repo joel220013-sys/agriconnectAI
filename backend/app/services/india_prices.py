@@ -213,11 +213,13 @@ def _upsert_price_rows(rows: list[dict]) -> int:
     return inserted
 
 
-def _fetch_data_gov_in(api_key: str, state: str = "", district: str = "", commodity: str = "", limit: int = 500) -> list[dict]:
+def _fetch_data_gov_in(api_key: str, state: str = "", district: str = "", commodity: str = "", limit: int = 500,
+                      offset: int = 0, timeout: float = 45) -> list[dict]:
     params: dict[str, str | int] = {
         "api-key": api_key,
         "format": "json",
         "limit": max(1, min(limit, 2000)),
+        "offset": max(0, offset),
     }
     if state.strip():
         params["filters[state]"] = state.strip()
@@ -225,7 +227,7 @@ def _fetch_data_gov_in(api_key: str, state: str = "", district: str = "", commod
         params["filters[district]"] = district.strip()
     if commodity.strip():
         params["filters[commodity]"] = commodity.strip()
-    resp = httpx.get(DATA_GOV_URL, params=params, timeout=30)
+    resp = httpx.get(DATA_GOV_URL, params=params, timeout=timeout)
     resp.raise_for_status()
     records = resp.json().get("records") or []
     out = []
@@ -262,6 +264,21 @@ def _fetch_data_gov_in(api_key: str, state: str = "", district: str = "", commod
             "source": "data_gov_in",
         })
     return out
+
+
+def _explain_data_gov_error(exc: Exception) -> str:
+    """Plain-language reason, so nobody is left staring at '[Errno 111]'."""
+    if isinstance(exc, httpx.ConnectError):
+        return ("data.gov.in refused the connection from this server: it does not accept requests from foreign cloud "
+                "servers. Refresh prices from a computer in India with: python scripts/sync_india_prices.py")
+    if isinstance(exc, httpx.TimeoutException):
+        return "data.gov.in did not answer in time (their service is slow or down). Please try again later."
+    if isinstance(exc, httpx.HTTPStatusError):
+        code = exc.response.status_code
+        if code in (401, 403):
+            return "data.gov.in rejected the API key. Check DATA_GOV_API_KEY."
+        return f"data.gov.in returned an error ({code}). Their service may be down; try again later."
+    return f"data.gov.in: {exc}"
 
 
 def _ceda_headers(ceda_key: str) -> dict[str, str]:
@@ -370,7 +387,7 @@ def sync_live_prices(state: str = "", district: str = "", commodity: str = "", l
             rows.extend(drows)
             used_sources.append("data_gov_in")
         except Exception as exc:
-            errors.append(f"data.gov.in: {exc}")
+            errors.append(_explain_data_gov_error(exc))
 
     if ceda_key and (not rows or commodity.strip()):
         try:

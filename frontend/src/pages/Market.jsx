@@ -1,4 +1,5 @@
 import { useEffect, useMemo, useState } from 'react'
+import { Link } from 'react-router-dom'
 import { useTranslation } from 'react-i18next'
 import { tMarketName, tStateName } from '../lib/dbText'
 import { Line } from 'react-chartjs-2'
@@ -61,6 +62,15 @@ export default function Market() {
 
       {!ins ? <Loading /> : (
         <>
+          {ins.data_source !== 'real' && (
+            <div role="note" className="rounded-2xl border-2 border-amber-300 bg-amber-50 px-4 py-3 flex flex-wrap items-center justify-between gap-3">
+              <div className="min-w-0">
+                <div className="font-bold text-amber-950">{t('market.simulatedTitle')}</div>
+                <p className="text-sm text-amber-900">{t(ins.data_source === 'mixed' ? 'market.mixedBody' : 'market.simulatedBody')}</p>
+              </div>
+              <Link to="/india-prices" className="shrink-0 rounded-xl bg-amber-900 text-white text-sm font-semibold px-4 py-2 hover:bg-amber-950">{t('market.seeRealPrices')}</Link>
+            </div>
+          )}
           <div className="grid grid-cols-2 lg:grid-cols-4 gap-3">
             <Stat label={t('market.avg')} value={rupees(ins.average_price)} sub={`/ ${t('common.quintal')}`} />
             <Stat label={t('market.best')} value={rupees(best?.modal_price)} sub={tMarketName(best?.market)} tone="amber" />
@@ -70,7 +80,7 @@ export default function Market() {
               sub={fc?.trend ? `${t(`market.${fc.trend.direction}`)} → ${rupees(fc.trend.in_14_days)}` : null} />
           </div>
 
-          <PriceChart hist={hist} fc={fc} />
+          <PriceChart hist={hist} fc={fc} simulated={ins.data_source !== 'real'} />
           <Recommend crop={crop} />
 
           <div className="grid lg:grid-cols-2 gap-5">
@@ -111,7 +121,7 @@ function Pct({ v }) {
 }
 
 /** One series (all-India average modal price): solid = history, dashed = forecast, band = 95% range. */
-function PriceChart({ hist, fc }) {
+function PriceChart({ hist, fc, simulated }) {
   const { t } = useTranslation()
   const f = fc?.forecast || []
   const labels = [...hist.map((h) => h.date), ...f.map((x) => x.date)]
@@ -129,7 +139,8 @@ function PriceChart({ hist, fc }) {
   }
   return (
     <Card className="p-5">
-      <h2 className="font-bold">{t('market.history')}</h2>
+      <h2 className="font-bold flex flex-wrap items-center gap-2">{t('market.history')}
+        {simulated && <Badge tone="amber">{t('market.simulatedTag')}</Badge>}</h2>
       <p className="text-xs text-stone-500 mb-3">
         <span className="inline-block w-4 h-0.5 align-middle me-1" style={{ background: C.series1 }} />{t('common.price')} ·{' '}
         <span className="inline-block w-4 border-t-2 border-dashed align-middle me-1" style={{ borderColor: C.series1 }} />{t('market.forecast')} ·{' '}
