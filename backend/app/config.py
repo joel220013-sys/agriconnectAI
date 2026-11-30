@@ -19,7 +19,7 @@ DATABASE_URL = _get("DATABASE_URL")  # transaction pooler (6543)
 # CORS
 FRONTEND_ORIGINS = [o.strip() for o in _get("FRONTEND_ORIGINS", "http://localhost:5173").split(",") if o.strip()]
 # also allow Vercel deployments/previews and v0 previews (API auth is a bearer token, not cookies)
-FRONTEND_ORIGIN_REGEX = _get("FRONTEND_ORIGIN_REGEX", r"https://([a-z0-9-]+\.)*(vercel\.app|vercel\.run|vusercontent\.net)")
+FRONTEND_ORIGIN_REGEX = _get("FRONTEND_ORIGIN_REGEX", r"https://([a-z0-9-]+\.)*(vercel\.app|vercel\.run|vusercontent\.net|v0\.build)")
 
 # AI agent (Claude)
 ANTHROPIC_API_KEY = _get("ANTHROPIC_API_KEY")
