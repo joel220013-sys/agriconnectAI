@@ -210,4 +210,14 @@ Output: `supabase/data/crops.json` and the migration `supabase/migrations/202612
 - Phone numbers are never stored in public profile tables. They are revealed only to the two parties of a deal.
 
 ## Screenshots
-Put screenshots or a demo video in `docs/screenshots/` before submission.
+Captured from the live site with the test accounts (personal names replaced by "Test User").
+
+| | |
+|---|---|
+| ![Landing page](docs/screenshots/01-landing.png)<br>Landing page | ![Mobile number + OTP login, role and language at signup](docs/screenshots/02-login-otp.png)<br>Mobile number + OTP login, role and language at signup |
+| ![Market intelligence: mandi prices, trend, XGBoost forecast, best market](docs/screenshots/03-market-intelligence.png)<br>Market intelligence: mandi prices, trend, XGBoost forecast, best market | ![Live India Prices (real data.gov.in / CEDA data only)](docs/screenshots/04-live-india-prices.png)<br>Live India Prices (real data.gov.in / CEDA data only) |
+| ![Sell crop: 1,250-crop picker with photos and live listing preview](docs/screenshots/05-sell-crop.png)<br>Sell crop: 1,250-crop picker with photos and live listing preview | ![Accepted bid: listing closed, transaction recorded, final bids, verified-buyer chat, bid history](docs/screenshots/06-bidding-closed-transaction.png)<br>Accepted bid: listing closed, transaction recorded, final bids, verified-buyer chat, bid history |
+| ![Deals: escrow, delivery, payout and refunds](docs/screenshots/07-deals.png)<br>Deals: escrow, delivery, payout and refunds | ![Reward points and company-sponsored offers](docs/screenshots/08-rewards.png)<br>Reward points and company-sponsored offers |
+| ![Agri Store with farmer prices, comparison and recommendations](docs/screenshots/09-agri-store.png)<br>Agri Store with farmer prices, comparison and recommendations | ![Krishi Mitra AI agent answering from real data](docs/screenshots/10-krishi-mitra-agent.png)<br>Krishi Mitra AI agent answering from real data |
+| ![Voice: tap Speak on any page and talk in your language](docs/screenshots/11-voice-panel.png)<br>Voice: tap Speak on any page and talk in your language | ![Buyer prepaid wallet: balance, escrow, history and receipts](docs/screenshots/12-buyer-wallet.png)<br>Buyer prepaid wallet: balance, escrow, history and receipts |
+| ![Buyer dashboard](docs/screenshots/13-buyer-dashboard.png)<br>Buyer dashboard | ![The interface in Kannada (one of 23 languages)](docs/screenshots/14-kannada-ui.png)<br>The interface in Kannada (one of 23 languages) |
