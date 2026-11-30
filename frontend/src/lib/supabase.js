@@ -1,7 +1,9 @@
 import { createClient } from '@supabase/supabase-js'
 
-const url = import.meta.env.VITE_SUPABASE_URL
-const anonKey = import.meta.env.VITE_SUPABASE_ANON_KEY
+// Public by design (shipped to every browser; data is protected by Row Level Security).
+// Env vars override these defaults; the secret/service key must NEVER be placed here.
+const url = import.meta.env.VITE_SUPABASE_URL || 'https://cnxpvdgsjzsgcienvdyj.supabase.co'
+const anonKey = import.meta.env.VITE_SUPABASE_ANON_KEY || 'sb_publishable_mPhqf41_1NQfqIjDiWe4Kg_cCNh5--r'
 
 export const configError = !url || !anonKey
   ? 'Missing VITE_SUPABASE_URL / VITE_SUPABASE_ANON_KEY in the project .env file'

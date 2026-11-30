@@ -1,6 +1,8 @@
 import { supabase } from './supabase'
 
-const BASE = import.meta.env.VITE_API_URL || 'http://localhost:8000'
+// local dev talks to the local backend; any deployed copy (Vercel, v0 preview) uses Render
+const BASE = import.meta.env.VITE_API_URL
+  || (['localhost', '127.0.0.1'].includes(window.location.hostname) ? 'http://localhost:8000' : 'https://agriconnectai-kvuy.onrender.com')
 
 /** Call the FastAPI backend with the user's Supabase access token. */
 export async function api(path, { method = 'GET', body, form } = {}) {
