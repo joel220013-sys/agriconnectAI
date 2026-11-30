@@ -27,9 +27,6 @@ router = APIRouter(prefix="/payments", tags=["payments"])
 buyer = require_role("buyer")
 
 
-def _secret() -> str:
-    return config.RAZORPAY_KEY_SECRET if config.PAYMENT_PROVIDER == "razorpay" else config.SANDBOX_GATEWAY_SECRET
-
 
 def _sign(order_id: str, payment_id: str, secret: str) -> str:
     return hmac.new(secret.encode(), f"{order_id}|{payment_id}".encode(), hashlib.sha256).hexdigest()
@@ -44,12 +41,20 @@ def create_order(body: TopupIn, user: User = Depends(buyer)):
     amount = round(body.amount, 2)
     if config.PAYMENT_PROVIDER == "razorpay":
         if not (config.RAZORPAY_KEY_ID and config.RAZORPAY_KEY_SECRET):
-            raise HTTPException(500, "Razorpay keys not configured")
-        r = httpx.post("https://api.razorpay.com/v1/orders", timeout=20,
-                       auth=(config.RAZORPAY_KEY_ID, config.RAZORPAY_KEY_SECRET),
-                       json={"amount": int(amount * 100), "currency": "INR", "receipt": f"wallet-{user.id[:8]}"})
+            raise HTTPException(500, "Razorpay keys not configured on the server")
+        try:
+            r = httpx.post("https://api.razorpay.com/v1/orders", timeout=20,
+                           auth=(config.RAZORPAY_KEY_ID, config.RAZORPAY_KEY_SECRET),
+                           json={"amount": round(amount * 100), "currency": "INR",   # paise
+                                 "receipt": f"wallet-{secrets.token_hex(6)}",
+                                 "notes": {"purpose": "wallet_topup", "buyer_id": user.id}})
+        except httpx.HTTPError as e:
+            raise HTTPException(502, f"Could not reach Razorpay: {e}") from e
+        if r.status_code == 401:
+            raise HTTPException(500, "Razorpay rejected the server's API keys (check RAZORPAY_KEY_ID / SECRET)")
         if r.status_code >= 300:
-            raise HTTPException(502, f"Razorpay error: {r.text}")
+            msg = r.json().get("error", {}).get("description", r.text) if r.headers.get("content-type", "").startswith("application/json") else r.text
+            raise HTTPException(502, f"Razorpay error: {msg}")
         provider_order_id = r.json()["id"]
     else:
         provider_order_id = "order_sbx_" + secrets.token_hex(8)
@@ -97,15 +102,17 @@ class VerifyIn(BaseModel):
 
 @router.post("/topup/verify")
 def verify(body: VerifyIn, user: User = Depends(buyer)):
-    expected = _sign(body.provider_order_id, body.provider_payment_id, _secret())
-    if not hmac.compare_digest(expected, body.signature):
-        raise HTTPException(400, "Payment signature verification failed")
     with service_tx() as cur:
-        cur.execute("select id from payment_orders where provider_order_id = %s and buyer_id = %s",
+        cur.execute("select id, provider from payment_orders where provider_order_id = %s and buyer_id = %s",
                     (body.provider_order_id, user.id))
         po = cur.fetchone()
         if not po:
             raise HTTPException(404, "Payment order not found")
+        # verify with the secret of the gateway that created this order
+        secret = config.RAZORPAY_KEY_SECRET if po["provider"] == "razorpay" else config.SANDBOX_GATEWAY_SECRET
+        expected = _sign(body.provider_order_id, body.provider_payment_id, secret)
+        if not secret or not hmac.compare_digest(expected, body.signature):
+            raise HTTPException(400, "Payment signature verification failed - wallet NOT credited")
         cur.execute("select * from credit_wallet_topup(%s, %s)", (po["id"], body.provider_payment_id))
         entry = cur.fetchone()
     return {"status": "credited", "receipt_no": entry["receipt_no"], "amount": float(entry["amount"]),
