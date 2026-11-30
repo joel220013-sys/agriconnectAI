@@ -5,6 +5,7 @@ import { supabase, rpc } from '../lib/supabase'
 import { useAuth } from '../context/AuthContext'
 import { Badge, Button, Card, Empty, ErrorBox, Field, inputCls, Loading, Modal, PageTitle } from '../components/ui'
 import { dateTime, num, rupees } from '../lib/format'
+import { cropName } from '../lib/crops'
 
 const TONE = { pending_payment: 'amber', paid: 'sky', completed: 'green', cancelled: 'stone' }
 
@@ -56,7 +57,7 @@ export default function Deals() {
               <Card key={d.id} className="p-4">
                 <div className="flex flex-wrap justify-between gap-3">
                   <div>
-                    <div className="font-bold text-lg">{t(`crops.${d.crop_id}`)} · {num(d.quantity)} {t(`common.${d.unit}`)}</div>
+                    <div className="font-bold text-lg">{cropName(d.crop_id)} · {num(d.quantity)} {t(`common.${d.unit}`)}</div>
                     <div className="ref text-sm text-stone-500">{d.receipt_no} · {dateTime(d.created_at)}</div>
                     <div className="text-sm">{isBuyer ? t('deal.farmer') : t('deal.buyer')}: <b>{other?.full_name || '—'}</b> {other?.district ? `(${other.district})` : ''}</div>
                     {contact[d.id] && <div className="text-sm"> <a className="ref text-green-700 font-semibold" href={`tel:${contact[d.id].phone}`}>+{contact[d.id].phone}</a></div>}

@@ -4,6 +4,7 @@ import { supabase, rpc, unwrap } from '../lib/supabase'
 import { useAuth } from '../context/AuthContext'
 import { Badge, Button, Card, ErrorBox, Field, inputCls, PageTitle, Success } from '../components/ui'
 import LanguagePicker from '../components/LanguagePicker'
+import { allCrops, cropName, searchCrops } from '../lib/crops'
 
 const STATES = ['Andhra Pradesh', 'Assam', 'Bihar', 'Chhattisgarh', 'Delhi', 'Goa', 'Gujarat', 'Haryana', 'Himachal Pradesh',
   'Jammu and Kashmir', 'Jharkhand', 'Karnataka', 'Kerala', 'Madhya Pradesh', 'Maharashtra', 'Manipur', 'Meghalaya', 'Mizoram',
@@ -12,13 +13,12 @@ const STATES = ['Andhra Pradesh', 'Assam', 'Bihar', 'Chhattisgarh', 'Delhi', 'Go
 export default function Profile() {
   const { t } = useTranslation()
   const { profile, refreshProfile, signOut } = useAuth()
-  const [crops, setCrops] = useState([])
+  const [cropQ, setCropQ] = useState('')
   const [f, setF] = useState(null)
   const [busy, setBusy] = useState(false)
   const [msg, setMsg] = useState(null)
   const [error, setError] = useState(null)
 
-  useEffect(() => { supabase.from('crops').select('id').order('name_en').then(({ data }) => setCrops(data || [])) }, [])
   useEffect(() => {
     if (!profile) return
     setF({
@@ -95,11 +95,12 @@ export default function Profile() {
             </div>
             <div>
               <div className="text-sm font-medium text-stone-700 mb-2">{t('profile.crops')}</div>
+              <input className={`${inputCls} mb-2`} type="search" value={cropQ} onChange={(e) => setCropQ(e.target.value)} placeholder={t('listing.searchCrop')} aria-label={t('listing.searchCrop')} />
               <div className="flex flex-wrap gap-2">
-                {crops.map(({ id }) => (
+                {[...new Set([...f.crops, ...(cropQ ? searchCrops(cropQ).slice(0, 18) : allCrops().filter((c) => c.india_rank && !c.blocked).slice(0, 30)).map((c) => c.id)])].map((id) => (
                   <button type="button" key={id} onClick={() => toggleCrop(id)} aria-pressed={f.crops.includes(id)}
                     className={`px-3 py-1.5 rounded-full border text-sm ${f.crops.includes(id) ? 'bg-green-700 text-white border-green-700' : 'bg-white border-stone-300'}`}>
-                    {t(`crops.${id}`)}
+                    {cropName(id)}
                   </button>
                 ))}
               </div>

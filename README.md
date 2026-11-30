@@ -143,10 +143,23 @@ scripts/              migrate, seed prices, seed demo marketplace, translate UI,
 ## ML model
 `backend/app/ml/train_price_model.py` trains one gradient-boosted model per forecast horizon (1–14 trading days) across all mandi/crop series. It uses scale-free features (returns over 1/7/14/28 days, moving-average gaps, volatility, arrivals, seasonality) and is evaluated on the last 30 trading days against a naive "price stays the same" baseline (`models/metrics.json`). On the current demo data it is **3% better than naive at 7 days and 5% better at 14 days**. Forecasts are shown with a 95% band and labelled as estimates.
 
+## Crop catalogue
+About **1,250 crops** are built from the *World Agricultural Master Catalogue* (30 categories, 1,691 entries) by `scripts/build_crop_catalogue.py`:
+- **Cleaning:** synonyms are merged (pigeon pea = red gram = tur), and other names, including Indian names (arhar, bhindi, adike…), are kept for search. The app's original 25 crop IDs are unchanged.
+- **Blocked:** cannabis, coca and opium poppy can't be listed (NDPS Act).
+- **Warnings:** crops needing a permit (tobacco, sandalwood, agarwood…), poisonous plants and invasive species show a warning.
+- **Units:** each crop has its own selling units (kg/quintal/tonne, plus piece, dozen, bunch, stem, pot, cubic ft). The database enforces them.
+- **Ordering:** 149 crops commonly traded in India are shown first.
+- **Photos:** one photo per crop from Wikimedia Commons, matched by name and checked against the Wikipedia description. Only verified matches (about 1,030) are shown; the rest show a placeholder. Corrections are in `PHOTO_OVERRIDES`.
+
+Output: `supabase/data/crops.json` and the migration `supabase/migrations/20261201000007_crop_catalogue_data.sql`.
+
 ## Datasets & attribution
 - **Mandi prices:** the repository ships **synthetic** data (`source='synthetic'`) shaped like **Agmarknet** (Directorate of Marketing & Inspection, Govt. of India) daily prices, so it runs without keys. Real data: the *Current Daily Price of Various Commodities from Various Markets (Mandi)* dataset on **data.gov.in**, published under the Government Open Data License – India.
 - **Mandi locations:** approximate public coordinates of APMC markets.
 - **Map tiles:** © OpenStreetMap contributors (ODbL).
+- **Crop list:** *World Agricultural Master Catalogue* (provided reference document), cleaned as described above.
+- **Crop photos:** Wikimedia Commons contributors. Each photo is freely licensed (CC BY / CC BY-SA / public domain), and its author and licence are on the file page stored in `crops.image_page`. Hovering a photo in the app shows the credit.
 - **Speech/translation:** Bhashini (MeitY, Govt. of India), optional.
 - **Sponsor companies and products** in the store are **fictional** demo data.
 - **UI translations** are machine-generated with Claude (`scripts/translate_ui.py`) and should be reviewed by native speakers.

@@ -3,15 +3,14 @@ import { useTranslation } from 'react-i18next'
 import { supabase } from '../../lib/supabase'
 import { Card, Empty, Field, inputCls, Loading, PageTitle } from '../../components/ui'
 import ListingCard from '../../components/ListingCard'
+import { allCrops, cropName } from '../../lib/crops'
 
 /** Buyer search: crop, district, grade, quantity and price filters (Module 2). */
 export default function Browse() {
   const { t } = useTranslation()
-  const [crops, setCrops] = useState([])
   const [q, setQ] = useState({ crop: '', district: '', grade: '', minQty: '', maxPrice: '' })
   const [rows, setRows] = useState(null)
 
-  useEffect(() => { supabase.from('crops').select('id').order('name_en').then(({ data }) => setCrops(data || [])) }, [])
 
   useEffect(() => {
     let query = supabase.from('listings').select('*').eq('status', 'active').order('created_at', { ascending: false }).limit(60)
@@ -45,7 +44,8 @@ export default function Browse() {
         <Field label={t('listing.crop')}>
           <select className={inputCls} value={q.crop} onChange={set('crop')}>
             <option value="">{t('common.all')}</option>
-            {crops.map((c) => <option key={c.id} value={c.id}>{t(`crops.${c.id}`)}</option>)}
+            <optgroup label={t('listing.popularShort')}>{allCrops().filter((c) => c.india_rank && !c.blocked).map((c) => <option key={c.id} value={c.id}>{cropName(c.id)}</option>)}</optgroup>
+            <optgroup label={t('listing.allCrops')}>{allCrops().filter((c) => !c.india_rank && !c.blocked).sort((a, b) => cropName(a.id).localeCompare(cropName(b.id))).map((c) => <option key={c.id} value={c.id}>{cropName(c.id)}</option>)}</optgroup>
           </select>
         </Field>
         <Field label={t('buyer.district')}><input className={inputCls} value={q.district} onChange={set('district')} /></Field>

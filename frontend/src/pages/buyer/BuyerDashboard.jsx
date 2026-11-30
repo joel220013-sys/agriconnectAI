@@ -5,6 +5,7 @@ import { supabase } from '../../lib/supabase'
 import { useAuth } from '../../context/AuthContext'
 import { Badge, Card, Empty, Loading, Stat } from '../../components/ui'
 import { num, rupees, timeAgo } from '../../lib/format'
+import { cropName } from '../../lib/crops'
 
 export default function BuyerDashboard() {
   const { t } = useTranslation()
@@ -63,7 +64,7 @@ export default function BuyerDashboard() {
               return (
                 <Link key={b.id} to={`/listing/${l.id}`} className="flex items-center justify-between gap-3 px-4 py-3 hover:bg-stone-50">
                   <div>
-                    <div className="font-semibold">{t(`crops.${l.crop_id}`)} · {num(b.quantity)} {t(`common.${l.unit}`)}</div>
+                    <div className="font-semibold">{cropName(l.crop_id)} · {num(b.quantity)} {t(`common.${l.unit}`)}</div>
                     <div className="text-xs text-stone-500">{l.district} · {timeAgo(b.updated_at)}</div>
                   </div>
                   <div className="text-end">

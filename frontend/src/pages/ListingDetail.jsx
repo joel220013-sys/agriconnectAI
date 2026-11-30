@@ -7,6 +7,8 @@ import { useAuth } from '../context/AuthContext'
 import { Badge, Button, Card, ErrorBox, Field, inputCls, Loading, Modal, Success, Empty } from '../components/ui'
 import { date, num, rupees, timeAgo, dateTime } from '../lib/format'
 import { C, baseScales, lineInteraction } from '../lib/chartTheme'
+import { cropName } from '../lib/crops'
+import CropImage from '../components/CropImage'
 
 const DELIVERY_KEY = { farm_pickup: 'farmPickup', deliver_to_buyer: 'deliverToBuyer', mandi_handover: 'mandiHandover' }
 
@@ -84,14 +86,14 @@ export default function ListingDetail() {
           <div className="h-52 bg-stone-100">
             {listing.images?.[0]
               ? <img src={listing.images[0]} alt="" className="w-full h-full object-cover" />
-              : <div className="crop-placeholder h-full grid place-items-center" aria-hidden="true"><span>{t(`crops.${listing.crop_id}`)}</span></div>}
+              : <div className="relative h-full"><CropImage id={listing.crop_id} rounded="" /><span className="absolute bottom-2 end-2 rounded-md bg-black/55 text-white text-xs font-semibold px-2 py-0.5">{t('listing.samplePhoto')}</span></div>}
           </div>
           {listing.images?.length > 1 && (
             <div className="flex gap-2 p-2 overflow-x-auto">{listing.images.slice(1).map((src) => <img key={src} src={src} alt="" className="w-16 h-16 object-cover rounded-lg" />)}</div>
           )}
           <div className="p-5 space-y-3">
             <div className="flex justify-between items-start gap-2">
-              <h1 className="text-2xl font-bold tracking-tight">{t(`crops.${listing.crop_id}`)}{listing.variety ? ` · ${listing.variety}` : ''}</h1>
+              <h1 className="text-2xl font-bold tracking-tight">{cropName(listing.crop_id)}{listing.variety ? ` · ${listing.variety}` : ''}</h1>
               <Badge tone={listing.status === 'active' ? 'green' : 'sky'}>{listing.status === 'active' && <span className="live-dot">●</span>}{t(`listing.status_${listing.status}`)}</Badge>
             </div>
             <dl className="grid grid-cols-2 gap-3 text-sm">

@@ -12,6 +12,10 @@ from ..db import user_tx
 from ..services import market
 
 TOOLS = [
+    {"name": "find_crop",
+     "description": "Find the crop id for any crop name, including Indian/local names (e.g. 'bhindi', 'arhar', 'adike'). Use it before other tools whenever you are not sure of the exact crop id. The catalogue has ~1,250 crops.",
+     "input_schema": {"type": "object", "properties": {"query": {"type": "string", "description": "crop name in English or a local name in Latin letters"}},
+                      "required": ["query"], "additionalProperties": False}},
     {"name": "get_market_prices",
      "description": "Latest mandi (APMC market) prices for a crop across markets, with 7/30-day change and a demand signal. Prices are Rs per quintal.",
      "input_schema": {"type": "object", "properties": {
@@ -94,7 +98,18 @@ def _user_location(uid: str):
 def run_tool(name: str, args: dict, uid: str, role: str) -> tuple[str, dict | None]:
     """Execute a tool. Returns (json result for the model, optional UI action)."""
     action = None
-    if name == "get_market_prices":
+    if name == "find_crop":
+        q = f"%{args['query'].strip().lower()}%"
+        with user_tx(uid) as cur:
+            cur.execute("""select id, name_en, category, flags, blocked,
+                                  exists (select 1 from market_prices mp where mp.crop_id = c.id) as has_price_data
+                             from crops c
+                            where lower(name_en) like %(q)s or exists (select 1 from unnest(aliases) a where lower(a) like %(q)s)
+                            order by (lower(name_en) = %(e)s) desc, india_rank nulls last, name_en limit 8""",
+                        {"q": q, "e": args["query"].strip().lower()})
+            res = {"matches": cur.fetchall(),
+                   "note": "blocked crops cannot be traded on AgriConnect (illegal without a government licence)"}
+    elif name == "get_market_prices":
         res = market.crop_insights(args["crop"], args.get("state"))
         if "markets" in res:
             res["markets"] = [{k: m[k] for k in ("market", "state", "modal_price", "change_7d_pct",

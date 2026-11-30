@@ -8,6 +8,7 @@ import { useAuth } from '../context/AuthContext'
 import { Badge, Button, Card, ErrorBox, Field, inputCls, Loading, PageTitle, Stat } from '../components/ui'
 import { date, rupees, num } from '../lib/format'
 import { C, baseScales, lineInteraction } from '../lib/chartTheme'
+import { cropName } from '../lib/crops'
 
 const DEMAND_TONE = { strong: 'green', weak: 'red', steady: 'stone', unknown: 'stone' }
 // sequential single-hue ramp (light -> dark = low -> high price)
@@ -45,7 +46,7 @@ export default function Market() {
         {crops.map((c) => (
           <button key={c.id} role="tab" aria-selected={crop === c.id} onClick={() => setCrop(c.id)}
             className={`px-3 py-2 rounded-full border whitespace-nowrap font-medium ${crop === c.id ? 'bg-green-700 text-white border-green-700' : 'bg-white border-stone-300'}`}>
-            {t(`crops.${c.id}`)}
+            {cropName(c.id)}
           </button>
         ))}
       </div>

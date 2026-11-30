@@ -1,10 +1,11 @@
-import { StrictMode, lazy, Suspense } from 'react'
+import { StrictMode, lazy, Suspense, useEffect, useState } from 'react'
 import { createRoot } from 'react-dom/client'
 import { BrowserRouter, Navigate, Route, Routes } from 'react-router-dom'
 import './index.css'
 import './i18n'
 import { AuthProvider, useAuth } from './context/AuthContext'
 import { configError } from './lib/supabase'
+import { loadCrops } from './lib/crops'
 import Layout from './components/Layout'
 import { Loading } from './components/ui'
 import Landing from './pages/Landing'
@@ -37,8 +38,10 @@ function Only({ roles, children }) {
 
 function App() {
   const { session, profile, loading } = useAuth()
+  const [cropsReady, setCropsReady] = useState(false)
+  useEffect(() => { loadCrops().catch(console.error).finally(() => setCropsReady(true)) }, [])
   if (configError) return <div className="p-8 max-w-xl mx-auto"><h1 className="text-xl font-bold mb-2">Setup needed</h1><p>{configError}</p></div>
-  if (loading) return <Loading />
+  if (loading || !cropsReady) return <Loading />
   if (!session) {
     return (
       <Routes>

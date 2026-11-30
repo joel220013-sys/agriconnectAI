@@ -4,6 +4,7 @@ import { useTranslation } from 'react-i18next'
 import { supabase, rpc } from '../../lib/supabase'
 import { Badge, Button, Card, ErrorBox, PageTitle, Stat } from '../../components/ui'
 import { dateTime, num, rupees, timeAgo } from '../../lib/format'
+import { cropName } from '../../lib/crops'
 
 const TABS = ['overview', 'users', 'listings', 'bids', 'transactions', 'orders']
 const ORDER_FLOW = ['placed', 'confirmed', 'shipped', 'delivered']
@@ -107,7 +108,7 @@ function Listings({ act, tick }) {
     <Table head={[t('listing.crop'), t('common.quantity'), t('farmer.minPrice'), t('farmer.highestBid'), t('common.status'), '']}>
       {rows.map((l) => (
         <tr key={l.id}>
-          <Td><Link className="font-semibold text-green-800" to={`/listing/${l.id}`}>{t(`crops.${l.crop_id}`)}</Link><div className="text-xs text-stone-500">{l.district} · {timeAgo(l.created_at)}</div></Td>
+          <Td><Link className="font-semibold text-green-800" to={`/listing/${l.id}`}>{cropName(l.crop_id)}</Link><div className="text-xs text-stone-500">{l.district} · {timeAgo(l.created_at)}</div></Td>
           <Td>{num(l.quantity)} {l.unit}</Td><Td>{rupees(l.min_price)}</Td><Td>{rupees(l.highest_bid)} ({l.bid_count})</Td>
           <Td><Badge tone={l.status === 'active' ? 'green' : 'stone'}>{l.status}</Badge></Td>
           <Td>{l.status === 'active' && <Button size="sm" variant="ghost" onClick={() => window.confirm(t('listing.confirmCancel')) && act('cancel_listing', { p_listing_id: l.id })}>{t('listing.cancelListing')}</Button>}</Td>
@@ -130,7 +131,7 @@ function Bids() {
     <Table head={[t('common.date'), t('listing.crop'), 'Event', t('common.price'), t('common.quantity')]}>
       {rows.map((e) => (
         <tr key={e.id}>
-          <Td className="ref text-xs">{dateTime(e.created_at)}</Td><Td><Link className="text-green-800" to={`/listing/${e.listing_id}`}>{t(`crops.${e.crop_id}`)}</Link></Td>
+          <Td className="ref text-xs">{dateTime(e.created_at)}</Td><Td><Link className="text-green-800" to={`/listing/${e.listing_id}`}>{cropName(e.crop_id)}</Link></Td>
           <Td><Badge tone={e.event === 'accepted' ? 'green' : e.event === 'raised' ? 'sky' : 'stone'}>{e.event}</Badge></Td>
           <Td className="tabular-nums">{rupees(e.price_per_unit)}</Td><Td className="tabular-nums">{num(e.quantity)}</Td>
         </tr>
@@ -148,7 +149,7 @@ function Transactions({ act, tick }) {
       {rows.map((d) => (
         <tr key={d.id}>
           <Td><b className="ref">{d.receipt_no}</b><div className="ref text-xs text-stone-500">{dateTime(d.created_at)}</div></Td>
-          <Td>{t(`crops.${d.crop_id}`)} · {num(d.quantity)} {d.unit}</Td>
+          <Td>{cropName(d.crop_id)} · {num(d.quantity)} {d.unit}</Td>
           <Td className="tabular-nums font-semibold">{rupees(d.total_amount)}</Td>
           <Td><Badge>{t(`deal.status_${d.status}`)}</Badge></Td><Td><Badge tone="violet">{d.payout_status}</Badge></Td>
           <Td>{['pending_payment', 'paid'].includes(d.status) && <Button size="sm" variant="ghost" onClick={() => act('cancel_transaction', { p_transaction_id: d.id, p_reason: 'Cancelled by admin' })}>{t('deal.cancel')}</Button>}</Td>

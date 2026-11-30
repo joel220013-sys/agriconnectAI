@@ -6,6 +6,9 @@ import { api } from '../../lib/api'
 import { useAuth } from '../../context/AuthContext'
 import { Button, Card, ErrorBox, Field, inputCls, PageTitle, Success } from '../../components/ui'
 import { rupees } from '../../lib/format'
+import { cropName } from '../../lib/crops'
+import CropPicker from '../../components/CropPicker'
+import { getCrop } from '../../lib/crops'
 
 const DELIVERY = [['farm_pickup', 'farmPickup'], ['deliver_to_buyer', 'deliverToBuyer'], ['mandi_handover', 'mandiHandover']]
 
@@ -14,7 +17,6 @@ export default function NewListing() {
   const nav = useNavigate()
   const { state } = useLocation()            // prefill from the AI assistant
   const { profile } = useAuth()
-  const [crops, setCrops] = useState([])
   const [f, setF] = useState({
     crop_id: '', variety: '', quantity: '', unit: 'quintal', quality_grade: 'B', harvest_date: '',
     expected_price: '', min_price: '', description: '', delivery_options: ['farm_pickup'], bid_end_at: '',
@@ -27,9 +29,8 @@ export default function NewListing() {
   const [aiBusy, setAiBusy] = useState(false)
   const [error, setError] = useState(null)
 
-  useEffect(() => { supabase.from('crops').select('id, default_unit').order('name_en').then(({ data }) => setCrops(data || [])) }, [])
   const set = (k) => (e) => setF({ ...f, [k]: e.target.value })
-  const unitFactor = { kg: 0.01, quintal: 1, tonne: 10 }[f.unit]
+  const unitFactor = { kg: 0.01, quintal: 1, tonne: 10 }[f.unit]   // market prices are per quintal
 
   const suggest = async () => {
     if (!f.crop_id) return
@@ -82,21 +83,12 @@ export default function NewListing() {
       <form onSubmit={submit} className="space-y-4">
         <Card className="p-5 space-y-4">
           <Field label={t('listing.crop')}>
-            <div className="grid grid-cols-3 sm:grid-cols-5 gap-2 max-h-64 overflow-auto p-1">
-              {crops.map((c) => (
-                <button type="button" key={c.id} aria-pressed={f.crop_id === c.id}
-                  onClick={() => setF({ ...f, crop_id: c.id, unit: c.default_unit })}
-                  className={`rounded-xl border-2 p-2 text-center ${f.crop_id === c.id ? 'border-green-700 bg-green-50' : 'border-stone-200'}`}>
-                  <span className="crop-selection-mark" aria-hidden="true">{t(`crops.${c.id}`).slice(0, 1)}</span>
-                  <span className="block text-xs font-medium leading-tight mt-2">{t(`crops.${c.id}`)}</span>
-                </button>
-              ))}
-            </div>
+            <CropPicker value={f.crop_id} onChange={(c) => setF({ ...f, crop_id: c?.id || '', unit: c?.default_unit || f.unit })} />
           </Field>
           <div className="grid sm:grid-cols-3 gap-4">
             <Field label={t('listing.quantity')}><input className={inputCls} type="number" min="0.01" step="0.01" value={f.quantity} onChange={set('quantity')} required /></Field>
             <Field label={t('listing.unit')}>
-              <select className={inputCls} value={f.unit} onChange={set('unit')}>{['kg', 'quintal', 'tonne'].map((u) => <option key={u} value={u}>{t(`common.${u}`)}</option>)}</select>
+              <select className={inputCls} value={f.unit} onChange={set('unit')}>{(getCrop(f.crop_id)?.units?.length ? getCrop(f.crop_id).units : ['kg', 'quintal', 'tonne']).map((u) => <option key={u} value={u}>{t(`common.${u}`)}</option>)}</select>
             </Field>
             <Field label={t('listing.variety')}><input className={inputCls} value={f.variety} onChange={set('variety')} placeholder={t('common.optional')} /></Field>
           </div>
@@ -133,7 +125,7 @@ export default function NewListing() {
         <Card className="p-5 space-y-4">
           <div className="flex flex-wrap items-center justify-between gap-2">
             <b>{t('common.price')}</b>
-            <Button type="button" variant="secondary" size="sm" onClick={suggest} loading={aiBusy} disabled={!f.crop_id}> {t('listing.suggest')}</Button>
+            <Button type="button" variant="secondary" size="sm" onClick={suggest} loading={aiBusy} disabled={!f.crop_id || !unitFactor}> {t('listing.suggest')}</Button>
           </div>
           {hint && <Success>{hint}</Success>}
           <div className="grid sm:grid-cols-2 gap-4">
