@@ -21,7 +21,7 @@ const METHODS = [
   { id: 'wallet', label: 'Wallet', code: 'WALLET', sub: 'PhonePe, Paytm & more' },
 ]
 
-export default function SandboxCheckout({ order, merchant = 'AgriConnect AI', onSuccess, onClose }) {
+export default function SandboxCheckout({ order, merchant = 'AgriConnect AI', subtitle = 'Wallet top-up', simulateLocal = false, onSuccess, onClose }) {
   const [method, setMethod] = useState('upi')
   const [step, setStep] = useState('select')   // select | upi_wait | processing | bank | success | failed
   const [error, setError] = useState(null)
@@ -36,11 +36,19 @@ export default function SandboxCheckout({ order, merchant = 'AgriConnect AI', on
   const settle = async (outcome, reason) => {
     setStep('processing')
     try {
-      const r = await api('/payments/sandbox/pay', { method: 'POST', body: { provider_order_id: order.provider_order_id, method: method === 'wallet' ? 'upi' : method, outcome } })
-      await new Promise((res) => setTimeout(res, 900))
+      let r
+      if (simulateLocal) {
+        await new Promise((res) => setTimeout(res, 700))
+        r = outcome === 'success'
+          ? { status: 'success', provider_order_id: order.provider_order_id, provider_payment_id: 'pay_store_' + Date.now(), method }
+          : { status: 'failed', reason: reason || 'Payment declined (simulated)' }
+      } else {
+        r = await api('/payments/sandbox/pay', { method: 'POST', body: { provider_order_id: order.provider_order_id, method: method === 'wallet' ? 'upi' : method, outcome } })
+        await new Promise((res) => setTimeout(res, 900))
+      }
       if (r.status !== 'success') { setError(reason || r.reason); setStep('failed'); return }
       setResult(r); setStep('success')
-      setTimeout(() => onSuccess(r), 1600)
+      setTimeout(() => onSuccess(r), 1400)
     } catch (e) { setError(e.message); setStep('failed') }
   }
 
@@ -75,7 +83,7 @@ export default function SandboxCheckout({ order, merchant = 'AgriConnect AI', on
             <img src="/favicon.svg" alt="" className="w-11 h-11 rounded-xl bg-white/10 p-1" />
             <div className="min-w-0 flex-1">
               <div className="font-bold truncate">{merchant}</div>
-              <div className="text-xs text-green-100">Wallet top-up</div>
+              <div className="text-xs text-green-100">{subtitle}</div>
             </div>
             <button onClick={onClose} className="w-8 h-8 rounded-full hover:bg-white/10 text-xl leading-none" aria-label="Close" disabled={step === 'processing'}>×</button>
           </div>

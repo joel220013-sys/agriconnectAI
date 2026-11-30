@@ -23,11 +23,18 @@ export default function NewListing() {
     ...(state?.prefill || {}),
   })
   const [files, setFiles] = useState([])
+  const [previews, setPreviews] = useState([])
   const [hint, setHint] = useState(null)
   const [quality, setQuality] = useState(null)
   const [busy, setBusy] = useState(false)
   const [aiBusy, setAiBusy] = useState(false)
   const [error, setError] = useState(null)
+
+  useEffect(() => {
+    const urls = files.map((fl) => URL.createObjectURL(fl))
+    setPreviews(urls)
+    return () => urls.forEach((u) => URL.revokeObjectURL(u))
+  }, [files])
 
   const set = (k) => (e) => setF({ ...f, [k]: e.target.value })
   const unitFactor = { kg: 0.01, quintal: 1, tonne: 10 }[f.unit]   // market prices are per quintal
@@ -114,12 +121,12 @@ export default function NewListing() {
             <input type="file" accept="image/*" capture="environment" multiple className={inputCls}
               onChange={(e) => { setFiles([...e.target.files]); setQuality(null) }} />
           </Field>
-          {files.length > 0 && (
-            <div className="flex gap-2 overflow-x-auto">{files.map((fl, i) => <img key={i} src={URL.createObjectURL(fl)} alt="" className="w-20 h-20 object-cover rounded-lg" />)}</div>
+          {previews.length > 0 && (
+            <div className="flex gap-2 overflow-x-auto">{previews.map((src, i) => <img key={src} src={src} alt="" className="w-20 h-20 object-cover rounded-lg" />)}</div>
           )}
-          {files.length > 0 && <Button type="button" variant="secondary" size="sm" onClick={checkQuality} loading={aiBusy}> {t('listing.checkQuality')}</Button>}
+          {files.length > 0 && <Button type="button" variant="secondary" size="sm" onClick={checkQuality} loading={aiBusy}>{t('listing.checkQuality')}</Button>}
           {quality && (
-            <div className="rounded-xl bg-violet-50 border border-violet-200 p-3 text-sm text-violet-900">
+            <div className="rounded-xl bg-amber-50 border border-amber-200 p-3 text-sm text-amber-950">
               {quality.grade ? t('listing.qualityResult', { grade: quality.grade, score: quality.score }) : quality.message}
               {quality.tips?.map((tip) => <div key={tip}>• {tip}</div>)}
             </div>

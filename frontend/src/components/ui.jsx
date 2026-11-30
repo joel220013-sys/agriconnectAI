@@ -32,12 +32,12 @@ export function Stat({ label, value, sub, tone = 'green' }) {
   )
 }
 
-export function Badge({ tone = 'stone', children }) {
+export function Badge({ tone = 'stone', className = '', children }) {
   const tones = {
     green: 'bg-green-100 text-green-900', amber: 'bg-amber-100 text-amber-950', red: 'bg-red-100 text-red-900',
-    sky: 'bg-sky-100 text-sky-900', stone: 'bg-stone-100 text-stone-700', violet: 'bg-violet-100 text-violet-900',
+    sky: 'bg-sky-100 text-sky-900', stone: 'bg-stone-100 text-stone-700', violet: 'bg-emerald-50 text-emerald-900 border border-emerald-200',
   }
-  return <span className={`inline-flex items-center gap-1 px-2.5 py-1 rounded-full text-xs font-semibold ${tones[tone]}`}>{children}</span>
+  return <span className={`inline-flex items-center gap-1 px-2.5 py-0.5 rounded-md font-mono text-[11px] font-medium ${tones[tone] || tones.stone} ${className}`}>{children}</span>
 }
 
 export function Spinner({ small }) {

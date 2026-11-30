@@ -17,13 +17,13 @@ export default function ListingCard({ l, flash }) {
           : <><CropImage id={l.crop_id} rounded="" /><span className="absolute bottom-2 end-2 rounded-md bg-black/55 text-white text-[10px] font-semibold px-1.5 py-0.5">{t('listing.samplePhoto')}</span></>}
         <div className="absolute top-2 start-2 flex gap-1">
           <Badge tone={STATUS_TONE[l.status]}>{l.status === 'active' && <span className="live-dot">●</span>}{t(`listing.status_${l.status}`)}</Badge>
-          <Badge tone="violet">{t('listing.grade')} {l.quality_grade}</Badge>
+          <Badge tone="stone">{t('listing.grade')} {l.quality_grade}</Badge>
         </div>
       </div>
       <div className="p-4">
         <div className="flex justify-between gap-2">
-          <h3 className="font-bold text-lg">{cropName(l.crop_id)}</h3>
-          <span className="text-stone-600 tabular-nums">{num(l.quantity)} {t(`common.${l.unit}`)}</span>
+          <h3 className="font-heading font-bold text-lg text-stone-900">{cropName(l.crop_id)}</h3>
+          <span className="text-stone-600 font-mono text-sm tabular-nums">{num(l.quantity)} {t(`common.${l.unit}`)}</span>
         </div>
         <div className="text-sm text-stone-500">{[l.village, l.district].filter(Boolean).join(', ')}{l.harvest_date ? ` · ${date(l.harvest_date)}` : ''}</div>
         <div className="mt-3 flex justify-between items-end">

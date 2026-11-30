@@ -4,10 +4,11 @@ import { supabase } from '../../lib/supabase'
 import { api } from '../../lib/api'
 import { useAuth } from '../../context/AuthContext'
 import { Badge, Button, Card, Empty, ErrorBox, Field, inputCls, Modal, PageTitle, Stat, Success } from '../../components/ui'
+import { PrinterIcon } from '../../components/Icons'
 import { dateTime, rupees } from '../../lib/format'
 import SandboxCheckout from '../../components/SandboxCheckout'
 
-const TONE = { topup: 'green', hold: 'sky', release_to_farmer: 'violet', refund: 'amber', adjustment: 'stone' }
+const TONE = { topup: 'green', hold: 'sky', release_to_farmer: 'stone', refund: 'amber', adjustment: 'stone' }
 const SIGN = { topup: '+', refund: '+', hold: '−', release_to_farmer: '', adjustment: '' }
 
 /** Module 9 — buyer prepaid wallet with sandbox payment gateway. */
@@ -27,7 +28,7 @@ export default function Wallet() {
 
   return (
     <div className="space-y-5">
-      <PageTitle action={<Button onClick={() => setOpen(true)}> {t('wallet.add')}</Button>}> {t('wallet.title')}</PageTitle>
+      <PageTitle action={<Button onClick={() => setOpen(true)}>{t('wallet.add')}</Button>}>{t('wallet.title')}</PageTitle>
       <Success>{msg}</Success>
       <div className="grid sm:grid-cols-2 gap-3">
         <Stat label={t('wallet.balance')} value={rupees(w.balance, 2)} sub={low ? `${t('wallet.lowBalance')}` : null} />
@@ -71,7 +72,7 @@ export default function Wallet() {
             <Row k={t('wallet.balanceAfter')} v={rupees(receipt.balance_after, 2)} />
             <Row k={t('wallet.held')} v={rupees(receipt.held_after, 2)} />
             <p className="text-stone-500">{receipt.description}</p>
-            <Button variant="secondary" className="w-full" onClick={() => window.print()}> Print</Button>
+            <Button variant="secondary" className="w-full" onClick={() => window.print()}><PrinterIcon size={16} /> {t('common.print')}</Button>
           </div>
         )}
       </Modal>
@@ -115,8 +116,8 @@ function TopupModal({ open, onClose, onDone }) {
           </Field>
           <div className="flex gap-2">{[5000, 10000, 50000, 100000].map((a) => <button key={a} className="flex-1 rounded-lg border border-stone-300 py-1.5 text-sm" onClick={() => setAmount(a)}>{rupees(a)}</button>)}</div>
           <div className="rounded-xl bg-sky-50 border border-sky-200 p-3 text-sm text-sky-900">
-             {t('wallet.sandbox')}
-            <div className="mt-1 flex gap-3 text-lg" aria-hidden>   </div>
+            <div>{t('wallet.sandbox')}</div>
+            <div className="mt-1 text-xs font-mono text-sky-800">UPI · Card · Netbanking · Wallet</div>
           </div>
           <ErrorBox error={error} />
           <Button size="lg" className="w-full" loading={busy} disabled={Number(amount) < 100} onClick={proceed}>{t('wallet.pay', { amount: rupees(amount) })}</Button>

@@ -4,11 +4,13 @@ import { useTranslation } from 'react-i18next'
 import { supabase, rpc } from '../../lib/supabase'
 import { useAuth } from '../../context/AuthContext'
 import { Badge, Button, Card, Empty, ErrorBox, Field, inputCls, Modal, PageTitle, Success } from '../../components/ui'
+import SandboxCheckout from '../../components/SandboxCheckout'
+import { StarIcon } from '../../components/Icons'
 import { dateTime, rupees } from '../../lib/format'
 
 const CATS = ['seeds', 'fertilizer', 'pesticide', 'tools', 'equipment', 'irrigation']
 const CAT_CODE = { seeds: 'SE', fertilizer: 'FE', pesticide: 'CP', tools: 'TL', equipment: 'EQ', irrigation: 'IR' }
-const ORDER_TONE = { placed: 'amber', confirmed: 'sky', shipped: 'violet', delivered: 'green', cancelled: 'stone' }
+const ORDER_TONE = { placed: 'amber', confirmed: 'sky', shipped: 'stone', delivered: 'green', cancelled: 'stone' }
 
 /** Module 7 — equipment & inputs marketplace with farmer prices, coupons and points. */
 export default function Store() {
@@ -82,8 +84,11 @@ function ProductCard({ p, onAdd, onCompare, comparing }) {
     <Card className="p-4 flex flex-col">
       <div className="product-category-mark" aria-hidden="true">{CAT_CODE[p.category] || 'AG'}</div>
       <div className="text-xs text-stone-500">{p.companies?.name}</div>
-      <div className="font-bold leading-tight">{p.name}</div>
-      <div className="text-xs text-stone-500 flex-1">{p.unit_label} ·  {p.rating}</div>
+      <div className="font-bold leading-tight mt-2">{p.name}</div>
+      <div className="text-xs text-stone-500 flex-1 flex items-center gap-1 mt-0.5">
+        <span>{p.unit_label}</span>
+        {p.rating != null && <><span>·</span><StarIcon size={12} className="text-amber-500 inline" /><span className="tabular-nums">{p.rating}</span></>}
+      </div>
       <div className="mt-2">
         {save > 0 && <div className="text-xs text-stone-400 line-through tabular-nums">{t('store.mrp')} {rupees(p.mrp)}</div>}
         <div className="text-lg font-extrabold text-green-800 tabular-nums">{rupees(p.farmer_price)}</div>
@@ -101,7 +106,7 @@ function CompareTable({ items }) {
   const { t } = useTranslation()
   const specKeys = [...new Set(items.flatMap((p) => Object.keys(p.specs || {})))]
   const rows = [
-    [t('store.mrp'), (p) => rupees(p.mrp)], [t('store.yourPrice'), (p) => rupees(p.farmer_price)], ['', (p) => p.rating],
+    [t('store.mrp'), (p) => rupees(p.mrp)], [t('store.yourPrice'), (p) => rupees(p.farmer_price)], [t('store.rating'), (p) => p.rating ?? '—'],
     [t('listing.unit'), (p) => p.unit_label], ...specKeys.map((k) => [k, (p) => p.specs?.[k] ?? '—']),
     [t('store.inStock', { count: '' }), (p) => p.stock],
   ]
@@ -122,6 +127,7 @@ function Checkout({ open, onClose, cart, setCart, products, points, onOrdered })
   const [usePts, setUsePts] = useState(0)
   const [pay, setPay] = useState('cod')
   const [address, setAddress] = useState('')
+  const [sandboxOrder, setSandboxOrder] = useState(null)
   const [busy, setBusy] = useState(false)
   const [error, setError] = useState(null)
 
@@ -144,17 +150,28 @@ function Checkout({ open, onClose, cart, setCart, products, points, onOrdered })
     return { sub, disc, maxPts, p, total: sub - disc - p }
   }, [lines, coupon, coupons, usePts, points])
 
-  const place = async () => {
+  const submitOrder = async (paymentMethod = pay) => {
     setBusy(true); setError(null)
     try {
       const o = await rpc('place_order', { p_items: lines.map((l) => ({ product_id: l.p.id, quantity: l.q })), p_redemption_id: coupon || null,
-        p_points: calc.p, p_payment_method: pay, p_address: address || null })
+        p_points: calc.p, p_payment_method: paymentMethod, p_address: address || null })
+      setSandboxOrder(null)
       onOrdered(o)
-    } catch (e) { setError(e) } finally { setBusy(false) }
+    } catch (e) { setError(e); setSandboxOrder(null) } finally { setBusy(false) }
+  }
+
+  const place = () => {
+    if (pay === 'sandbox' && calc.total > 0) {
+      setError(null)
+      setSandboxOrder({ provider_order_id: 'store_' + Date.now(), amount: calc.total })
+      return
+    }
+    submitOrder(pay)
   }
 
   return (
-    <Modal open={open} onClose={onClose} title={t('store.cart')}>
+    <>
+    <Modal open={open && !sandboxOrder} onClose={onClose} title={t('store.cart')}>
       {lines.length === 0 ? <Empty>{t('store.emptyCart')}</Empty> : (
         <div className="space-y-4">
           {lines.map(({ p, q }) => (
@@ -187,12 +204,18 @@ function Checkout({ open, onClose, cart, setCart, products, points, onOrdered })
               <option value="cod">{t('store.cod')}</option><option value="sandbox">{t('wallet.sandbox')}</option>
             </select>
           </Field>
+          {pay === 'sandbox' && calc.total > 0 && <p className="text-xs text-stone-500">{t('store.sandboxReady')}</p>}
           <Field label={t('store.address')}><textarea className={inputCls} rows={2} value={address} onChange={(e) => setAddress(e.target.value)} /></Field>
           <ErrorBox error={error} />
-          <Button size="lg" className="w-full" loading={busy} onClick={place}> {t('store.checkout')}</Button>
+          <Button size="lg" className="w-full" loading={busy} onClick={place}>{t('store.checkout')}</Button>
         </div>
       )}
     </Modal>
+    {sandboxOrder && (
+      <SandboxCheckout order={sandboxOrder} subtitle={t('store.title')} simulateLocal
+        onClose={() => setSandboxOrder(null)} onSuccess={() => submitOrder('sandbox')} />
+    )}
+    </>
   )
 }
 

@@ -11,16 +11,16 @@ Farmers list produce for free, and verified buyers compete in a **stock-market-s
 
 | # | Module | What's implemented |
 |---|---|---|
-| 1 | Registration & profile | Mobile + OTP login (Supabase Auth), **free** for farmers, role chosen at signup, profile (location/GPS, crops, land, farming type, preferred language), dashboards |
-| 2 | Direct marketplace | Crop listings with photos, quantity, grade, harvest date, expected and minimum price, delivery options; buyer search by crop, district, grade, quantity and price; contact details shared only after a deal |
-| 3 | Live bidding | Real-time order book over WebSockets, buyers can only **raise** their own bids, minimum-price enforcement, outbid alerts, farmer accepts or rejects, accepting closes the listing and creates a transaction, full `bid_events` history and chart |
-| 4 | AI agent | **LangGraph** agent using **Claude** with 11 tools (prices, best market, forecast, my listings and bids, compare bids, rewards, offers, wallet, deals, listing draft). Tools run under the user's own database permissions |
-| 5 | Multilingual voice | 23 languages (22 scheduled + English, RTL for Urdu, Kashmiri and Sindhi). A **Speak** button on every page lets farmers talk to Krishi Mitra and hear the answer; **Listen** buttons read the dashboard, listings and the sell form aloud; new alerts can be read aloud automatically. Speech via **Bhashini**, with the device's own voices as fallback — see [Voice](#voice-23-languages) |
+| 1 | Registration & profile | Mobile + OTP login (Supabase Auth), **free** for farmers, role chosen at signup, profile (location/GPS, crops, land, farming type, preferred language), dashboards (including recent/completed transactions) |
+| 2 | Direct marketplace | Crop listings with photos, quantity, grade, harvest date, expected and minimum price, delivery options; buyer search by crop, state, district, grade, quantity and price; real-time direct chat (`direct_messages`) between farmers and verified buyers; post-deal phone contact reveal |
+| 3 | Live bidding | Real-time order book over WebSockets, buyers can only **raise** their own bids, minimum-price enforcement, outbid alerts, farmer accepts or rejects, accepting closes the listing and creates a transaction, full `bid_events` history, chart, and platform bid statistics |
+| 4 | AI agent | **LangGraph** agent using **Claude** with 12 tools (crop finder, prices, best market, forecast, my listings and bids, compare bids, rewards, offers, wallet, deals, listing draft). Tools run under the user's own database permissions |
+| 5 | Multilingual voice | UI and voice in 23 languages (22 scheduled + English, RTL for Urdu, Kashmiri and Sindhi). A **Speak** button on every page lets farmers talk to Krishi Mitra and hear the answer; **Listen** buttons read the dashboard, listings and the sell form aloud; new alerts can be read aloud automatically. Speech via **Bhashini / Sarvam AI**, with the device's own voices as fallback — see [Voice](#voice-23-languages) |
 | 6 | Rewards | Points ledger with caps (registration, profile, listing, sale, delivery, accurate info, check-in, assistant use); points are loyalty credits, **not cash** |
-| 7 | Agri Store | Seeds, fertilizer, tools, equipment and irrigation products; farmer-exclusive prices; company offers unlocked with points; points at checkout (max 20%); product comparison; crop-based recommendations; order tracking |
-| 8 | Market intelligence | Prices across 18 mandis, 7- and 30-day change, demand signal, **XGBoost** 14-day forecast, net-price market recommendation (transport + commission), OpenStreetMap view |
+| 7 | Agri Store | Seeds, fertilizer, tools, equipment and irrigation products; farmer-exclusive prices; company offers unlocked with points; points at checkout (max 20%); product comparison; crop-based recommendations; COD & sandbox checkout; order tracking |
+| 8 | Market intelligence | Prices across 18 mandis, 7- and 30-day change, demand signal, **XGBoost** 14-day forecast, net-price market recommendation (transport + commission), platform live bidding stats, OpenStreetMap view |
 | 9 | Buyer wallet | Prepaid wallet, sandbox payment gateway with **HMAC signature verification**, escrow hold → release / refund, receipts, low-balance and payment notifications |
-| 13 | Admin | Stats, buyer verification, suspend users, cancel listings or deals, live bid feed, order status updates |
+| 13 | Admin | Stats, buyer verification, suspend users, cancel listings or deals, active bids & live bid feed, order status updates, store products & company offers CRUD |
 | + | Image check | OpenCV heuristic suggests a quality grade from a produce photo |
 
 ## Architecture
@@ -82,7 +82,7 @@ backend/app/          FastAPI app
 frontend/src/         React app (pages/, components/, i18n/locales/)
 supabase/migrations/  schema, business logic, security (RLS), reference data
 supabase/tests/       end-to-end DB test of the demo flow
-scripts/              migrate, seed prices, seed demo marketplace, translate UI, make admin
+scripts/              migrate, seed prices, import Agmarknet, seed demo marketplace, translate UI, make admin
 ```
 
 ## Run it locally
@@ -110,7 +110,8 @@ scripts/              migrate, seed prices, seed demo marketplace, translate UI,
 5. **Admin:** log in once with a number, then run `python scripts/make_admin.py 9999999990`.
 6. **Optional:**
    - `ANTHROPIC_API_KEY` enables the full AI agent (without it, a keyword-based basic mode answers).
-   - `python scripts/translate_ui.py` generates the 22 UI translations.
+   - `python scripts/translate_ui.py` generates the 22 UI translations (uses `ANTHROPIC_API_KEY` or `SARVAM_API_KEY`).
+   - `python scripts/import_agmarknet.py` imports live daily mandi prices when `DATA_GOV_API_KEY` is set.
    - `BHASHINI_*` keys enable server-side Indian-language speech.
    - `PAYMENT_PROVIDER=razorpay` plus test keys switches to Razorpay test mode.
 

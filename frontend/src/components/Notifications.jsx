@@ -46,11 +46,12 @@ export default function Notifications() {
       setItems((xs) => xs.map((x) => (x.id === n.id ? { ...x, is_read: true } : x)))
     }
     const d = n.data || {}
-    if (d.listing_id && ['bid', 'outbid', 'listing_closed', 'bid_rejected'].includes(n.type)) nav(`/listing/${d.listing_id}`)
+    if (d.listing_id && ['bid', 'outbid', 'listing_closed', 'bid_rejected', 'message'].includes(n.type)) nav(`/listing/${d.listing_id}`)
     else if (d.transaction_id) nav('/deals')
     else if (d.order_id) nav('/store?tab=orders')
     else if (n.type === 'reward') nav('/rewards')
     else if (n.type === 'low_balance' || d.wallet_entry_id) nav('/wallet')
+    else if (n.type === 'message') nav('/deals')
   }
 
   const markAll = async () => {

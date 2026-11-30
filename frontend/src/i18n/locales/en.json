@@ -50,7 +50,12 @@
     "bunch": "bunch",
     "stem": "stem",
     "pot": "pot",
-    "cubic_ft": "cubic ft"
+    "cubic_ft": "cubic ft",
+    "print": "Print",
+    "rating": "Rating",
+    "login": "Log in",
+    "state": "State",
+    "backToHome": "Home"
   },
   "nav": {
     "home": "Home",
@@ -159,7 +164,9 @@
     "minPrice": "Min. price",
     "checkin": "Daily check-in +5",
     "checkedIn": "Checked in today",
-    "recentActivity": "Recent activity"
+    "recentActivity": "Recent activity",
+    "recentTransactions": "Completed & recent transactions",
+    "noTransactions": "No transactions yet."
   },
   "listing": {
     "new": "Sell your crop",
@@ -236,7 +243,11 @@
     "accepted": "Bid accepted! Deal created.",
     "you": "You",
     "best": "Best",
-    "live": "LIVE",
+    "live": "Live",
+    "messageFarmer": "Message farmer",
+    "messageBuyers": "Direct messages with verified buyers",
+    "verifyToMessage": "Only verified buyers can message farmers directly. Request verification in Profile.",
+    "noVerifiedBidders": "No verified buyer has bid yet.",
     "searchCrop": "Search crop — e.g. tomato, bhindi, arhar, rose",
     "popular": "Crops commonly traded in India are shown first. Search to find any of 1,250 crops.",
     "popularShort": "Common in India",
@@ -330,7 +341,15 @@
     "cancel": "Cancel deal",
     "cancelReason": "Reason for cancelling",
     "contact": "Show contact",
+    "messageParty": "Message",
     "noDeals": "No deals yet."
+  },
+  "chat": {
+    "title": "Direct messages",
+    "placeholder": "Write a message…",
+    "send": "Send",
+    "empty": "No messages yet. Start a direct conversation.",
+    "directNote": "Direct farmer-to-buyer chat — no middlemen"
   },
   "rewards": {
     "title": "Rewards",
@@ -382,7 +401,9 @@
     "compareTitle": "Compare products",
     "inStock": "{{count}} in stock",
     "recommended": "Recommended for your crops",
-    "cancelOrder": "Cancel order"
+    "cancelOrder": "Cancel order",
+    "rating": "Rating",
+    "sandboxReady": "Complete the test payment to place your order."
   },
   "order": {
     "status_placed": "Placed",
@@ -418,7 +439,13 @@
     "up": "Rising",
     "down": "Falling",
     "flat": "Stable",
-    "dataNote": "Demo data: synthetic prices shaped like Agmarknet. Connect data.gov.in for live prices."
+    "dataNote": "Demo data: synthetic prices shaped like Agmarknet. Connect data.gov.in for live prices.",
+    "platformBids": "AgriConnect live bidding history",
+    "platformBidsSub": "Recent bidder activity recorded on this platform (last 90 days)",
+    "avgBid": "Avg bid",
+    "maxBid": "Peak bid",
+    "acceptedAvg": "Accepted avg",
+    "bidEvents": "Bids"
   },
   "assistant": {
     "title": "Krishi Mitra — AI assistant",
@@ -463,7 +490,28 @@
     "escrow": "In escrow",
     "pointsIssued": "Points issued",
     "setStatus": "Set status",
-    "role": "Role"
+    "role": "Role",
+    "catalog": "Store & offers",
+    "addProduct": "Add product",
+    "addOffer": "Add offer",
+    "active": "Active",
+    "inactive": "Hidden",
+    "enable": "Show",
+    "disable": "Hide",
+    "company": "Company",
+    "category": "Category",
+    "productName": "Product name",
+    "unitLabel": "Pack / unit",
+    "mrp": "MRP (₹)",
+    "farmerPrice": "Farmer price (₹)",
+    "stock": "Stock",
+    "offerTitle": "Offer title",
+    "discountPct": "Discount %",
+    "maxDiscount": "Max discount (₹)",
+    "pointsCost": "Points cost",
+    "activeBids": "Active bids",
+    "bidHistory": "Bid activity log",
+    "confirmCancelOrder": "Cancel this order and restore stock and points?"
   },
   "crops": {
     "rice": "Rice (Paddy)",

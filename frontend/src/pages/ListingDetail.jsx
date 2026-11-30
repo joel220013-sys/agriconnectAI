@@ -10,6 +10,8 @@ import { C, baseScales, lineInteraction } from '../lib/chartTheme'
 import { cropName } from '../lib/crops'
 import CropImage from '../components/CropImage'
 import SpeakButton from '../components/SpeakButton'
+import DirectChat from '../components/DirectChat'
+import { ChatIcon, VerifiedIcon } from '../components/Icons'
 
 const DELIVERY_KEY = { farm_pickup: 'farmPickup', deliver_to_buyer: 'deliverToBuyer', mandi_handover: 'mandiHandover' }
 
@@ -23,6 +25,8 @@ export default function ListingDetail() {
   const [bids, setBids] = useState([])
   const [events, setEvents] = useState([])
   const [names, setNames] = useState({})
+  const [dmPeers, setDmPeers] = useState([])
+  const [chatPeer, setChatPeer] = useState(null)
   const [flash, setFlash] = useState(null)
   const [confirm, setConfirm] = useState(null)
   const [busy, setBusy] = useState(false)
@@ -30,13 +34,16 @@ export default function ListingDetail() {
   const [msg, setMsg] = useState(state?.justPublished ? t('listing.published') : null)
 
   const load = useCallback(async () => {
-    const [{ data: l }, { data: b }, { data: ev }] = await Promise.all([
+    const [{ data: l }, { data: b }, { data: ev }, { data: dms }] = await Promise.all([
       supabase.from('listings').select('*').eq('id', id).maybeSingle(),
       supabase.from('bids').select('*').eq('listing_id', id).in('status', ['active', 'accepted']).order('price_per_unit', { ascending: false }),
       supabase.from('bid_events').select('*').eq('listing_id', id).order('created_at'),
+      supabase.from('direct_messages').select('sender_id, receiver_id').eq('listing_id', id).limit(100),
     ])
     setListing(l); setBids(b || []); setEvents(ev || [])
-    const ids = [...new Set([l?.farmer_id, ...(b || []).map((x) => x.buyer_id)].filter(Boolean))]
+    const dmIds = [...new Set((dms || []).flatMap((m) => [m.sender_id, m.receiver_id]).filter((u) => u && u !== l?.farmer_id))]
+    setDmPeers(dmIds)
+    const ids = [...new Set([l?.farmer_id, ...(b || []).map((x) => x.buyer_id), ...dmIds].filter(Boolean))]
     if (ids.length) {
       const [{ data: ps }, { data: bps }] = await Promise.all([
         supabase.from('profiles').select('id, full_name, district').in('id', ids),
@@ -193,7 +200,7 @@ export default function ListingDetail() {
                               {i === 0 && b.status === 'active' && <Badge tone="amber">{t('listing.best')}</Badge>}
                               {b.status === 'accepted' && <Badge tone="green">{t('listing.acceptedBadge')}</Badge>}
                               {b.buyer_id === profile?.id ? t('listing.you') : (n.business_name || n.full_name || '—')}
-                              {n.verification === 'approved' && <span title={t('common.verified')} aria-label={t('common.verified')}></span>}
+                              {n.verification === 'approved' && <Badge tone="green"><VerifiedIcon size={12} /> {t('common.verified')}</Badge>}
                             </div>
                             <div className="text-xs text-stone-400">{timeAgo(b.updated_at)}{b.note ? ` · “${b.note}”` : ''}</div>
                           </td>
@@ -236,6 +243,57 @@ export default function ListingDetail() {
             <BidForm listing={listing} myBid={myBid} top={top} wallet={profile.wallet} unit={unit}
               onPlaced={async () => { setMsg(t('bid.placed')); await load() }} />
           )}
+
+          {isBuyer && listing.status !== 'cancelled' && (
+            <Card className="p-5">
+              <div className="flex items-center gap-2 font-bold text-stone-900 mb-3">
+                <ChatIcon size={17} /> {t('listing.messageFarmer')}
+              </div>
+              {profile.buyer?.verification === 'approved' ? (
+                <DirectChat listingId={id} peerId={listing.farmer_id} peerName={farmer?.full_name} compact />
+              ) : (
+                <div className="text-sm text-stone-600 flex flex-wrap items-center justify-between gap-2">
+                  <span>{t('listing.verifyToMessage')}</span>
+                  <Link to="/profile" className="font-semibold text-green-800 hover:underline">{t('profile.requestVerify')}</Link>
+                </div>
+              )}
+            </Card>
+          )}
+
+          {isOwner && listing.status !== 'cancelled' && (() => {
+            const verifiedBidders = bids.map((b) => b.buyer_id).filter((uid) => names[uid]?.verification === 'approved')
+            const peerIds = [...new Set([...verifiedBidders, ...dmPeers])]
+            const activePeer = chatPeer && peerIds.includes(chatPeer) ? chatPeer : peerIds[0]
+            return (
+              <Card className="p-5 space-y-3">
+                <div className="flex items-center gap-2 font-bold text-stone-900">
+                  <ChatIcon size={17} /> {t('listing.messageBuyers')}
+                </div>
+                {peerIds.length === 0 ? (
+                  <p className="text-sm text-stone-500">{t('listing.noVerifiedBidders')}</p>
+                ) : (
+                  <>
+                    <div className="flex flex-wrap gap-2">
+                      {peerIds.map((pid) => {
+                        const n = names[pid] || {}
+                        const label = n.business_name || n.full_name || pid.slice(0, 6)
+                        return (
+                          <button type="button" key={pid} onClick={() => setChatPeer(pid)}
+                            className={`px-3 py-1.5 rounded-lg border text-sm font-medium ${activePeer === pid ? 'bg-green-800 text-white border-green-800' : 'bg-white border-stone-300 text-stone-700'}`}>
+                            {label}
+                          </button>
+                        )
+                      })}
+                    </div>
+                    {activePeer && (
+                      <DirectChat listingId={id} peerId={activePeer}
+                        peerName={names[activePeer]?.business_name || names[activePeer]?.full_name} compact />
+                    )}
+                  </>
+                )}
+              </Card>
+            )
+          })()}
 
           {events.length > 1 && <BidChart events={events} minPrice={listing.min_price} unit={unit} />}
         </div>

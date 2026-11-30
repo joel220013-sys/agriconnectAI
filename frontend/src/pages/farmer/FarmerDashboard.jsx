@@ -3,15 +3,19 @@ import { Link } from 'react-router-dom'
 import { useTranslation } from 'react-i18next'
 import { supabase, rpc } from '../../lib/supabase'
 import { useAuth } from '../../context/AuthContext'
-import { Button, Card, Empty, Loading, Stat } from '../../components/ui'
+import { Badge, Button, Card, Empty, Loading, Stat } from '../../components/ui'
 import ListingCard from '../../components/ListingCard'
 import SpeakButton from '../../components/SpeakButton'
-import { num, rupees, timeAgo } from '../../lib/format'
+import { cropName } from '../../lib/crops'
+import { dateTime, num, rupees, timeAgo } from '../../lib/format'
+
+const TX_TONE = { pending_payment: 'amber', paid: 'sky', completed: 'green', cancelled: 'stone' }
 
 export default function FarmerDashboard() {
   const { t } = useTranslation()
   const { profile, refreshProfile } = useAuth()
   const [listings, setListings] = useState(null)
+  const [txns, setTxns] = useState([])
   const [earned, setEarned] = useState(0)
   const [ledger, setLedger] = useState([])
   const [flashId, setFlashId] = useState(null)
@@ -20,11 +24,14 @@ export default function FarmerDashboard() {
   const load = async () => {
     const [{ data: ls }, { data: tx }, { data: lg }] = await Promise.all([
       supabase.from('listings').select('*').eq('farmer_id', profile.id).order('created_at', { ascending: false }),
-      supabase.from('transactions').select('total_amount,status').eq('farmer_id', profile.id).in('status', ['paid', 'completed']),
+      supabase.from('transactions').select('id,receipt_no,crop_id,quantity,unit,total_amount,status,created_at,listing_id')
+        .eq('farmer_id', profile.id).order('created_at', { ascending: false }),
       supabase.from('reward_ledger').select('*').order('created_at', { ascending: false }).limit(5),
     ])
     setListings(ls || [])
-    setEarned((tx || []).reduce((s, x) => s + Number(x.total_amount), 0))
+    const allTx = tx || []
+    setTxns(allTx.slice(0, 5))
+    setEarned(allTx.filter((x) => ['paid', 'completed'].includes(x.status)).reduce((s, x) => s + Number(x.total_amount), 0))
     setLedger(lg || [])
   }
 
@@ -82,6 +89,31 @@ export default function FarmerDashboard() {
         {listings.length === 0
           ? <Card><Empty>{t('farmer.noListings')}</Empty></Card>
           : <div className="grid sm:grid-cols-2 lg:grid-cols-3 gap-4">{listings.map((l) => <ListingCard key={l.id} l={l} flash={flashId === l.id} />)}</div>}
+      </section>
+
+      <section>
+        <div className="flex items-center justify-between mb-3">
+          <h2 className="text-lg font-bold">{t('farmer.recentTransactions')}</h2>
+          {txns.length > 0 && <Link to="/deals" className="text-sm font-semibold text-green-800 hover:underline">{t('common.seeAll')}</Link>}
+        </div>
+        {txns.length === 0 ? (
+          <Card><Empty>{t('farmer.noTransactions')}</Empty></Card>
+        ) : (
+          <Card className="divide-y divide-stone-100">
+            {txns.map((d) => (
+              <Link key={d.id} to="/deals" className="px-4 py-3 flex items-center justify-between gap-3 hover:bg-stone-50">
+                <div className="min-w-0">
+                  <div className="font-semibold text-stone-900">{cropName(d.crop_id)} · {num(d.quantity)} {t(`common.${d.unit}`)}</div>
+                  <div className="ref text-xs text-stone-500">{d.receipt_no} · {dateTime(d.created_at)}</div>
+                </div>
+                <div className="text-end shrink-0">
+                  <div className="font-bold tabular-nums text-stone-900">{rupees(d.total_amount)}</div>
+                  <Badge tone={TX_TONE[d.status]}>{t(`deal.status_${d.status}`)}</Badge>
+                </div>
+              </Link>
+            ))}
+          </Card>
+        )}
       </section>
 
       {ledger.length > 0 && (

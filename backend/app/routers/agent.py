@@ -1,5 +1,6 @@
 """Module 4 — AI agricultural agent chat endpoint."""
 import datetime as dt
+import json
 
 import anthropic
 from fastapi import APIRouter, Depends, HTTPException
@@ -37,8 +38,8 @@ def chat(body: ChatIn, user: User = Depends(current_user)):
                        order by created_at desc limit 12""", (conv,))
         history = [{"role": r["role"], "content": r["content"]} for r in reversed(cur.fetchall())]
         cur.execute("""insert into chat_messages (conversation_id, user_id, role, content, language, metadata)
-                       values (%s, %s, 'user', %s, %s, %s)""",
-                    (conv, user.id, body.message, language, '{"voice": %s}' % str(body.voice).lower()))
+                       values (%s, %s, 'user', %s, %s, %s::jsonb)""",
+                    (conv, user.id, body.message, language, json.dumps({"voice": body.voice})))
 
     if config.ANTHROPIC_API_KEY:
         from ..agent.graph import run_agent   # imported lazily so the app starts without the SDK configured
@@ -69,7 +70,7 @@ def chat(body: ChatIn, user: User = Depends(current_user)):
         cur.execute("""insert into chat_messages (conversation_id, user_id, role, content, language, metadata)
                        values (%s, %s, 'assistant', %s, %s, %s::jsonb)""",
                     (conv, user.id, result["reply"], language,
-                     __import__("json").dumps({"tools": result["tools_used"], "actions": result["actions"]})))
+                     json.dumps({"tools": result["tools_used"], "actions": result["actions"]})))
         cur.execute("update conversations set updated_at = now() where id = %s", (conv,))
         if user.role == "farmer":
             cur.execute("select private.award_points(%s, 'assistant_used', null, 'Used the AI assistant')", (user.id,))

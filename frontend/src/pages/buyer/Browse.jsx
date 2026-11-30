@@ -8,7 +8,7 @@ import { allCrops, cropName } from '../../lib/crops'
 /** Buyer search: crop, district, grade, quantity and price filters (Module 2). */
 export default function Browse() {
   const { t } = useTranslation()
-  const [q, setQ] = useState({ crop: '', district: '', grade: '', minQty: '', maxPrice: '' })
+  const [q, setQ] = useState({ crop: '', state: '', district: '', grade: '', minQty: '', maxPrice: '' })
   const [rows, setRows] = useState(null)
 
 
@@ -17,6 +17,7 @@ export default function Browse() {
       .or(`bid_end_at.is.null,bid_end_at.gt."${new Date().toISOString()}"`)   // hide listings whose bidding has ended
       .order('created_at', { ascending: false }).limit(60)
     if (q.crop) query = query.eq('crop_id', q.crop)
+    if (q.state) query = query.ilike('state', `%${q.state}%`)
     if (q.district) query = query.ilike('district', `%${q.district}%`)
     if (q.grade) query = query.eq('quality_grade', q.grade)
     if (q.minQty) query = query.gte('quantity', Number(q.minQty))
@@ -42,7 +43,7 @@ export default function Browse() {
   return (
     <div>
       <PageTitle>{t('buyer.find')}</PageTitle>
-      <Card className="p-4 mb-5 grid grid-cols-2 lg:grid-cols-5 gap-3">
+      <Card className="p-4 mb-5 grid grid-cols-2 lg:grid-cols-6 gap-3">
         <Field label={t('listing.crop')}>
           <select className={inputCls} value={q.crop} onChange={set('crop')}>
             <option value="">{t('common.all')}</option>
@@ -50,6 +51,7 @@ export default function Browse() {
             <optgroup label={t('listing.allCrops')}>{allCrops().filter((c) => !c.india_rank && !c.blocked).sort((a, b) => cropName(a.id).localeCompare(cropName(b.id))).map((c) => <option key={c.id} value={c.id}>{cropName(c.id)}</option>)}</optgroup>
           </select>
         </Field>
+        <Field label={t('common.state')}><input className={inputCls} value={q.state} onChange={set('state')} /></Field>
         <Field label={t('buyer.district')}><input className={inputCls} value={q.district} onChange={set('district')} /></Field>
         <Field label={t('listing.grade')}>
           <select className={inputCls} value={q.grade} onChange={set('grade')}>

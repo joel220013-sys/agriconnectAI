@@ -4,6 +4,7 @@ import { Line } from 'react-chartjs-2'
 import { MapContainer, TileLayer, CircleMarker, Tooltip as MapTip } from 'react-leaflet'
 import 'leaflet/dist/leaflet.css'
 import { api } from '../lib/api'
+import { supabase } from '../lib/supabase'
 import { useAuth } from '../context/AuthContext'
 import { Badge, Button, Card, ErrorBox, Field, inputCls, Loading, PageTitle, Stat } from '../components/ui'
 import { date, rupees, num } from '../lib/format'
@@ -11,8 +12,8 @@ import { C, baseScales, lineInteraction } from '../lib/chartTheme'
 import { cropName } from '../lib/crops'
 
 const DEMAND_TONE = { strong: 'green', weak: 'red', steady: 'stone', unknown: 'stone' }
-// sequential single-hue ramp (light -> dark = low -> high price)
-const SEQ = ['#cfe2f8', '#9cc4f0', '#64a2e6', '#257de0', '#1a5aa6', '#103b70']
+// sequential forest-moss ramp (light -> dark = low -> high price)
+const SEQ = ['#d8e6da', '#b0cfb5', '#7fb08a', '#4c8a5e', '#2a6744', '#1b3d31']
 
 /** Module 8 — AI market intelligence dashboard. */
 export default function Market() {
@@ -23,13 +24,19 @@ export default function Market() {
   const [ins, setIns] = useState(null)
   const [hist, setHist] = useState([])
   const [fc, setFc] = useState(null)
+  const [tradeStats, setTradeStats] = useState([])
   const [error, setError] = useState(null)
 
   useEffect(() => { api('/market/crops').then(setCrops).catch(setError) }, [])
   useEffect(() => {
     setIns(null); setError(null)
-    Promise.all([api(`/market/insights?crop=${crop}`), api(`/market/history?crop=${crop}&days=120`), api(`/market/forecast?crop=${crop}`)])
-      .then(([a, b, c]) => { setIns(a); setHist(b); setFc(c) }).catch(setError)
+    Promise.all([
+      api(`/market/insights?crop=${crop}`),
+      api(`/market/history?crop=${crop}&days=120`),
+      api(`/market/forecast?crop=${crop}`),
+      supabase.rpc('platform_trade_stats', { p_crop_id: crop, p_days: 90 }).then((r) => r.data || []).catch(() => []),
+    ])
+      .then(([a, b, c, ts]) => { setIns(a); setHist(b); setFc(c); setTradeStats(ts) }).catch(setError)
   }, [crop])
 
   const best = ins?.markets?.[0]
@@ -70,7 +77,7 @@ export default function Market() {
               <h2 className="font-bold px-5 pt-4 pb-2">{t('market.markets')}</h2>
               <div className="overflow-x-auto max-h-[420px]">
                 <table className="w-full text-sm">
-                  <thead className="text-xs text-stone-500 uppercase sticky top-0 bg-white"><tr>
+                  <thead className="text-xs text-stone-500 sticky top-0 bg-white"><tr>
                     <th className="text-start px-5 py-2">Mandi</th><th className="text-end px-2">{t('common.price')}</th>
                     <th className="text-end px-2">7d</th><th className="text-end px-2">30d</th><th className="text-start px-5">{t('market.demand')}</th></tr></thead>
                   <tbody>
@@ -88,6 +95,7 @@ export default function Market() {
             </Card>
             <MandiMap markets={ins.markets} />
           </div>
+          {tradeStats.length > 0 && <PlatformBidStats rows={tradeStats} />}
           <p className="text-xs text-stone-500">{t('market.modelNote')} {t('market.dataNote')}</p>
         </>
       )}
@@ -167,7 +175,7 @@ function Recommend({ crop }) {
       {res && (
         <div className="overflow-x-auto">
           <table className="w-full text-sm">
-            <thead className="text-xs text-stone-500 uppercase"><tr>
+            <thead className="text-xs text-stone-500"><tr>
               <th className="text-start py-2">Mandi</th><th className="text-end px-2">{t('common.price')}</th><th className="text-end px-2">{t('market.distance')}</th>
               <th className="text-end px-2">{t('market.transport')}</th><th className="text-end px-2">{t('market.deduction')}</th><th className="text-end px-2">{t('market.net')}</th></tr></thead>
             <tbody>
@@ -194,8 +202,9 @@ function Recommend({ crop }) {
 
 function MandiMap({ markets }) {
   const { t } = useTranslation()
-  const prices = markets.map((m) => m.modal_price)
-  const lo = Math.min(...prices), hi = Math.max(...prices)
+  const mapped = markets.filter((m) => m.lat != null && m.lng != null)
+  const prices = mapped.map((m) => m.modal_price)
+  const lo = prices.length ? Math.min(...prices) : 0, hi = prices.length ? Math.max(...prices) : 0
   const step = (p) => SEQ[Math.min(SEQ.length - 1, Math.floor(((p - lo) / (hi - lo || 1)) * SEQ.length))]
   return (
     <Card className="overflow-hidden">
@@ -208,13 +217,48 @@ function MandiMap({ markets }) {
       <div className="h-[380px]">
         <MapContainer center={[17.5, 77.5]} zoom={5} scrollWheelZoom={false} className="h-full w-full">
           <TileLayer attribution='&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a> contributors' url="https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png" />
-          {markets.map((m) => (
+          {mapped.map((m) => (
             <CircleMarker key={m.market_id} center={[m.lat, m.lng]} radius={10}
               pathOptions={{ color: '#ffffff', weight: 2, fillColor: step(m.modal_price), fillOpacity: 1 }}>
               <MapTip>{m.market}: <b>{rupees(m.modal_price)}</b> / {t('common.quintal')}</MapTip>
             </CircleMarker>
           ))}
         </MapContainer>
+      </div>
+    </Card>
+  )
+}
+
+function PlatformBidStats({ rows }) {
+  const { t } = useTranslation()
+  const recent = rows.slice(-14).reverse()
+  return (
+    <Card className="p-5 space-y-3">
+      <div>
+        <h2 className="font-bold">{t('market.platformBids')}</h2>
+        <p className="text-xs text-stone-500">{t('market.platformBidsSub')}</p>
+      </div>
+      <div className="overflow-x-auto">
+        <table className="w-full text-sm">
+          <thead className="text-xs text-stone-500"><tr>
+            <th className="text-start py-2">{t('common.date')}</th>
+            <th className="text-end px-2">{t('market.avgBid')}</th>
+            <th className="text-end px-2">{t('market.maxBid')}</th>
+            <th className="text-end px-2">{t('market.acceptedAvg')}</th>
+            <th className="text-end ps-2">{t('market.bidEvents')}</th>
+          </tr></thead>
+          <tbody>
+            {recent.map((r) => (
+              <tr key={r.day} className="border-t border-stone-100">
+                <td className="ref text-xs py-2">{date(r.day)}</td>
+                <td className="px-2 text-end tabular-nums">{rupees(r.avg_bid)}</td>
+                <td className="px-2 text-end tabular-nums font-semibold">{rupees(r.max_bid)}</td>
+                <td className="px-2 text-end tabular-nums text-green-800">{r.accepted_avg ? rupees(r.accepted_avg) : '—'}</td>
+                <td className="ps-2 text-end tabular-nums">{num(r.bids)}</td>
+              </tr>
+            ))}
+          </tbody>
+        </table>
       </div>
     </Card>
   )
