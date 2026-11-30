@@ -34,7 +34,12 @@ for r in (agent.router, market.router, payments.router, voice.router, quality.ro
     app.include_router(r)
 
 
-@app.get("/health", tags=["meta"])
+@app.get("/", tags=["meta"])
+def root():
+    return {"service": "AgriConnect AI API", "docs": "/docs", "health": "/health"}
+
+
+@app.api_route("/health", methods=["GET", "HEAD"], tags=["meta"])
 def health():
     with pool.connection() as conn:
         conn.execute("select 1")
