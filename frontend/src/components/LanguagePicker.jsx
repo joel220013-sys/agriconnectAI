@@ -22,7 +22,7 @@ export default function LanguagePicker({ compact, onPick }) {
   }
 
   const grid = (
-    <div className="grid grid-cols-2 sm:grid-cols-3 gap-2">
+    <div className="grid gap-2 grid-cols-[repeat(auto-fill,minmax(9.5rem,1fr))]">
       {LANGUAGES.map((l) => (
         <button key={l.code} onClick={() => pick(l.code)} lang={l.code} dir={l.rtl ? 'rtl' : 'ltr'}
           className={`rounded-xl border px-3 py-3 text-start hover:border-green-700 ${i18n.language === l.code ? 'border-green-700 bg-green-50' : 'border-stone-200'}`}>

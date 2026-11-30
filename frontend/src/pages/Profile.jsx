@@ -4,6 +4,7 @@ import { supabase, rpc, unwrap } from '../lib/supabase'
 import { useAuth } from '../context/AuthContext'
 import { Badge, Button, Card, ErrorBox, Field, inputCls, PageTitle, Success } from '../components/ui'
 import LanguagePicker from '../components/LanguagePicker'
+import { num } from '../lib/format'
 import { allCrops, cropName, searchCrops } from '../lib/crops'
 
 const STATES = ['Andhra Pradesh', 'Assam', 'Bihar', 'Chhattisgarh', 'Delhi', 'Goa', 'Gujarat', 'Haryana', 'Himachal Pradesh',
@@ -12,7 +13,7 @@ const STATES = ['Andhra Pradesh', 'Assam', 'Bihar', 'Chhattisgarh', 'Delhi', 'Go
 
 export default function Profile() {
   const { t } = useTranslation()
-  const { profile, refreshProfile, signOut } = useAuth()
+  const { user, profile, refreshProfile, signOut } = useAuth()
   const [cropQ, setCropQ] = useState('')
   const [f, setF] = useState(null)
   const [busy, setBusy] = useState(false)
@@ -60,8 +61,10 @@ export default function Profile() {
   }
 
   return (
-    <div className="max-w-3xl">
+    <div>
       <PageTitle>{t('profile.title')}</PageTitle>
+      <div className="grid gap-6 lg:grid-cols-[minmax(0,1fr)_22rem] items-start">
+      <div className="min-w-0">
       {profile.role === 'farmer' && (
         <div className="mb-4">{profile.profile_completed
           ? <Badge tone="green">{t('profile.completed')}</Badge>
@@ -131,12 +134,41 @@ export default function Profile() {
         <ErrorBox error={error} /><Success>{msg}</Success>
         <Button type="submit" size="lg" loading={busy}>{t('common.save')}</Button>
       </form>
+      </div>
 
-      <Card className="p-5 mt-6">
+      <aside className="space-y-4 lg:sticky lg:top-24">
+        <Card className="p-5">
+          <div className="flex items-center gap-3">
+            <div className="w-14 h-14 shrink-0 rounded-full bg-green-100 text-green-900 grid place-items-center font-heading text-xl font-bold">
+              {(profile.full_name || '?').trim().slice(0, 1).toUpperCase()}
+            </div>
+            <div className="min-w-0">
+              <div className="font-heading text-lg font-bold text-stone-900 truncate">{profile.full_name || '—'}</div>
+              <Badge tone={profile.role === 'buyer' ? 'sky' : profile.role === 'admin' ? 'violet' : 'green'}>
+                {profile.role === 'admin' ? t('nav.admin') : t(`auth.${profile.role}`)}
+              </Badge>
+            </div>
+          </div>
+          <dl className="mt-4 space-y-2 text-sm">
+            {user?.phone && (
+              <div className="flex justify-between gap-3"><dt className="text-stone-500">{t('auth.phone')}</dt><dd className="ref text-stone-900">+{user.phone}</dd></div>
+            )}
+            {profile.role === 'farmer' && (
+              <div className="flex justify-between gap-3"><dt className="text-stone-500">{t('farmer.points')}</dt><dd className="font-semibold text-stone-900 tabular-nums">{num(profile.farmer?.reward_points)}</dd></div>
+            )}
+            {(f.district || f.state) && (
+              <div className="flex justify-between gap-3"><dt className="text-stone-500">{t('listing.location')}</dt><dd className="text-stone-900 text-right">{[f.village, f.district, f.state].filter(Boolean).join(', ')}</dd></div>
+            )}
+          </dl>
+          <Button variant="secondary" className="w-full mt-5" onClick={signOut}>{t('common.logout')}</Button>
+        </Card>
+      </aside>
+
+      <Card className="p-5 lg:col-span-2">
         <h2 className="font-bold mb-3">{t('common.language')}</h2>
         <LanguagePicker />
       </Card>
-      <Button variant="ghost" className="mt-4" onClick={signOut}>{t('common.logout')}</Button>
+      </div>
     </div>
   )
 }

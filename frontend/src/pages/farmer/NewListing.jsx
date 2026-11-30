@@ -5,10 +5,10 @@ import { supabase, unwrap, publicUrl } from '../../lib/supabase'
 import { api } from '../../lib/api'
 import { useAuth } from '../../context/AuthContext'
 import { Button, Card, ErrorBox, Field, inputCls, PageTitle, Success } from '../../components/ui'
-import { rupees } from '../../lib/format'
-import { cropName } from '../../lib/crops'
+import { date, dateTime, rupees } from '../../lib/format'
+import { cropName, getCrop } from '../../lib/crops'
 import CropPicker from '../../components/CropPicker'
-import { getCrop } from '../../lib/crops'
+import CropImage from '../../components/CropImage'
 
 const DELIVERY = [['farm_pickup', 'farmPickup'], ['deliver_to_buyer', 'deliverToBuyer'], ['mandi_handover', 'mandiHandover']]
 
@@ -78,9 +78,10 @@ export default function NewListing() {
   }
 
   return (
-    <div className="max-w-3xl">
+    <div>
       <PageTitle>{t('listing.new')}</PageTitle>
-      <form onSubmit={submit} className="space-y-4">
+      <form onSubmit={submit} className="grid gap-6 lg:grid-cols-[minmax(0,1fr)_22rem] items-start">
+        <div className="space-y-4 min-w-0">
         <Card className="p-5 space-y-4">
           <Field label={t('listing.crop')}>
             <CropPicker value={f.crop_id} onChange={(c) => setF({ ...f, crop_id: c?.id || '', unit: c?.default_unit || f.unit })} />
@@ -159,10 +160,72 @@ export default function NewListing() {
             <Field label={t('listing.description')}><textarea className={inputCls} rows={2} value={f.description} onChange={set('description')} /></Field>
           </div>
         </Card>
+        </div>
 
-        <ErrorBox error={error} />
-        <Button type="submit" size="lg" className="w-full" loading={busy} disabled={!f.crop_id}>{busy ? t('listing.publishing') : `${t('listing.publish')}`}</Button>
+        <aside className="space-y-4 lg:sticky lg:top-24">
+          <ListingPreview f={f} />
+          <ErrorBox error={error} />
+          <Button type="submit" size="lg" className="w-full" loading={busy} disabled={!f.crop_id}>{busy ? t('listing.publishing') : `${t('listing.publish')}`}</Button>
+          <Card className="p-5">
+            <h2 className="font-semibold text-stone-900 mb-3">{t('listing.howTitle')}</h2>
+            <ol className="space-y-3 text-sm text-stone-600">
+              {[1, 2, 3].map((n) => (
+                <li key={n} className="flex gap-3">
+                  <span className="shrink-0 w-6 h-6 rounded-full bg-green-100 text-green-900 text-xs font-bold grid place-items-center">{n}</span>
+                  <span>{t(`listing.how${n}`)}</span>
+                </li>
+              ))}
+            </ol>
+          </Card>
+        </aside>
       </form>
     </div>
+  )
+}
+
+/** Live summary of what buyers will see, kept beside the form on wide screens. */
+function ListingPreview({ f }) {
+  const { t } = useTranslation()
+  const crop = f.crop_id ? getCrop(f.crop_id) : null
+  const unit = t(`common.${f.unit}`)
+  const qty = Number(f.quantity) || 0
+  const price = Number(f.expected_price) || 0
+  const rows = [
+    [t('listing.quantity'), qty ? `${qty} ${unit}` : '—'],
+    [t('listing.grade'), t(`listing.grade${f.quality_grade}`)],
+    [t('listing.harvestDate'), f.harvest_date ? date(f.harvest_date) : '—'],
+    [t('listing.expectedPrice', { unit }), price ? rupees(price, 2) : '—'],
+    [t('listing.minPrice', { unit }), f.min_price ? rupees(f.min_price, 2) : '—'],
+    [t('listing.deadline'), f.bid_end_at ? dateTime(f.bid_end_at) : t('listing.noDeadline')],
+  ]
+  return (
+    <Card className="overflow-hidden">
+      <div className="px-5 pt-4 pb-3 text-xs font-semibold uppercase tracking-wide text-stone-500">{t('listing.preview')}</div>
+      {crop ? (
+        <div className="px-5">
+          <CropImage id={crop.id} className="w-full aspect-[16/10]" rounded="rounded-xl" />
+          <div className="mt-3 font-heading text-lg font-bold text-stone-900">{cropName(crop.id)}{f.variety ? <span className="font-normal text-stone-500"> · {f.variety}</span> : null}</div>
+          <div className="text-xs text-stone-500">{t(`cropCat.${crop.category}`)}</div>
+        </div>
+      ) : (
+        <div className="mx-5 rounded-xl border-2 border-dashed border-stone-200 py-8 px-4 text-center text-sm text-stone-500">{t('listing.previewEmpty')}</div>
+      )}
+      <dl className="px-5 py-4 space-y-2 text-sm">
+        {rows.map(([k, v]) => (
+          <div key={k} className="flex justify-between gap-3">
+            <dt className="text-stone-500">{k}</dt>
+            <dd className="font-medium text-stone-900 text-right tabular-nums">{v}</dd>
+          </div>
+        ))}
+        <div className="flex justify-between gap-3">
+          <dt className="text-stone-500">{t('listing.delivery')}</dt>
+          <dd className="font-medium text-stone-900 text-right">{f.delivery_options.length ? f.delivery_options.map((v) => t(`listing.${DELIVERY.find(([d]) => d === v)?.[1]}`)).join(', ') : '—'}</dd>
+        </div>
+      </dl>
+      <div className="flex items-baseline justify-between gap-3 border-t border-stone-200 bg-green-50 px-5 py-3">
+        <span className="text-sm font-medium text-green-900">{t('listing.totalValue')}</span>
+        <span className="font-heading text-xl font-bold text-green-900 tabular-nums">{qty && price ? rupees(qty * price) : '—'}</span>
+      </div>
+    </Card>
   )
 }

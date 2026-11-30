@@ -215,6 +215,13 @@
     "showMore": "Show {{count}} more",
     "change": "Change",
     "samplePhoto": "Sample photo",
+    "preview": "Listing preview",
+    "previewEmpty": "Choose a crop to see how buyers will see your listing.",
+    "totalValue": "Total value",
+    "howTitle": "How selling works",
+    "how1": "Free to list — no fees and no commission.",
+    "how2": "Buyers bid live. You accept the bid you like.",
+    "how3": "The buyer's money is held safely and paid to you after delivery.",
     "warn_permit": "Trading this crop may need a government permit or licence in your state. Check before selling.",
     "warn_toxic": "Parts of this plant are poisonous if handled or eaten wrongly. Label and handle it safely.",
     "warn_invasive": "This is an invasive species in India. Selling or moving it may be restricted."
