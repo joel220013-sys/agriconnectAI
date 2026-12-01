@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useState } from 'react'
-import { Link } from 'react-router-dom'
+import { Link, useNavigate } from 'react-router-dom'
 import { useTranslation } from 'react-i18next'
 import { api } from '../../lib/api'
 import { date, rupees } from '../../lib/format'
@@ -58,6 +58,16 @@ export default function SellLand() {
     await api(`/land/enquiries/${id}`, { method: 'PATCH', body: { status } })
     setMsg(t('common.saved'))
     load()
+  }
+
+  const nav = useNavigate()
+  // a handover starts from an ACCEPTED enquiry, so the buyer/tenant is recorded on the deal
+  const startHandover = async (e) => {
+    setError(null)
+    try {
+      await api('/land/handovers', { method: 'POST', body: { enquiry_id: e.id } })
+      nav(`/land/${e.listing_id}`)
+    } catch (err) { setError(err) }
   }
 
   const updateVisit = async (id, status) => {
@@ -131,12 +141,9 @@ export default function SellLand() {
                   </Link>
                   <Button size="sm" variant="secondary" onClick={() => { setEditing(l); setShowWizard(true) }}>{t('land.editBtn')}</Button>
                   {l.status === 'active' && (
-                    <Button
-                      size="sm"
-                      onClick={() => markStatus(l, l.listing_type === 'sale' ? 'sold' : l.listing_type === 'rent' ? 'rented' : 'leased')}
-                    >
-                      {l.listing_type === 'sale' ? t('land.markSoldBtn') : l.listing_type === 'rent' ? t('land.markRentedBtn') : t('land.markLeasedBtn')}
-                    </Button>
+                    <Link to={`/land/${l.id}`} className="px-3 py-2 rounded-xl bg-green-800 text-white text-xs font-semibold hover:bg-green-900">
+                      {t('land.ho.openBtn')}
+                    </Link>
                   )}
                   {l.status === 'active' && (
                     <Button size="sm" variant="ghost" onClick={() => markStatus(l, 'paused')}>{t('land.deactivateBtn')}</Button>
@@ -169,6 +176,9 @@ export default function SellLand() {
                         <Button size="sm" onClick={() => updateEnq(e.id, 'accepted')}>{t('listing.accept')}</Button>
                         <Button size="sm" variant="ghost" onClick={() => updateEnq(e.id, 'declined')}>{t('listing.reject')}</Button>
                       </>
+                    )}
+                    {e.status === 'accepted' && (
+                      <Button size="sm" onClick={() => startHandover(e)}>{t('land.ho.startBtn')}</Button>
                     )}
                   </div>
                 </div>

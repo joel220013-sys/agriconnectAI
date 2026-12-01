@@ -29,6 +29,8 @@ export default function AdminLandPanel({ onError }) {
   const [verifying, setVerifying] = useState(null)
   const [verifyStatus, setVerifyStatus] = useState('under_review')
   const [verifyNote, setVerifyNote] = useState('')
+  const [handovers, setHandovers] = useState([])
+  useEffect(() => { api('/land/handovers?open_only=true').then(setHandovers).catch(() => {}) }, [])
 
   const load = useCallback(async () => {
     setBusy(true)
@@ -117,6 +119,30 @@ export default function AdminLandPanel({ onError }) {
 
       <Success>{msg}</Success>
       <ErrorBox error={err} />
+
+      {/* Land handovers in progress: papers waiting for an admin check */}
+      <Card className="p-4 space-y-2">
+        <h3 className="font-bold text-stone-900">{t('land.ho.adminTitle')} ({handovers.length})</h3>
+        {handovers.length === 0 ? <Empty>{t('common.none')}</Empty> : (
+          <ul className="divide-y divide-stone-100 text-sm">
+            {handovers.map((h) => {
+              const waiting = h.items.filter((i) => i.status === 'uploaded' || (!i.doc_type && i.status === 'pending')).length
+              return (
+                <li key={h.id} className="py-2 flex flex-wrap items-center justify-between gap-2">
+                  <div className="min-w-0">
+                    <b className="text-stone-900">{h.listing_title}</b>
+                    <div className="text-xs text-stone-500">{t('land.ho.parties', { owner: h.owner_name || '—', party: h.party_name || '—' })} · {t(`land.ho.status_${h.status}`)}</div>
+                  </div>
+                  <div className="flex items-center gap-2">
+                    {waiting > 0 && <Badge tone="amber">{t('land.ho.waitingReview', { count: waiting })}</Badge>}
+                    <Link to={`/land/${h.listing_id}`} className="text-xs font-semibold text-green-800 hover:underline">{t('land.ho.openBtn')}</Link>
+                  </div>
+                </li>
+              )
+            })}
+          </ul>
+        )}
+      </Card>
 
       <div className="grid grid-cols-2 lg:grid-cols-4 gap-3">
         <Stat label={t('land.adminTotalListings')} value={num(counts.total_listings || 0)} sub={`S:${counts.sale || 0} R:${counts.rent || 0} L:${counts.lease || 0}`} />

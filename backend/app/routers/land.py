@@ -84,7 +84,9 @@ class ListingUpdateIn(BaseModel):
 
 
 class DocumentRegisterIn(BaseModel):
-    doc_type: str = Field(..., pattern="^(rtc_pahani|mutation_record|survey_sketch|ownership_deed|encumbrance_certificate|other)$")
+    doc_type: str = Field(..., pattern="^(rtc_pahani|mutation_record|survey_sketch|ownership_deed|encumbrance_certificate|other"
+                                       "|conversion_order|sale_agreement|lease_agreement|stamp_duty_receipt|registered_deed"
+                                       "|mutation_order|payment_proof)$")
     doc_label: str = Field(..., min_length=2, max_length=160)
     storage_path: str = Field(..., min_length=3, max_length=500)
     mime_type: str = ""
@@ -358,3 +360,81 @@ def update_report(body: AdminReportIn, admin: User = Depends(require_role("admin
         return svc.admin_update_report(body.report_id, body.status, body.admin_note, admin.id)
     except ValueError as exc:
         raise HTTPException(404, str(r_err := exc)) from exc
+
+
+# ------------------------------------------------------------------ handover checklist
+from datetime import date as _date  # noqa: E402
+
+from ..services import land_handover as ho  # noqa: E402
+
+
+def _ho_call(fn, *args):
+    try:
+        return fn(*args)
+    except PermissionError as exc:
+        raise HTTPException(403, str(exc)) from exc
+    except ValueError as exc:
+        raise HTTPException(400, str(exc)) from exc
+
+
+class HandoverStartIn(BaseModel):
+    enquiry_id: str
+
+
+class HandoverDocIn(BaseModel):
+    document_id: str
+
+
+class HandoverRegistrationIn(BaseModel):
+    registration_no: str | None = Field(default=None, max_length=80)
+    registered_on: _date | None = None
+    sub_registrar_office: str | None = Field(default=None, max_length=120)
+    stamp_duty_paid: float | None = Field(default=None, ge=0)
+    mutation_no: str | None = Field(default=None, max_length=80)
+
+
+class HandoverReviewIn(BaseModel):
+    status: str = Field(..., pattern="^(verified|rejected|not_applicable)$")
+    note: str = Field(default="", max_length=300)
+
+
+@router.post("/handovers", status_code=201)
+def start_handover(body: HandoverStartIn, user: User = Depends(current_user)) -> dict[str, Any]:
+    """Owner starts a handover from an ACCEPTED enquiry (records the buyer/tenant and builds the checklist)."""
+    return _ho_call(ho.start_handover, body.enquiry_id, user.id)
+
+
+@router.get("/handovers")
+def list_handovers(listing_id: str | None = None, open_only: bool = False, user: User = Depends(current_user)) -> list[dict]:
+    return _ho_call(ho.list_handovers, user.id, user.role == "admin", listing_id, open_only)
+
+
+@router.get("/handovers/{agreement_id}")
+def get_handover(agreement_id: str, user: User = Depends(current_user)) -> dict[str, Any]:
+    return _ho_call(ho.get_handover, agreement_id, user.id, user.role == "admin")
+
+
+@router.post("/handovers/{agreement_id}/confirm")
+def confirm_handover(agreement_id: str, user: User = Depends(current_user)) -> dict[str, Any]:
+    return _ho_call(ho.confirm, agreement_id, user.id)
+
+
+@router.post("/handovers/{agreement_id}/items/{item_code}/document")
+def attach_handover_document(agreement_id: str, item_code: str, body: HandoverDocIn, user: User = Depends(current_user)) -> dict[str, Any]:
+    return _ho_call(ho.attach_document, agreement_id, item_code, body.document_id, user.id)
+
+
+@router.patch("/handovers/{agreement_id}/registration")
+def set_handover_registration(agreement_id: str, body: HandoverRegistrationIn, user: User = Depends(current_user)) -> dict[str, Any]:
+    return _ho_call(ho.set_registration, agreement_id, body.model_dump(exclude_unset=True), user.id)
+
+
+@router.post("/handovers/{agreement_id}/items/{item_code}/review")
+def review_handover_item(agreement_id: str, item_code: str, body: HandoverReviewIn,
+                         admin: User = Depends(require_role("admin"))) -> dict[str, Any]:
+    return _ho_call(ho.review_item, agreement_id, item_code, body.status, body.note, admin.id)
+
+
+@router.post("/handovers/{agreement_id}/cancel")
+def cancel_handover(agreement_id: str, user: User = Depends(current_user)) -> dict[str, Any]:
+    return _ho_call(ho.cancel, agreement_id, user.id, user.role == "admin")

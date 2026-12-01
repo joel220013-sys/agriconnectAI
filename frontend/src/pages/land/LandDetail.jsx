@@ -9,9 +9,11 @@ import { Badge, Button, Card, ErrorBox, Field, inputCls, Loading, Success } from
 import LandNavBar from '../../components/land/LandNavBar'
 import LandMap from '../../components/land/LandMap'
 import LandSmartTools from '../../components/land/LandSmartTools'
+import HandoverPanel from '../../components/land/HandoverPanel'
 import { LandEnquiryModal, ReportListingModal, SiteVisitModal } from '../../components/land/LandActionModals'
 
-const DOC_TYPES = ['rtc_pahani', 'mutation_record', 'survey_sketch', 'ownership_deed', 'encumbrance_certificate', 'other']
+const DOC_TYPES = ['rtc_pahani', 'mutation_record', 'survey_sketch', 'ownership_deed', 'encumbrance_certificate',
+  'conversion_order', 'sale_agreement', 'lease_agreement', 'stamp_duty_receipt', 'registered_deed', 'mutation_order', 'payment_proof', 'other']
 
 /**
  * Detailed Agricultural Property View.
@@ -134,6 +136,7 @@ export default function LandDetail() {
 
         {/* Full Specifications & Actions */}
         <div className="lg:col-span-3 space-y-4 min-w-0">
+          <HandoverPanel listing={item} onChanged={load} />
           <Card className="p-5 space-y-4">
             <div className="flex flex-wrap items-start justify-between gap-2">
               <div>

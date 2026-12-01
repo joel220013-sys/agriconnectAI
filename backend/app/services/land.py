@@ -16,6 +16,7 @@ import httpx
 
 from .. import config
 from ..db import service_tx
+from .land_handover import party_can_view_document
 
 LISTING_TYPES = ("sale", "rent", "lease")
 VERIFICATION_STATUSES = (
@@ -484,6 +485,9 @@ def update_listing(listing_id: str, data: dict[str, Any], user_id: str, is_admin
             raise ValueError("Listing not found")
         if not is_admin and str(row["owner_id"]) != user_id:
             raise PermissionError("Only the landowner or admin can update this listing")
+        if data.get("status") in ("sold", "rented", "leased") and not is_admin:
+            raise ValueError("Land is marked sold/rented/leased only by completing the handover checklist: "
+                             "accept a buyer's enquiry, start the handover and upload the papers.")
 
         prop_id = str(row["prop_id"])
         # Property updates when supplied
@@ -529,19 +533,7 @@ def update_listing(listing_id: str, data: dict[str, Any], user_id: str, is_admin
             sets = ", ".join(f"{k} = %s" for k in list_fields)
             cur.execute(f"update land_listings set {sets} where id = %s::uuid", [*list_fields.values(), listing_id])
 
-        new_status = list_fields.get("status")
-        if new_status in ("sold", "rented", "leased"):
-            cur.execute("""
-                insert into land_agreements (
-                  listing_id, property_id, owner_id, agreement_type, agreed_amount,
-                  duration_months, terms_summary, status
-                ) values (%s::uuid, %s::uuid, %s::uuid, %s, %s, %s, %s, 'completed')
-            """, (
-                listing_id, prop_id, str(row["owner_id"]), row["listing_type"],
-                _f(list_fields.get("price_total") or row["price_total"] or row["rent_amount"] or row["lease_amount"], 0.0),
-                row["lease_duration_months"],
-                f"Marked as {new_status} by owner",
-            ))
+        # (agreements are created by the handover checklist — services/land_handover.py — not here)
 
     return get_listing_detail(listing_id, user_id, is_admin)
 
@@ -619,9 +611,11 @@ def get_document_signed_url(doc_id: str, user_id: str, is_admin: bool) -> dict[s
     with service_tx() as cur:
         cur.execute("select id, owner_id, storage_path, doc_label from property_documents where id = %s::uuid", (doc_id,))
         doc = cur.fetchone()
+        # the buyer/tenant of a handover may open the papers attached to that handover
+        party_ok = bool(doc) and party_can_view_document(cur, doc_id, user_id)
     if not doc:
         raise ValueError("Document not found")
-    if not is_admin and str(doc["owner_id"]) != user_id:
+    if not is_admin and str(doc["owner_id"]) != user_id and not party_ok:
         raise PermissionError("Access denied: ownership documents are private")
 
     svc_key = os.environ.get("SUPABASE_SERVICE_ROLE_KEY", "").strip()
