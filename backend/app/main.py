@@ -12,7 +12,7 @@ from fastapi.responses import JSONResponse
 
 from . import config
 from .db import pool
-from .routers import agent, agricollect, fake_bid, india_prices, land, machinery, market, payments, quality, voice
+from .routers import agent, agricollect, agrifinance, agrishield, fake_bid, india_prices, land, machinery, market, payments, quality, voice
 
 
 @asynccontextmanager
@@ -32,7 +32,7 @@ app.add_middleware(CORSMiddleware, allow_origins=config.FRONTEND_ORIGINS,
                    allow_origin_regex=config.FRONTEND_ORIGIN_REGEX or None,
                    allow_methods=["*"], allow_headers=["*"])
 
-for r in (agent.router, agricollect.router, market.router, india_prices.router, machinery.router, fake_bid.router, land.router, payments.router, voice.router, quality.router):
+for r in (agent.router, agricollect.router, agrifinance.router, agrishield.router, market.router, india_prices.router, machinery.router, fake_bid.router, land.router, payments.router, voice.router, quality.router):
     app.include_router(r)
 
 

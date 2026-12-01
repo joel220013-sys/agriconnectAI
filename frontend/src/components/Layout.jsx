@@ -39,10 +39,10 @@ const ITEMS = {
   '/market': ['nav.market', 'chart'], '/india-prices': ['nav.indiaPrices', 'live'], '/machinery': ['nav.machinery', 'tractor'],
   '/land': ['nav.land', 'land'], '/store': ['nav.store', 'bag'], '/rewards': ['nav.rewards', 'gift'],
   '/assistant': ['nav.assistant', 'chat'], '/browse': ['nav.browse', 'search'], '/wallet': ['nav.wallet', 'wallet'],
-  '/admin': ['nav.admin', 'shield'], '/profile': ['nav.profile', 'user'], '/agricollect': ['nav.agricollect', 'group'],
+  '/admin': ['nav.admin', 'shield'], '/profile': ['nav.profile', 'user'], '/agricollect': ['nav.agricollect', 'group'], '/agrishield': ['nav.agrishield', 'shield'], '/agrifinance': ['nav.agrifinance', 'wallet'],
 }
 const NAV = {
-  farmer: ['/', '/sell', '/deals', '/agricollect', '/market', '/india-prices', '/machinery', '/land', '/store', '/rewards', '/assistant'],
+  farmer: ['/', '/sell', '/deals', '/agricollect', '/agrishield', '/agrifinance', '/market', '/india-prices', '/machinery', '/land', '/store', '/rewards', '/assistant'],
   buyer: ['/', '/browse', '/deals', '/agricollect', '/wallet', '/market', '/india-prices', '/land', '/assistant'],
   admin: ['/admin', '/market', '/india-prices', '/browse', '/land'],
 }
