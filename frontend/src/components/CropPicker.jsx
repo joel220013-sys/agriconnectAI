@@ -1,4 +1,4 @@
-import { useMemo, useState } from 'react'
+import { useEffect, useMemo, useRef, useState } from 'react'
 import { useTranslation } from 'react-i18next'
 import { CATEGORIES, cropName, getCrop, searchCrops } from '../lib/crops'
 import CropImage from './CropImage'
@@ -20,9 +20,17 @@ export default function CropPicker({ value, onChange }) {
     return { results: searchCrops(q), widened: true }
   }, [q, cat])
   const selected = value ? getCrop(value) : null
+  // The grid collapses after a tap; on a phone the chosen crop would be off-screen, so bring it into view.
+  const root = useRef(null)
+  const tapped = useRef(false)
+  useEffect(() => {
+    if (!tapped.current || !value) return
+    tapped.current = false
+    root.current?.scrollIntoView({ block: 'center' })
+  }, [value])
 
   return (
-    <div className="space-y-3">
+    <div ref={root} className="space-y-3">
       {selected && (
         <div className="flex items-center gap-3 rounded-xl border-2 border-green-700 bg-green-50 p-2">
           <CropImage id={selected.id} className="w-14 h-14 shrink-0" />
@@ -54,7 +62,7 @@ export default function CropPicker({ value, onChange }) {
           {results.length === 0 ? <p className="text-sm text-stone-500 py-4 text-center">{t('listing.noCropMatch')}</p> : (
             <div className="grid grid-cols-3 sm:grid-cols-5 gap-2 max-h-[26rem] overflow-auto p-0.5">
               {results.slice(0, shown).map((c) => (
-                <button type="button" key={c.id} onClick={() => onChange(c)}
+                <button type="button" key={c.id} onClick={() => { tapped.current = true; onChange(c) }}
                   className="rounded-xl border border-stone-200 bg-white p-1.5 text-center hover:border-green-700 focus-visible:border-green-700">
                   <CropImage id={c.id} className="w-full aspect-square" rounded="rounded-lg" />
                   <span className="block text-xs font-medium leading-tight mt-1.5 line-clamp-2">{cropName(c.id)}</span>

@@ -94,7 +94,7 @@ export default function NewListing() {
       <form onSubmit={submit} className="grid gap-6 lg:grid-cols-[minmax(0,1fr)_22rem] items-start">
         <div className="space-y-4 min-w-0">
         <Card className="p-5 space-y-4">
-          <Field label={t('listing.crop')}>
+          <Field group label={t('listing.crop')}>
             <CropPicker value={f.crop_id} onChange={(c) => setF({ ...f, crop_id: c?.id || '', unit: c?.default_unit || f.unit })} />
           </Field>
           <div className="grid sm:grid-cols-3 gap-4">
@@ -105,7 +105,7 @@ export default function NewListing() {
             <Field label={t('listing.variety')}><input className={inputCls} value={f.variety} onChange={set('variety')} placeholder={t('common.optional')} /></Field>
           </div>
           <div className="grid sm:grid-cols-2 gap-4">
-            <Field label={t('listing.grade')}>
+            <Field group label={t('listing.grade')}>
               <div className="grid grid-cols-3 gap-2">
                 {['A', 'B', 'C'].map((g) => (
                   <button type="button" key={g} aria-pressed={f.quality_grade === g} onClick={() => setF({ ...f, quality_grade: g })}

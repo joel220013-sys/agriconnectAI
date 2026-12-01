@@ -94,13 +94,15 @@ export function Modal({ open, onClose, title, children, wide }) {
   )
 }
 
-export function Field({ label, hint, children }) {
+/** `group`: use for a set of buttons. A <label> can pass taps on to its first button. */
+export function Field({ label, hint, group, children }) {
+  const Tag = group ? 'div' : 'label'
   return (
-    <label className="block">
+    <Tag className="block min-w-0" {...(group ? { role: 'group', 'aria-label': label } : {})}>
       <span className="block text-sm font-medium text-stone-700 mb-1">{label}</span>
       {children}
       {hint && <span className="block text-xs text-stone-500 mt-1">{hint}</span>}
-    </label>
+    </Tag>
   )
 }
 

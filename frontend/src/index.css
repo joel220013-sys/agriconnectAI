@@ -101,6 +101,8 @@ button:focus-visible, a:focus-visible, input:focus-visible, select:focus-visible
 .empty-state { color: #7b857d; font-size: .9rem; }
 input, select, textarea { border-radius: 10px; }
 input[type="checkbox"], input[type="radio"] { accent-color: #32684f; }
+/* iPhone gives date inputs a fixed native width that sticks out of the card */
+input[type="date"], input[type="datetime-local"] { -webkit-appearance: none; appearance: none; min-width: 0; max-width: 100%; min-height: 46px; }
 table { border-collapse: separate; border-spacing: 0; }
 thead th { padding-top: .8rem; padding-bottom: .8rem; background: #f7f8f5; font-size: .68rem; letter-spacing: .06em; }
 tbody tr { transition: background-color .15s ease; }

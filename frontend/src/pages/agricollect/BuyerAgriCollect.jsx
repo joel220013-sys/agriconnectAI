@@ -174,7 +174,7 @@ function RequirementForm({ open, onClose, onSaved }) {
   return (
     <Modal open={open} onClose={onClose} title={t('agricollect.postRequirement')} wide>
       <form onSubmit={save} className="space-y-4">
-        <Field label={t('agricollect.crop')}><CropPicker value={f.crop_id} onChange={(id) => setF((x) => ({ ...x, crop_id: id }))} /></Field>
+        <Field group label={t('agricollect.crop')}><CropPicker value={f.crop_id} onChange={(c) => setF((x) => ({ ...x, crop_id: c?.id || '' }))} /></Field>
         <div className="grid sm:grid-cols-2 gap-3">
           <Field label={t('agricollect.variety')} hint={t('agricollect.varietyAny')}><input className={inputCls} value={f.variety} onChange={set('variety')} maxLength={80} /></Field>
           <Field label={t('agricollect.minGrade')}>
