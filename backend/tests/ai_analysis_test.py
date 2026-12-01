@@ -210,6 +210,9 @@ def database():
                         where u.phone in ('919999999991', '919999999992', '919999999993')""")
         who = {r["phone"][-1]: r["id"] for r in cur.fetchall()}
         F, B1, B2 = who["1"], who["2"], who["3"]
+        # scripts/demo_data.py may have added listings: hide them here only (this transaction is rolled back)
+        cur.execute("update listings set status = 'cancelled' where description like '[DEMO]%' and status = 'active'")
+        cur.execute("update profiles set district = null, state = null where id = %s", (B1,))
         empty = an.analyse_price(cur, F, crop)
         check("automated-test sales never count as market prices", empty["comparables"] == 0, empty["comparables"])
         check("so the answer says there isn't enough data, with the dated real mandi price",
@@ -262,6 +265,11 @@ def database():
             text = an.answer(good, lang)
             check(f"complete {lang} answer: right verdict, only real numbers", text.startswith(word)
                   and checks.number_problem(text, checks.allowed_numbers(good)) is None, text)
+        bid(listing(), B1, 1600)                       # a newer listing with a lower bid
+        check("'your highest bid' is the highest across all the farmer's listings",
+              an.analyse_price(cur, F, crop)["my_highest_bid"] == 2100, an.analyse_price(cur, F, crop)["my_highest_bid"])
+        cur.execute("update listings set status = 'cancelled' where id = (select listing_id from bids where price_per_unit = 1600 "
+                    "and buyer_id = %s order by created_at desc, id limit 1)", (B1,))
         price = an.analyse_price(cur, F, crop)
         check("price range comes from the sales plus the best live bid", price["comparables"] == 4 and price["low"] >= 1900
               and price["high"] <= 2100, price)

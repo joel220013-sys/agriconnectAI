@@ -98,7 +98,8 @@ def recommend_markets(crop: str, quantity: float = 10, unit: str = "quintal",
         cur.execute("""select count(*) as open_listings, max(highest_bid) as best_bid,
                               round(avg(highest_bid), 0) as avg_top_bid
                          from listings where crop_id = %s and status = 'active' and unit = 'quintal'
-                          and coalesce(description, '') not like '[DEMO]%%'""", (crop,))
+                          and coalesce(description, '') not like '[DEMO]%%'
+                          and coalesce(description, '') not ilike 'E2E test%%'""", (crop,))       # real bids only
         live = cur.fetchone()
     return {
         "crop": crop, "crop_name": ins["crop_name"], "quantity_quintals": qtl, "data_source": ins.get("data_source"),

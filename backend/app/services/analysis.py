@@ -117,14 +117,20 @@ def price_range(prices: list[float]) -> tuple[float, float]:
 # ---------------------------------------------------------------- the four analyses
 def analyse_price(cur, user_id: str, crop: str, grade: str | None = None) -> dict:
     """"What is the best price for my tomatoes?" """
-    cur.execute(f"""select l.unit, l.quality_grade::text as grade, {IS_DEMO} as demo, l.highest_bid from listings l
+    cur.execute(f"""select l.unit, l.quality_grade::text as grade, {IS_DEMO} as demo from listings l
                      where l.farmer_id = %s and l.crop_id = %s and l.status = 'active' and {NOT_TEST}
                      order by l.created_at desc limit 1""", (user_id, crop))
     mine = cur.fetchone() or {}
     unit, demo, grade = mine.get("unit") or "quintal", bool(mine.get("demo")), grade or mine.get("grade")
+    # the best live bid across ALL the farmer's open listings of this crop, not just the newest one
+    cur.execute(f"""select max(b.price_per_unit) as best from bids b join listings l on l.id = b.listing_id
+                     where l.farmer_id = %s and l.crop_id = %s and l.unit = %s and l.status = 'active' and b.status = 'active'
+                       and (l.bid_end_at is null or l.bid_end_at > now()) and {NOT_TEST} and {IS_DEMO} = %s""",
+                (user_id, crop, unit, demo))
+    best = cur.fetchone()["best"]
     rows, same = _same_grade(_comparables(cur, crop, unit, demo=demo), grade)
     f = {"type": "price", "crop": _crop_name(cur, crop), "crop_id": crop, "unit": unit, "grade": grade, "same_grade": same,
-         "demo_data": demo, "comparables": len(rows), "my_highest_bid": _num(mine.get("highest_bid")),
+         "demo_data": demo, "comparables": len(rows), "my_highest_bid": _num(best),
          "mandi": mandi_reference(cur, crop), "trend": sales_trend(rows)[0], "confidence": confidence(len(rows))}
     if len(rows) >= MIN_COMPARABLES:
         prices = [r["price"] for r in rows]
