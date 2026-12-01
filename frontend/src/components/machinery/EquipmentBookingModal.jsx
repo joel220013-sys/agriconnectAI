@@ -1,3 +1,4 @@
+import { machinePhoto } from '../../lib/machinePhotos'
 import { useEffect, useMemo, useState } from 'react'
 import { useTranslation } from 'react-i18next'
 import { api } from '../../lib/api'
@@ -143,7 +144,8 @@ export default function EquipmentBookingPanel({ machineId, machines = [], onSele
           {/* Equipment Info, Owner, Operator & Maintenance */}
           <Card className="p-4 space-y-3">
             <img
-              src={detail.photos?.[0] || `/images/machinery/${detail.category}.svg`}
+              src={machinePhoto(detail).src} title={machinePhoto(detail).credit}
+              onError={(e) => { e.currentTarget.src = `/images/machinery/${detail.category}.svg` }}
               alt={detail.name}
               className="w-full h-44 object-cover rounded-xl bg-stone-100"
             />

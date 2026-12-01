@@ -1,3 +1,4 @@
+import { machinePhoto } from '../../lib/machinePhotos'
 import { useCallback, useEffect, useMemo, useState } from 'react'
 import { useSearchParams } from 'react-router-dom'
 import { useTranslation } from 'react-i18next'
@@ -367,7 +368,16 @@ export default function AgriMachine() {
                 return (
                   <Card key={m.id} className="overflow-hidden flex flex-col">
                     <div className="h-40 bg-stone-100 relative">
-                      <img src={m.photos?.[0] || `/images/machinery/${m.category}.svg`} alt={m.name} className="w-full h-full object-cover" />
+                      {(() => {
+                        const ph = machinePhoto(m)
+                        return (
+                          <>
+                            <img src={ph.src} alt={m.name} title={ph.credit} loading="lazy" className="w-full h-full object-cover"
+                              onError={(e) => { e.currentTarget.src = `/images/machinery/${m.category}.svg` }} />
+                            {ph.sample && <span className="absolute bottom-2 end-2 rounded-md bg-black/55 text-white text-xs font-semibold px-2 py-0.5">{t('listing.samplePhoto')}</span>}
+                          </>
+                        )
+                      })()}
                       <div className="absolute top-2 start-2 flex gap-1">
                         <Badge tone={m.is_available ? 'green' : 'stone'}>
                           {m.is_available ? t('machine.statusAvailable') : t('machine.statusUnavailable')}

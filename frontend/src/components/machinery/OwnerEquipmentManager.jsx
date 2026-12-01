@@ -1,3 +1,4 @@
+import { machinePhoto } from '../../lib/machinePhotos'
 import { useCallback, useEffect, useState } from 'react'
 import { useTranslation } from 'react-i18next'
 import { api } from '../../lib/api'
@@ -230,7 +231,8 @@ export default function OwnerEquipmentManager({ activeSection }) {
             <div className="grid sm:grid-cols-2 lg:grid-cols-3 gap-4">
               {machines.map((m) => (
                 <Card key={m.id} className="p-4 space-y-2">
-                  <img src={m.photos?.[0] || `/images/machinery/${m.category}.svg`} alt={m.name} className="w-full h-36 object-cover rounded-xl bg-stone-100" />
+                  <img src={machinePhoto(m).src} title={machinePhoto(m).credit}
+                    onError={(e) => { e.currentTarget.src = `/images/machinery/${m.category}.svg` }} alt={m.name} className="w-full h-36 object-cover rounded-xl bg-stone-100" />
                   <div className="flex justify-between items-start gap-2">
                     <div className="min-w-0">
                       <Badge tone="stone">{t(`machine.cat_${m.category}`)}</Badge>

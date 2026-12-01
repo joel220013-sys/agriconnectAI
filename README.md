@@ -199,6 +199,7 @@ Output: `supabase/data/crops.json` and the migration `supabase/migrations/202612
 - **Mandi locations:** approximate public coordinates of APMC markets.
 - **Map tiles:** © OpenStreetMap contributors (ODbL).
 - **Crop list:** *World Agricultural Master Catalogue* (provided reference document), cleaned as described above.
+- **Machine photos (AgriMachine):** one real photo per machine type from Wikimedia Commons (CC BY / CC BY-SA / public domain); authors, licences and file pages are listed in `frontend/src/lib/machinePhotos.js` and shown on hover. They are labelled "Sample photo" until an owner uploads photos of their own machine.
 - **Crop photos:** Wikimedia Commons contributors. Each photo is freely licensed (CC BY / CC BY-SA / public domain), and its author and licence are on the file page stored in `crops.image_page`. Hovering a photo in the app shows the credit.
 - **Speech/translation:** Bhashini (MeitY, Govt. of India), optional.
 - **Sponsor companies and products** in the store are **fictional** demo data.
