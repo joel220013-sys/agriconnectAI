@@ -8,12 +8,18 @@ const BASE = import.meta.env.VITE_API_URL
 const wait = (ms) => new Promise((r) => setTimeout(r, ms))
 
 /** Call the FastAPI backend with the user's Supabase access token. Errors come back as readable messages. */
-export async function api(path, { method = 'GET', body, form } = {}) {
+export async function api(path, { method = 'GET', body, form, timeout } = {}) {
   const { data } = await supabase.auth.getSession()
   const headers = {}
   if (data.session) headers.Authorization = `Bearer ${data.session.access_token}`
   if (body) headers['Content-Type'] = 'application/json'
-  const send = () => fetch(BASE + path, { method, headers, body: form || (body ? JSON.stringify(body) : undefined) })
+  const send = async () => {
+    const stop = timeout ? new AbortController() : null
+    const timer = stop && setTimeout(() => stop.abort(), timeout)
+    try {
+      return await fetch(BASE + path, { method, headers, body: form || (body ? JSON.stringify(body) : undefined), signal: stop?.signal })
+    } finally { clearTimeout(timer) }
+  }
 
   let res
   try {

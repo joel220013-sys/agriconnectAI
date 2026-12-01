@@ -1,3 +1,4 @@
+import { isDemo } from '../../lib/demo'
 import { useEffect, useState } from 'react'
 import { Link } from 'react-router-dom'
 import { useTranslation } from 'react-i18next'
@@ -16,7 +17,7 @@ export default function BuyerDashboard() {
 
   const load = async () => {
     const [{ data: b }, { data: d }] = await Promise.all([
-      supabase.from('bids').select('*, listings(id, crop_id, unit, highest_bid, status, district)').eq('buyer_id', profile.id).eq('status', 'active').order('updated_at', { ascending: false }),
+      supabase.from('bids').select('*, listings(id, crop_id, unit, highest_bid, status, district, description)').eq('buyer_id', profile.id).eq('status', 'active').order('updated_at', { ascending: false }),
       supabase.from('transactions').select('*').eq('buyer_id', profile.id).order('created_at', { ascending: false }).limit(5),
     ])
     setBids(b || []); setDeals(d || [])
@@ -69,7 +70,7 @@ export default function BuyerDashboard() {
               return (
                 <Link key={b.id} to={`/listing/${l.id}`} className="flex items-center justify-between gap-3 px-4 py-3 hover:bg-stone-50">
                   <div>
-                    <div className="font-semibold">{cropName(l.crop_id)} · {num(b.quantity)} {t(`common.${l.unit}`)}</div>
+                    <div className="font-semibold">{cropName(l.crop_id)} · {num(b.quantity)} {t(`common.${l.unit}`)}{isDemo(l) && ` · ${t('listing.demoBadge')}`}</div>
                     <div className="text-xs text-stone-500">{l.district} · {timeAgo(b.updated_at)}</div>
                   </div>
                   <div className="text-end">

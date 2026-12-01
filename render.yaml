@@ -24,6 +24,8 @@ services:
         generateValue: true
       - key: ANTHROPIC_API_KEY      # optional: full AI agent
         sync: false
+      - key: NVIDIA_API_KEY         # optional: AI analysis, photo check and voice (test logins only by default)
+        sync: false
       - key: LLM_MODEL
         value: claude-opus-5-5
       - key: BHASHINI_USER_ID       # optional: Indian-language speech

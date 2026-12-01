@@ -2,6 +2,8 @@
 Indian languages + English.
 
 Engines, best first (each is optional; set its key to enable it):
+* NVIDIA (English and Hindi, for the logins in NVIDIA_ALLOWED_PHONES) — NVIDIA_API_KEY; if a call
+  fails, the next engine is tried, and finally the phone's own speech
 * Bhashini (Govt. of India, ULCA/Dhruva) — BHASHINI_USER_ID + BHASHINI_API_KEY
 * Sarvam AI — SARVAM_API_KEY: speech-to-text and translation for all 22 languages,
   native voices for 11; Devanagari-script languages are read with the Hindi voice and
@@ -23,7 +25,8 @@ from fastapi import APIRouter, Depends, File, Form, HTTPException, UploadFile
 from pydantic import BaseModel, Field
 
 from .. import config
-from ..auth import User, current_user
+from ..auth import User, current_user, optional_user_id
+from ..services import nvidia_ai
 
 router = APIRouter(prefix="/voice", tags=["voice"])
 
@@ -177,8 +180,19 @@ def status():
 
 
 @router.get("/languages")
-def languages():
+def languages(user_id: str | None = Depends(optional_user_id)):
     """Per-language server-side voice support. The frontend adds what the device itself can do."""
+    base = _shared_languages()
+    if not nvidia_ai.enabled_for(user_id):
+        return base
+    langs = {code: {**v, **({"asr": True} if nvidia_ai.can_listen(code) else {}),
+                    **({"tts": True, "tts_voice": code, "tts_translated": False} if nvidia_ai.can_speak(code) else {})}
+             for code, v in base["languages"].items()}
+    return {"engine": "nvidia", "engines": ["nvidia", *base["engines"]], "languages": langs}
+
+
+def _shared_languages() -> dict:
+    """What every user gets (cached)."""
     hit = _cached(("languages",))
     if hit is not ...:
         return hit
@@ -210,13 +224,18 @@ def languages():
 
 
 @router.post("/asr")
-async def speech_to_text(language: str = Form(...), audio: UploadFile = File(...), _: User = Depends(current_user)):
+def speech_to_text(language: str = Form(...), audio: UploadFile = File(...), user: User = Depends(current_user)):
     """Audio (16 kHz mono WAV, up to ~30 s) -> text in the same language."""
     if language not in LANGUAGES:
         raise HTTPException(422, "Unknown language")
-    raw = await audio.read()
+    raw = audio.file.read(10 * 1024 * 1024 + 1)
     if len(raw) > 10 * 1024 * 1024:
         raise HTTPException(413, "Audio too long")
+    if nvidia_ai.can_listen(language) and nvidia_ai.enabled_for(user.id):
+        try:
+            return {"text": nvidia_ai.transcribe(raw, language), "language": language, "engine": "nvidia"}
+        except nvidia_ai.AIUnavailable:
+            pass      # try the next engine; the app then uses the phone's own speech recognition
     pipe = _pipeline("asr", {"sourceLanguage": language})
     if pipe:
         url, hdr, sid = pipe
@@ -239,11 +258,18 @@ class TTSIn(BaseModel):
 
 
 @router.post("/tts")
-def text_to_speech(body: TTSIn, _: User = Depends(current_user)):
+def text_to_speech(body: TTSIn, user: User = Depends(current_user)):
     """Text -> base64 audio. `voice_language` says which language's voice was used."""
     if body.language not in LANGUAGES:
         raise HTTPException(422, "Unknown language")
     text = body.text.strip()[:1500]
+    if nvidia_ai.can_speak(body.language) and nvidia_ai.enabled_for(user.id):
+        try:
+            audio = _tts_memo.get_or(("nvidia", body.language, text),
+                                     lambda: base64.b64encode(nvidia_ai.synthesize(text, body.language)).decode())
+            return {"audio_base64": audio, "format": "wav", "voice_language": body.language, "translated": False, "engine": "nvidia"}
+        except nvidia_ai.AIUnavailable:
+            pass      # try the next engine; the app then uses the phone's own voice
     pipe = _pipeline("tts", {"sourceLanguage": body.language})
     if pipe:
         url, hdr, sid = pipe

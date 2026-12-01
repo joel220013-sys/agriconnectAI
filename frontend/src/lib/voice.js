@@ -1,23 +1,37 @@
 // Voice in/out for all 23 app languages (Module 5).
 //
 // For each language the best available engine is used:
-//   speak : Bhashini TTS (server)  ->  a matching voice installed on the device  ->  none
-//   listen: Bhashini ASR (server)  ->  the browser's speech recognition          ->  none
+//   speak : server (NVIDIA / Bhashini / Sarvam)  ->  a matching voice installed on the device  ->  none
+//   listen: server (NVIDIA / Bhashini / Sarvam)  ->  the browser's speech recognition          ->  none
 // Text is never read with a voice of another language: if the UI text isn't translated yet,
 // it is translated first (Bhashini / Claude via the backend), else read in English.
 import { api } from './api'
+import { supabase } from './supabase'
 import { LANGUAGES, hasUiTranslation, langInfo, uiLanguage } from '../i18n'
 
 // ---------- what can be done in each language ----------
 let serverP = null
 /** Server-side voice support per language (cached for the session). */
 export function serverVoice() {
-  if (!serverP) serverP = api('/voice/languages').catch(() => ({ engine: null, languages: {} }))
+  if (!serverP) {
+    const asked = api('/voice/languages').catch(() => {
+      if (serverP === asked) serverP = null                  // one failed check must not switch server voice off: ask again next time
+      return { engine: null, languages: {} }
+    })
+    serverP = asked
+  }
   return serverP
 }
 
 /** Forget what the server offered (e.g. its voice credits ran out) so the next try re-checks and can use the device. */
 export function invalidateServerVoice() { serverP = null }
+
+// voice support depends on who is logged in: ask again when the user changes
+let voiceUser
+supabase?.auth.onAuthStateChange((_event, session) => {
+  const id = session?.user?.id || null
+  if (id !== voiceUser) { voiceUser = id; serverP = null }
+})
 
 /** Voices installed on this device/browser (they load asynchronously in Chrome). */
 export function deviceVoices() {
@@ -44,6 +58,8 @@ function deviceVoiceFor(voices, lang) {
 // Languages the browser's own speech recognition (Chrome/Edge, Android) handles well.
 const DEVICE_STT = new Set(['en', 'hi', 'bn', 'gu', 'kn', 'ml', 'mr', 'ta', 'te', 'ur', 'ne', 'pa'])
 export const browserSttSupported = () => Boolean(window.SpeechRecognition || window.webkitSpeechRecognition)
+/** Can this phone or browser itself turn speech in `lang` into text? */
+export const canListenOnDevice = (lang) => browserSttSupported() && DEVICE_STT.has(lang)
 
 /**
  * { speak, listen, translate, speakVia } for one language. speak/listen are 'server' | 'device' | null;
@@ -59,7 +75,7 @@ export async function voiceSupport(lang) {
     speak: native ? 'server' : device ? 'device' : s.tts ? 'server' : null,
     speakVia: native || device ? lang : s.tts ? s.tts_voice : null,
     speakTranslated: !native && !device && !!s.tts_translated,
-    listen: s.asr ? 'server' : browserSttSupported() && DEVICE_STT.has(lang) ? 'device' : null,
+    listen: s.asr ? 'server' : canListenOnDevice(lang) ? 'device' : null,
     translate: lang === 'en' || hasUiTranslation(lang) || !!s.translation,
   }
 }
@@ -82,7 +98,7 @@ const clean = (text) => String(text || '').replace(/[*_#`>|]/g, '').replace(/\s+
 
 /** Split long text into sentence-sized pieces (browsers cut off long utterances). */
 function chunks(text, max = 220) {
-  const parts = text.match(/[^.!?।॥\n]+[.!?।॥]?/g) || [text]
+  const parts = text.match(/(?:[^.!?।॥\n]|\.(?=\d))+[.!?।॥]?/g) || [text]      // "1.8" stays together
   const out = []
   let cur = ''
   for (const p of parts) {
@@ -122,19 +138,54 @@ export async function speak(text, lang, { textLang = lang, onEnd: onEndRaw } = {
   const sup = await voiceSupport(sayLang)
   if (sup.speak === 'server') {
     try {
-      const r = await api('/voice/tts', { method: 'POST', body: { text: say, language: sayLang } })
+      const r = await playFromServer(chunks(say, 170), sayLang, token, onEnd)
       if (token !== speakToken) return { ok: false, reason: 'cancelled' }
-      const mime = r.format === 'mp3' ? 'audio/mpeg' : 'audio/wav'
-      currentAudio = new Audio(`data:${mime};base64,${r.audio_base64}`)
-      currentAudio.onended = onEnd
-      currentAudio.onerror = onEnd
-      await currentAudio.play()
       return { ok: true, engine: 'server', lang: sayLang, voiceLang: r.voice_language || sayLang, translated: !!r.translated }
-    } catch { invalidateServerVoice() /* fall through to the device voice */ }
+    } catch {
+      if (token !== speakToken) return { ok: false, reason: 'cancelled' }
+      invalidateServerVoice()                                /* fall through to the device voice */
+    }
   }
+  return speakOnDevice(chunks(say), sayLang, token, onEnd)
+}
+
+/**
+ * Play the first sentence as soon as it is ready, while the next one is being prepared. One audio player is
+ * reused, because phones may block new players that were not started by a tap. If a later sentence fails,
+ * the device's own voice reads the rest. Throws when even the first sentence cannot be played.
+ */
+async function playFromServer(parts, lang, token, onEnd) {
+  const get = (i) => api('/voice/tts', { method: 'POST', body: { text: parts[i], language: lang }, timeout: 45000 })
+  const audio = new Audio()
+  const play = async (r, i) => {
+    const next = i + 1 < parts.length ? get(i + 1) : null
+    next?.catch(() => {})                                    // handled below, when it is needed
+    const rest = async () => {
+      if (token !== speakToken) return
+      if (!next) { onEnd(); return }
+      try {
+        const ready = await next
+        if (token === speakToken) await play(ready, i + 1)
+      } catch {
+        if (token === speakToken) { invalidateServerVoice(); speakOnDevice(parts.slice(i + 1), lang, token, onEnd) }
+      }
+    }
+    audio.onended = rest
+    audio.onerror = i > 0 ? rest : null                      // the first sentence's error is thrown by play()
+    audio.src = `data:${r.format === 'mp3' ? 'audio/mpeg' : 'audio/wav'};base64,${r.audio_base64}`
+    await audio.play()
+  }
+  const first = await get(0)
+  if (token !== speakToken) return first
+  currentAudio = audio
+  await play(first, 0)
+  return first
+}
+
+async function speakOnDevice(pieces, sayLang, token, onEnd) {
   const voice = deviceVoiceFor(await deviceVoices(), sayLang)
+  if (token !== speakToken) return { ok: false, reason: 'cancelled' }
   if (!voice) { onEnd(); return { ok: false, reason: 'no-voice', lang: sayLang } }
-  const pieces = chunks(say)
   pieces.forEach((piece, i) => {
     const u = new SpeechSynthesisUtterance(piece)
     u.voice = voice
@@ -198,7 +249,7 @@ export async function transcribeWav(blob, lang) {
   const form = new FormData()
   form.append('language', lang)
   form.append('audio', blob, 'speech.wav')
-  return (await api('/voice/asr', { method: 'POST', form })).text
+  return (await api('/voice/asr', { method: 'POST', form, timeout: 60000 })).text
 }
 
 function concat(parts) {

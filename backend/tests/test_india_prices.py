@@ -53,19 +53,25 @@ def run() -> None:
                 for t in ("crops", "markets", "market_prices")
             }
 
-        # 5. Verify new /india-prices endpoints with empty table -> "Daily Price Not Available"
+        # 5. A crop with no imported prices must say "Daily Price Not Available" (never made-up prices)
+        with service_tx() as cur:
+            no_data = cur.execute("""select c.id, c.name_en from public.crops c where not c.blocked
+                and not exists (select 1 from public.india_market_prices p
+                                 where p.crop_id = c.id or lower(p.commodity_name) = lower(c.name_en))
+                order by c.india_rank nulls last, c.id limit 1""").fetchone()
+        assert no_data, "every crop has imported prices, so this state can't be tested"
         r_status = client.get("/india-prices/status")
         assert r_status.status_code == 200
 
         r_cat = client.get("/india-prices/catalogue?q=tomato&limit=10")
         assert r_cat.status_code == 200 and any(c["id"] == "tomato" for c in r_cat.json())
 
-        r_empty = client.get("/india-prices/tracker?crop_id=tomato")
+        r_empty = client.get("/india-prices/tracker", params={"crop_id": no_data["id"]})
         assert r_empty.status_code == 200
         j_empty = r_empty.json()
         assert j_empty["available"] is False
         assert j_empty["unavailable_label"] == "Daily Price Not Available"
-        assert j_empty["crop"]["name_en"] == "Tomato"
+        assert j_empty["crop"]["name_en"] == no_data["name_en"]
         print("  PASS unavailable state returns 'Daily Price Not Available' (no synthetic leak)")
 
         # refreshing calls external APIs and writes to the database: anonymous callers are refused

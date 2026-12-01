@@ -1,3 +1,4 @@
+import { isDemo } from '../lib/demo'
 import { useCallback, useEffect, useMemo, useState } from 'react'
 import { useLocation, useParams, Link } from 'react-router-dom'
 import { useTranslation } from 'react-i18next'
@@ -101,12 +102,18 @@ export default function ListingDetail() {
   if (!listing) return <Loading />
   const unit = t(`common.${listing.unit}`)
   const farmer = names[listing.farmer_id]
+  const demo = isDemo(listing)
 
   return (
     <div className="space-y-5">
       <Link to={isOwner ? '/' : '/browse'} className="text-sm text-stone-600">← {t('common.back')}</Link>
       <Success>{msg}</Success>
       <ErrorBox error={error} />
+      {demo && (
+        <div role="note" className="rounded-xl border border-amber-300 bg-amber-50 px-4 py-3 text-sm text-amber-950">
+          <b>{t('listing.demoBadge')}:</b> {t('listing.demoNote')}
+        </div>
+      )}
 
       <div className="grid lg:grid-cols-5 gap-5">
         {/* listing info */}
@@ -153,7 +160,7 @@ export default function ListingDetail() {
             </dl>
             <div className="flex flex-wrap gap-1">{listing.delivery_options?.map((d) => <Badge key={d}>{t(`listing.${DELIVERY_KEY[d]}`)}</Badge>)}</div>
             {listing.description && <p className="text-stone-700">{listing.description}</p>}
-            {isOwner && listing.status === 'active' && (
+            {isOwner && listing.status === 'active' && !demo && (
               <Button variant="ghost" size="sm" onClick={() => window.confirm(t('listing.confirmCancel')) && act('cancel_listing', { p_listing_id: id }, t('common.saved'))}>
                  {t('listing.cancelListing')}
               </Button>
@@ -190,7 +197,7 @@ export default function ListingDetail() {
                   <thead className="text-stone-500 text-xs uppercase">
                     <tr><th className="text-start px-5 py-2">{t('deal.buyer')}</th><th className="text-end px-2">{t('common.price')}/{unit}</th>
                       <th className="text-end px-2">{t('common.quantity')}</th><th className="text-end px-2">{t('common.total')}</th>
-                      <th className="text-start px-2">{t('listing.delivery')}</th>{isOwner && listing.status === 'active' && <th className="px-5" />}</tr>
+                      <th className="text-start px-2">{t('listing.delivery')}</th>{isOwner && listing.status === 'active' && !demo && <th className="px-5" />}</tr>
                   </thead>
                   <tbody>
                     {bids.map((b, i) => {
@@ -210,7 +217,7 @@ export default function ListingDetail() {
                           <td className="text-end px-2 tabular-nums">{num(b.quantity)}</td>
                           <td className="text-end px-2 tabular-nums">{rupees(b.total_amount)}</td>
                           <td className="px-2 text-xs">{t(`listing.${DELIVERY_KEY[b.delivery_mode]}`)}{b.delivery_by ? ` · ${date(b.delivery_by)}` : ''}</td>
-                          {isOwner && listing.status === 'active' && (
+                          {isOwner && listing.status === 'active' && !demo && (
                             <td className="px-5 whitespace-nowrap">
                               <Button size="sm" onClick={() => setConfirm(b)}>{t('listing.accept')}</Button>{' '}
                               <Button size="sm" variant="ghost" onClick={() => act('reject_bid', { p_bid_id: b.id }, t('common.saved'))}>{t('listing.reject')}</Button>
@@ -241,7 +248,7 @@ export default function ListingDetail() {
             </div>
           )}
 
-          {isBuyer && open && (
+          {isBuyer && open && !demo && (
             <BidForm listing={listing} myBid={myBid} top={top} wallet={profile.wallet} unit={unit}
               onPlaced={async () => { setMsg(t('bid.placed')); await load() }} />
           )}

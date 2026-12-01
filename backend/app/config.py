@@ -26,6 +26,9 @@ ANTHROPIC_API_KEY = _get("ANTHROPIC_API_KEY")
 LLM_MODEL = _get("LLM_MODEL", "claude-opus-5-5")
 LLM_EFFORT = _get("LLM_EFFORT", "medium")
 
+# NVIDIA (text, vision and speech). Model names and limits live in ai_models.py
+NVIDIA_API_KEY = _get("NVIDIA_API_KEY")
+
 # Payments: 'sandbox' (built-in simulated gateway) or 'razorpay' (test mode)
 PAYMENT_PROVIDER = _get("PAYMENT_PROVIDER", "sandbox")
 SANDBOX_GATEWAY_SECRET = _get("SANDBOX_GATEWAY_SECRET", "dev-sandbox-secret-change-me")

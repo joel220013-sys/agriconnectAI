@@ -279,7 +279,9 @@
     "warn_permit": "Trading this crop may need a government permit or licence in your state. Check before selling.",
     "warn_toxic": "Parts of this plant are poisonous if handled or eaten wrongly. Label and handle it safely.",
     "warn_invasive": "This is an invasive species in India. Selling or moving it may be restricted.",
-    "suggestedDemo": "(Based on demo prices, not live market data — set your own price.)"
+    "suggestedDemo": "(Based on demo prices, not live market data — set your own price.)",
+    "demoBadge": "Demo",
+    "demoNote": "This is sample data, not real produce. Bidding is turned off."
   },
   "bid": {
     "place": "Place bid",
@@ -490,7 +492,13 @@
     "openForm": "Open pre-filled listing form",
     "voiceUnsupported": "Voice input is not supported in this browser. Please type.",
     "autoSpeak": "Read answers aloud",
-    "newChat": "New chat"
+    "newChat": "New chat",
+    "photo": "Check a crop photo",
+    "photoAlt": "Crop photo",
+    "a1": "What is the best price for my tomatoes?",
+    "a2": "Should I accept this bid?",
+    "a3": "How is the market for onions this week?",
+    "a4": "Which farmers have good quality rice near me?"
   },
   "notif": {
     "title": "Notifications",
@@ -639,7 +647,8 @@
     "badgeSpeakIn": "Reads aloud in {{voice}}",
     "uiEnglishOnly": "Menu in English",
     "uiShownIn": "Screens in {{lang}}",
-    "serverDown": "The voice service is not available right now. Tap the button again to use your phone's voice typing, or type instead."
+    "serverDown": "The voice service is not available right now. Tap the button again to use your phone's voice typing, or type instead.",
+    "sayAgain": "I couldn't hear that. Please say it again now."
   },
   "db": {
     "companies": {
@@ -2065,5 +2074,34 @@
         "body": "Repaying on or before due dates protects your collateral, avoids penalty interest, keeps government subventions active, and maintains good standing with lenders."
       }
     }
+  },
+  "analysis": {
+    "bid": "This bid",
+    "average": "Average",
+    "highestLowest": "Highest / lowest bid",
+    "timeLeft": "Time left",
+    "hours": "{{n}} hours",
+    "range": "Fair price range",
+    "grade": "Grade (estimate)",
+    "defects": "Visible problems",
+    "disease": "Possible disease",
+    "change7": "Change in 7 days",
+    "found": "Listings found",
+    "basedOn": "Based on",
+    "comparables": "{{n}} similar sales and bids",
+    "mandi": "Real mandi average, {{date}}",
+    "verdict_yes": "Yes",
+    "verdict_no": "No",
+    "verdict_not_enough_data": "Not enough data",
+    "trend_rising": "Rising",
+    "trend_falling": "Falling",
+    "trend_stable": "Stable",
+    "confidence_low": "Low confidence",
+    "confidence_medium": "Medium confidence",
+    "confidence_high": "High confidence",
+    "demo": "Demo data",
+    "note": "Numbers come from platform data. The final choice is yours.",
+    "photoNote": "AI estimate from a photo. It can be wrong. Ask an agriculture officer about any disease.",
+    "photoBasic": "Rough check of colour and marks only. It can be wrong."
   }
 }

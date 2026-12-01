@@ -203,6 +203,7 @@ def get_bootstrap_context(farmer_id: str) -> dict[str, Any]:
         cur.execute("""
             select distinct crop_id from listings
              where farmer_id = %s::uuid and status in ('active', 'sold')
+               and coalesce(description, '') not like '[DEMO]%%'
         """, (farmer_id,))
         listing_crops = [r["crop_id"] for r in cur.fetchall()]
 

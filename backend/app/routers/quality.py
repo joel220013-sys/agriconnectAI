@@ -21,6 +21,10 @@ async def grade(image: UploadFile = File(...), _: User = Depends(current_user)):
     img = cv2.imdecode(np.frombuffer(raw, np.uint8), cv2.IMREAD_COLOR)
     if img is None:
         raise HTTPException(400, "Could not read image")
+    return grade_image(img)
+
+
+def grade_image(img) -> dict:
     h, w = img.shape[:2]
     scale = 512 / max(h, w)
     img = cv2.resize(img, (int(w * scale), int(h * scale))) if scale < 1 else img

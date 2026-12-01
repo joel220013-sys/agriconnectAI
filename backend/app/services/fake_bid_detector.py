@@ -547,10 +547,13 @@ def _fetch_live_snapshot() -> dict[str, Any]:
             select l.*, fp.full_name as farmer_name
               from listings l
               left join profiles fp on fp.id = l.farmer_id
+             where coalesce(l.description, '') not like '[DEMO]%'
         """)
         listings = cur.fetchall()
 
-        cur.execute("select * from bids order by updated_at desc")
+        # sample ([DEMO]) bids are not real behaviour, so they are never scored
+        cur.execute("""select b.* from bids b join listings l on l.id = b.listing_id
+                        where coalesce(l.description, '') not like '[DEMO]%' order by b.updated_at desc""")
         bids = cur.fetchall()
 
         cur.execute("select * from bid_events order by created_at asc, id asc")

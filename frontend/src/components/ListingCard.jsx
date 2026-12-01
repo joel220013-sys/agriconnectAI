@@ -1,3 +1,4 @@
+import { isDemo } from '../lib/demo'
 import { Link } from 'react-router-dom'
 import { useTranslation } from 'react-i18next'
 import { Badge } from './ui'
@@ -18,6 +19,7 @@ export default function ListingCard({ l, flash }) {
         <div className="absolute top-2 start-2 flex gap-1">
           <Badge tone={STATUS_TONE[l.status]}>{l.status === 'active' && <span className="live-dot">●</span>}{t(`listing.status_${l.status}`)}</Badge>
           <Badge tone="stone">{t('listing.grade')} {l.quality_grade}</Badge>
+          {isDemo(l) && <Badge tone="amber">{t('listing.demoBadge')}</Badge>}
         </div>
       </div>
       <div className="p-4">

@@ -61,5 +61,6 @@ def health():
     with pool.connection() as conn:
         conn.execute("select 1")
     return {"status": "ok", "ai_agent": "claude" if config.ANTHROPIC_API_KEY else "offline-basic",
+            "nvidia": bool(config.NVIDIA_API_KEY),
             "payments": config.PAYMENT_PROVIDER,
             "voice": "bhashini" if config.BHASHINI_API_KEY else "sarvam" if config.SARVAM_API_KEY else "browser"}

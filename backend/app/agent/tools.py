@@ -143,7 +143,7 @@ def run_tool(name: str, args: dict, uid: str, role: str) -> tuple[str, dict | No
             cur.execute("""select l.id, c.name_en as crop, l.quantity, l.unit, l.quality_grade, l.expected_price,
                                   l.min_price, l.highest_bid, l.bid_count, l.district, l.state, l.harvest_date
                              from listings l join crops c on c.id = l.crop_id
-                            where l.status = 'active'
+                            where l.status = 'active' and coalesce(l.description, '') not like '[DEMO]%%'
                               and (%(crop)s::text is null or l.crop_id = %(crop)s)
                               and (%(district)s::text is null or lower(l.district) = lower(%(district)s))
                             order by l.created_at desc limit 15""",

@@ -43,6 +43,16 @@ def current_user(creds: HTTPAuthorizationCredentials | None = Depends(_bearer)) 
     return User(id=claims["sub"], role=row["role"], full_name=row["full_name"], language=row["preferred_language"])
 
 
+def optional_user_id(creds: HTTPAuthorizationCredentials | None = Depends(_bearer)) -> str | None:
+    """The caller's id when they are logged in; None otherwise (for pages that also work without login)."""
+    if creds is None:
+        return None
+    try:
+        return _decode(creds.credentials)["sub"]
+    except (HTTPException, KeyError):
+        return None
+
+
 def require_role(*roles: str):
     def dep(user: User = Depends(current_user)) -> User:
         if user.role not in roles and user.role != "admin":

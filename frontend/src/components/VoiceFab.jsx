@@ -8,6 +8,8 @@ import { autoReadEnabled, setAutoRead, speak, stopSpeaking } from '../lib/voice'
 import { useVoiceInput } from '../lib/useVoiceInput'
 import { useAuth } from '../context/AuthContext'
 import SpeakButton from './SpeakButton'
+import AnalysisCard, { ListingLinks } from './AnalysisCard'
+import PhotoButton, { photoForm } from './PhotoButton'
 import { ErrorBox } from './ui'
 
 export function MicIcon({ size = 22 }) {
@@ -36,16 +38,20 @@ export default function VoiceFab() {
   const [autoRead, setAuto] = useState(autoReadEnabled())
   const panel = useRef(null)
 
-  const ask = async (q) => {
+  const run = async (q, request) => {
     setBusy(true); setError(null); setTurn({ q })
     try {
-      const r = await api('/agent/chat', { method: 'POST', body: { message: q, conversation_id: conv, language: lang, voice: true } })
+      const r = await request()
       setConv(r.conversation_id)
       const aLang = r.reply_language || lang
-      setTurn({ q, a: r.reply, aLang, actions: r.actions || [] })
-      speak(r.reply, lang, { textLang: aLang })
+      setTurn({ q, a: r.reply, aLang, actions: r.actions || [], analysis: r.analysis })
+      speak(r.reply, aLang, { textLang: aLang })      // in the language the user spoke
     } catch (e) { setError(e) } finally { setBusy(false) }
   }
+  const ask = (q) => run(q, () => api('/agent/chat', {
+    method: 'POST', body: { message: q, conversation_id: conv, language: lang, voice: true }, timeout: 90000 }))
+  const askPhoto = (file) => run(t('assistant.photoAlt'), async () => api('/agent/ask', {
+    method: 'POST', form: await photoForm(file, { language: lang, conversation: conv }), timeout: 90000 }))
   const mic = useVoiceInput(lang, { onFinal: ask })
   const close = () => { mic.stop(); stopSpeaking(); setOpen(false) }
 
@@ -69,7 +75,7 @@ export default function VoiceFab() {
 
   if (pathname.startsWith('/assistant') || !profile) return null
 
-  const starters = profile.role === 'buyer' ? ['q1', 'q5', 'q6'] : ['q1', 'q2', 'q4']
+  const starters = profile.role === 'buyer' ? ['a4', 'a3', 'q5'] : ['a1', 'a2', 'a3']
   const status = mic.listening ? t('voice.listening') : (mic.working || busy) ? t('voice.thinking') : t('voice.tapToSpeak')
 
   return (
@@ -100,14 +106,20 @@ export default function VoiceFab() {
                 <MicIcon size={48} />
               </button>
               <p className="mt-3 font-semibold text-stone-900" aria-live="polite">{status}</p>
+              <div className="mt-3 inline-flex items-center gap-2 text-sm text-stone-600">
+                <PhotoButton onPhoto={askPhoto} disabled={busy || mic.listening || mic.working} className="w-12 h-12" />
+                {t('assistant.photo')}
+              </div>
               {(mic.interim || turn?.q) && <p className="mt-1 text-stone-600">“{mic.listening ? mic.interim : turn?.q || mic.interim}”</p>}
             </div>
 
             {turn?.a && (
               <div className="mx-5 mb-4 rounded-2xl bg-green-50 border border-green-200 p-4" aria-live="polite">
                 <p className="text-stone-900 whitespace-pre-wrap">{turn.a}</p>
+                <AnalysisCard a={turn.analysis} />
                 <div className="flex flex-wrap items-center gap-2 mt-3">
                   <SpeakButton text={turn.a} textLang={turn.aLang} compact />
+                  <ListingLinks actions={turn.actions} onOpen={close} />
                   {turn.actions.filter((a) => a.type === 'open_listing_form').map((a, i) => (
                     <button key={i} onClick={() => { close(); nav('/sell', { state: { prefill: a.prefill } }) }}
                       className="rounded-full bg-green-800 text-white text-sm font-semibold px-4 py-2 hover:bg-green-900">{t('voice.openForm')}</button>
