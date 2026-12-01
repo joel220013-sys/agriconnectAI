@@ -117,6 +117,8 @@ tbody tr:hover { background-color: #f8faf7; }
 @media (max-width: 639px) {
   .app-header-inner { min-height: 60px; }
   .account-chip { padding: .25rem .5rem; font-size: .75rem; }
+  .app-header-inner { padding-inline: .75rem; column-gap: .5rem; }
+  .brand-lockup span { font-size: .95rem; }
   .mobile-top-nav .nav-link { min-height: 34px; padding: .4rem .65rem; font-size: .75rem; }
 }
 @media (min-width: 1280px) {

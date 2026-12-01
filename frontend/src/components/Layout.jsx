@@ -24,6 +24,7 @@ const ICON_PATHS = {
   shield: 'M12 3l8 3v6c0 5-3.5 8-8 9-4.5-1-8-4-8-9V6z',
   user: 'M12 12a4 4 0 1 0 0-8 4 4 0 0 0 0 8zM4 21c1-4 4-6 8-6s7 2 8 6',
   grid: 'M4 4h7v7H4zM13 4h7v7h-7zM4 13h7v7H4zM13 13h7v7h-7z',
+  group: 'M9 11a3 3 0 1 0 0-6 3 3 0 0 0 0 6zM16 11a2.5 2.5 0 1 0 0-5M3 20c.8-3.5 3.2-5 6-5s5.2 1.5 6 5M15.5 15c2.8 0 4.7 1.6 5.5 5',
 }
 export function NavIcon({ name, size = 20 }) {
   return (
@@ -38,11 +39,11 @@ const ITEMS = {
   '/market': ['nav.market', 'chart'], '/india-prices': ['nav.indiaPrices', 'live'], '/machinery': ['nav.machinery', 'tractor'],
   '/land': ['nav.land', 'land'], '/store': ['nav.store', 'bag'], '/rewards': ['nav.rewards', 'gift'],
   '/assistant': ['nav.assistant', 'chat'], '/browse': ['nav.browse', 'search'], '/wallet': ['nav.wallet', 'wallet'],
-  '/admin': ['nav.admin', 'shield'], '/profile': ['nav.profile', 'user'],
+  '/admin': ['nav.admin', 'shield'], '/profile': ['nav.profile', 'user'], '/agricollect': ['nav.agricollect', 'group'],
 }
 const NAV = {
-  farmer: ['/', '/sell', '/deals', '/market', '/india-prices', '/machinery', '/land', '/store', '/rewards', '/assistant'],
-  buyer: ['/', '/browse', '/deals', '/wallet', '/market', '/india-prices', '/land', '/assistant'],
+  farmer: ['/', '/sell', '/deals', '/agricollect', '/market', '/india-prices', '/machinery', '/land', '/store', '/rewards', '/assistant'],
+  buyer: ['/', '/browse', '/deals', '/agricollect', '/wallet', '/market', '/india-prices', '/land', '/assistant'],
   admin: ['/admin', '/market', '/india-prices', '/browse', '/land'],
 }
 // phone bottom bar: the most-used pages + "More" (everything else, in big tiles)

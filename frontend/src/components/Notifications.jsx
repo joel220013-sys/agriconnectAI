@@ -49,6 +49,7 @@ export default function Notifications() {
     }
     const d = n.data || {}
     if (d.listing_id && ['bid', 'outbid', 'listing_closed', 'bid_rejected', 'message'].includes(n.type)) nav(`/listing/${d.listing_id}`)
+    else if (d.agricollect_group_id) nav('/agricollect?tab=groups')
     else if (d.transaction_id) nav('/deals')
     else if (d.order_id) nav('/store?tab=orders')
     else if (n.type === 'reward') nav('/rewards')

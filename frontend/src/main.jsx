@@ -35,6 +35,7 @@ const IndiaPrices = lazy(() => import('./pages/IndiaPrices'))
 const Assistant = lazy(() => import('./pages/Assistant'))
 const Profile = lazy(() => import('./pages/Profile'))
 const Admin = lazy(() => import('./pages/admin/Admin'))
+const AgriCollect = lazy(() => import('./pages/agricollect/AgriCollect'))
 
 function Home() {
   const { role } = useAuth()
@@ -105,6 +106,7 @@ function App() {
           <Route path="rewards" element={<Only roles={['farmer']}><Rewards /></Only>} />
           <Route path="store" element={<Only roles={['farmer']}><Store /></Only>} />
           <Route path="machinery" element={<AgriMachine />} />
+          <Route path="agricollect" element={<Only roles={['farmer', 'buyer']}><AgriCollect /></Only>} />
           <Route path="land" element={<LandMarketplace />} />
           <Route path="land/buy" element={<BuyLand />} />
           <Route path="land/sell" element={<SellLand />} />
