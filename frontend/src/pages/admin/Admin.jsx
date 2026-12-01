@@ -28,7 +28,7 @@ export default function Admin() {
   return (
     <div className="space-y-4">
       <PageTitle>{t('admin.title')}</PageTitle>
-      <div className="flex gap-2 overflow-x-auto pb-1">
+      <div className="flex gap-2 flex-wrap">
         {TABS.map((k) => (
           <button key={k} onClick={() => setTab(k)}
             className={`px-4 py-2 rounded-xl font-semibold whitespace-nowrap ${tab === k ? 'bg-green-800 text-white' : 'bg-white border border-stone-200 text-stone-700 hover:bg-stone-50'}`}>

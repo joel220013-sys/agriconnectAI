@@ -356,3 +356,23 @@ tbody tr:hover { background-color: #f5f6ed; }
   .page-title { align-items: flex-start; }
   .listing-card > div:first-child { min-height: 132px; }
 }
+
+/* ---- UX pass: menus with icons, compact page banners (content first) ---- */
+.nav-link { gap: .4rem; }
+.mobile-nav-link { gap: .15rem; min-height: 54px; font-size: .7rem; }
+.photo-banner { min-height: 0; margin-bottom: 1rem; border-radius: 16px; }
+.photo-banner-content { align-items: center; padding: 18px 24px; gap: 16px; }
+.photo-banner-label { margin-bottom: 4px; }
+.photo-banner h1 { font-size: clamp(1.3rem, 2.3vw, 1.75rem); letter-spacing: -.03em; }
+.photo-banner-detail { margin-top: 4px; font-size: .85rem; }
+@media (max-width: 640px) {
+  .photo-banner { border-radius: 14px; margin-bottom: .85rem; }
+  .photo-banner-content { padding: 14px 16px; gap: 10px; }
+  .photo-banner-label, .photo-banner-detail { display: none; }
+}
+/* dashboard welcome banners: compact, so the numbers are visible without scrolling */
+.farmer-dashboard-hero, .buyer-dashboard-hero { min-height: 0; padding: 18px 24px; margin-bottom: 16px; }
+@media (max-width: 640px) {
+  .farmer-dashboard-hero, .buyer-dashboard-hero { min-height: 0; padding: 16px; gap: 10px; }
+  .farmer-dashboard-hero .eyebrow, .buyer-dashboard-hero .eyebrow { display: none; }
+}

@@ -18,7 +18,7 @@ export default function LandNavBar({ savedCount = 0, compareCount = 0, onOpenCom
 
   return (
     <div className="flex flex-wrap items-center justify-between gap-2 pb-1">
-      <nav className="flex gap-2 overflow-x-auto max-w-full pb-1" aria-label={t('land.title')}>
+      <nav className="flex gap-2 flex-wrap max-w-full" aria-label={t('land.title')}>
         {LINKS.map(([to, key, icon]) => {
           const active = pathname === to
           return (

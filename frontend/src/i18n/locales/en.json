@@ -76,7 +76,10 @@
     "notifications": "Notifications",
     "indiaPrices": "Live India Prices",
     "machinery": "AgriMachine",
-    "land": "AgriLand"
+    "land": "AgriLand",
+    "more": "More",
+    "allPages": "All pages",
+    "main": "Main menu"
   },
   "landing": {
     "hero": "Your crop. Your price.",

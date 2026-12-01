@@ -100,6 +100,16 @@ def browser_page(pw, u, path, fake_media=False):
     pg = ctx.new_page()
     errors = []
     pg.on("pageerror", lambda e: errors.append(str(e)))
+
+    def english(route, request):   # the test reads English labels; don't depend on the account's saved language
+        try:
+            r = route.fetch(); body = r.json()
+            for x in (body if isinstance(body, list) else [body]):
+                x["preferred_language"] = "en"
+            route.fulfill(response=r, json=body)
+        except Exception:   # browser already closing at the end of a test step
+            pass
+    pg.route("**/rest/v1/profiles?select=*&id=eq.*", english)
     pg.goto(WEB + "/login")
     pg.evaluate("([k, v]) => { localStorage.setItem(k, v); localStorage.setItem('lang', 'en') }",
                 [f"sb-{REF}-auth-token", json.dumps(u["session"])])
@@ -125,7 +135,7 @@ def main():
     print("\n3. Farmer lists a crop")
     p0 = points(F)
     today_listings = len(rest(F, "GET", "reward_ledger", params={"farmer_id": f"eq.{F['id']}", "rule_code": "eq.listing_created",
-                                                                   "created_at": f"gte.{dt.date.today().isoformat()}", "select": "id"})[1])
+                                                                   "created_at": f"gte.{dt.datetime.now(dt.timezone(dt.timedelta(hours=5, minutes=30))).date().isoformat()}T00:00:00+05:30", "select": "id"})[1])
     end = (dt.datetime.now(dt.timezone.utc) + dt.timedelta(days=2)).isoformat()
     base = {"farmer_id": F["id"], "crop_id": "tomato", "quantity": 10, "unit": "quintal", "quality_grade": "A",
             "expected_price": 2000, "min_price": 1500, "delivery_options": ["farm_pickup", "mandi_handover"],

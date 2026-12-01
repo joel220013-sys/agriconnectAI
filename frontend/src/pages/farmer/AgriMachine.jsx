@@ -185,7 +185,7 @@ export default function AgriMachine() {
       />
 
       {/* Farmer Portal AgriMachine Navigation */}
-      <nav className="flex gap-2 overflow-x-auto max-w-full pb-1" aria-label={t('machine.title')}>
+      <nav className="flex flex-wrap gap-2 max-w-full" aria-label={t('machine.title')}>
         {[...RENTER_TABS, ...OWNER_TABS].map((k) => {
           const isOwnerTab = OWNER_TABS.includes(k)
           const active = tab === k
@@ -336,7 +336,7 @@ export default function AgriMachine() {
                 <span>{t('machine.availableOnly')}</span>
               </label>
             </div>
-            <div className="flex gap-2 overflow-x-auto max-w-full pb-1">
+            <div className="flex flex-wrap gap-2 max-w-full">
               <button
                 type="button"
                 onClick={() => setCat('')}

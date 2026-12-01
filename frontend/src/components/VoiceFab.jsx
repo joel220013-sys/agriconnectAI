@@ -57,9 +57,18 @@ export default function VoiceFab() {
     return () => window.removeEventListener('keydown', onKey)
   })
 
+  const openAndListen = () => { setOpen(true); setTurn(null); setError(null); mic.start() }
+  // the header "Speak" button (laptops) opens this same panel
+  const openRef = useRef(openAndListen)
+  openRef.current = openAndListen
+  useEffect(() => {
+    const h = () => openRef.current()
+    window.addEventListener('agri:voice', h)
+    return () => window.removeEventListener('agri:voice', h)
+  }, [])
+
   if (pathname.startsWith('/assistant') || !profile) return null
 
-  const openAndListen = () => { setOpen(true); setTurn(null); setError(null); mic.start() }
   const starters = profile.role === 'buyer' ? ['q1', 'q5', 'q6'] : ['q1', 'q2', 'q4']
   const status = mic.listening ? t('voice.listening') : (mic.working || busy) ? t('voice.thinking') : t('voice.tapToSpeak')
 
@@ -67,7 +76,7 @@ export default function VoiceFab() {
     <>
       {!open && (
         <button onClick={openAndListen} aria-label={t('voice.fabLabel')}
-          className="fixed end-4 bottom-20 xl:bottom-6 z-40 inline-flex items-center gap-2 rounded-full bg-amber-400 text-stone-900 font-bold ps-4 pe-5 h-14 shadow-lg shadow-stone-900/15 hover:bg-amber-300 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-green-800">
+          className="lg:hidden fixed end-4 bottom-24 z-40 inline-flex items-center gap-2 rounded-full bg-amber-400 text-stone-900 font-bold ps-4 pe-5 h-14 shadow-lg shadow-stone-900/15 hover:bg-amber-300 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-green-800">
           <MicIcon /> {t('voice.fab')}
         </button>
       )}

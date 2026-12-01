@@ -51,7 +51,14 @@ export default function Market() {
     <div className="space-y-5">
       <PhotoBanner image="/images/produce-market.png" label={t('landing.featuresEyebrow')} title={t('market.title')} className="market-banner" />
       <ErrorBox error={error} />
-      <div className="flex gap-2 overflow-x-auto pb-1" role="tablist" aria-label={t('market.selectCrop')}>
+      {/* phones: one dropdown instead of many rows of crop buttons */}
+      <label className="sm:hidden block">
+        <span className="block text-sm font-medium text-stone-700 mb-1">{t('market.selectCrop')}</span>
+        <select className={inputCls} value={crop} onChange={(e) => setCrop(e.target.value)}>
+          {crops.map((c) => <option key={c.id} value={c.id}>{cropName(c.id)}</option>)}
+        </select>
+      </label>
+      <div className="hidden sm:flex gap-2 flex-wrap" role="tablist" aria-label={t('market.selectCrop')}>
         {crops.map((c) => (
           <button key={c.id} role="tab" aria-selected={crop === c.id} onClick={() => setCrop(c.id)}
             className={`px-3 py-2 rounded-full border whitespace-nowrap font-medium ${crop === c.id ? 'bg-green-700 text-white border-green-700' : 'bg-white border-stone-300'}`}>

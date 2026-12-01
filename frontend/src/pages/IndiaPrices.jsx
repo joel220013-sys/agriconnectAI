@@ -230,7 +230,7 @@ export default function IndiaPrices() {
               </span>
             )}
           </div>
-          <div className="flex gap-2 overflow-x-auto pb-1.5" role="listbox" aria-label={t('indiaPrices.searchCommodity')}>
+          <div className="flex flex-wrap gap-2 max-h-32 overflow-y-auto pb-1" role="listbox" aria-label={t('indiaPrices.searchCommodity')}>
             {matchingCrops.length === 0 ? (
               <span className="text-sm text-stone-500 py-1">{t('listing.noCropMatch')}</span>
             ) : matchingCrops.map((c) => {

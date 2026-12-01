@@ -57,7 +57,7 @@ export default function Store() {
               <div className="grid grid-cols-2 lg:grid-cols-4 gap-3">{recommended.map((p) => <ProductCard key={p.id} p={p} onAdd={add} onCompare={toggleCompare} comparing={compare.includes(p.id)} />)}</div>
             </section>
           )}
-          <div className="flex gap-2 overflow-x-auto pb-1">
+          <div className="flex gap-2 flex-wrap">
             <button onClick={() => setCat('')} className={`px-3 py-1.5 rounded-full border whitespace-nowrap ${!cat ? 'bg-green-700 text-white border-green-700' : 'bg-white'}`}>{t('common.all')}</button>
             {CATS.map((c) => <button key={c} onClick={() => setCat(c)} className={`px-3 py-1.5 rounded-full border whitespace-nowrap ${cat === c ? 'bg-green-700 text-white border-green-700' : 'bg-white'}`}>{t(`store.cat_${c}`)}</button>)}
           </div>
