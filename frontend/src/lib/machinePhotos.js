@@ -65,7 +65,9 @@ export const MACHINE_PHOTOS = {
 
 /** Photo for a machine: the owner's own photo, else a labelled real sample photo of that machine type. */
 export function machinePhoto(m) {
-  if (m?.photos?.[0]) return { src: m.photos[0], sample: false }
+  // the bundled drawings (/images/machinery/*.svg) are placeholders, not photos of the owner's machine
+  const own = (m?.photos || []).find((p) => p && !p.startsWith('/images/machinery/'))
+  if (own) return { src: own, sample: false }
   const p = MACHINE_PHOTOS[m?.category] || MACHINE_PHOTOS.other
   return { src: p.src, sample: true, credit: `Photo: ${p.author}, ${p.license}, Wikimedia Commons` }
 }
