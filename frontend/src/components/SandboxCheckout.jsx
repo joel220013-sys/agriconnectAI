@@ -74,7 +74,7 @@ export default function SandboxCheckout({ order, merchant = 'AgriConnect AI', su
         {/* left: merchant + amount + methods */}
         <aside className="sm:w-[300px] shrink-0 bg-gradient-to-br from-[#0b3d2e] to-[#14532d] text-white flex flex-col">
           <div className="p-5 flex items-start gap-3">
-            <img src="/favicon.svg" alt="" className="w-11 h-11 rounded-xl bg-white/10 p-1" />
+            <img src="/logo-192.png" alt="" className="w-11 h-11 rounded-xl bg-white/10 p-1" />
             <div className="min-w-0 flex-1">
               <div className="font-bold truncate">{merchant}</div>
               <div className="text-xs text-green-100">{subtitle}</div>

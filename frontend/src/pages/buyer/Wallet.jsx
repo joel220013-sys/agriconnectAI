@@ -65,7 +65,7 @@ export default function Wallet() {
       <Modal open={!!receipt} onClose={() => setReceipt(null)} title={t('wallet.receipt')}>
         {receipt && (
           <div className="space-y-2 text-sm" id="receipt">
-            <div className="text-center"><img src="/favicon.svg" alt="" className="w-10 h-10 mx-auto" /><b>{t('app.name')}</b></div>
+            <div className="text-center"><img src="/logo-192.png" alt="" className="w-10 h-10 mx-auto" /><b>{t('app.name')}</b></div>
             <Row k={t('wallet.receiptNo')} v={<span className="ref">{receipt.receipt_no}</span>} />
             <Row k={t('common.date')} v={<span className="ref">{dateTime(receipt.created_at)}</span>} />
             <Row k={t('common.status')} v={t(`wallet.type_${receipt.entry_type}`)} />

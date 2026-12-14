@@ -57,7 +57,7 @@ function PublicShell({ children }) {
       <header className="app-header sticky top-0 z-30">
         <div className="max-w-7xl mx-auto px-4 sm:px-6 h-16 flex items-center justify-between gap-3">
           <Link to="/" className="brand-lockup flex items-center gap-2.5 font-bold">
-            <img src="/favicon.svg" alt="" className="w-8 h-8" />
+            <img src="/logo-192.png" alt="" className="w-8 h-8" />
             <span>{t('app.name')}</span>
           </Link>
           <div className="flex items-center gap-2 sm:gap-3">

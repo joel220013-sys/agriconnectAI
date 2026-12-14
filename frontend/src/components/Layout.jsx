@@ -103,7 +103,7 @@ export default function Layout() {
       {/* desktop: dark sidebar with every page, grouped */}
       <aside className="app-sidebar hidden lg:flex" aria-label={t('nav.main')}>
         <Link to="/" className="sidebar-brand">
-          <img src="/favicon.svg" alt="" />
+          <img src="/logo-192.png" alt="" />
           <span>{t('app.name')}<small>{t(`auth.${role}`, role)}</small></span>
         </Link>
         <nav className="sidebar-nav">
@@ -128,7 +128,7 @@ export default function Layout() {
         <header className="app-header">
           <div className="app-header-inner max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 flex items-center gap-x-3">
             <Link to="/" className="brand-lockup lg:hidden flex items-center gap-2 font-extrabold shrink-0">
-              <img src="/favicon.svg" alt="" className="w-8 h-8" />
+              <img src="/logo-192.png" alt="" className="w-8 h-8" />
               <span className="hidden min-[400px]:inline">{t('app.name')}</span>
             </Link>
             {current && (

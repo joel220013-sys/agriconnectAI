@@ -89,7 +89,7 @@ export default function Landing() {
       <header className={`lp-header ${scrolled ? 'is-scrolled' : ''}`}>
         <div className="lp-container h-[72px] flex items-center justify-between gap-3">
           <Link to="/" className="lp-brand shrink-0">
-            <img src="/favicon.svg" alt="" />
+            <img src="/logo-192.png" alt="" />
             <span className="hidden min-[380px]:inline">{t('app.name')}</span>
           </Link>
           <nav className="flex items-center gap-1 sm:gap-2" aria-label={t('landing.publicNav')}>
@@ -302,7 +302,7 @@ export default function Landing() {
 
       <footer className="lp-footer">
         <div className="lp-container flex flex-col sm:flex-row sm:items-center justify-between gap-4">
-          <div className="lp-brand"><img src="/favicon.svg" alt="" />{t('app.name')}</div>
+          <div className="lp-brand"><img src="/logo-192.png" alt="" />{t('app.name')}</div>
           <div className="flex flex-wrap gap-x-5 gap-y-2 font-semibold">
             <Link to="/market">{t('nav.market')}</Link>
             <Link to="/india-prices">{t('nav.indiaPrices')}</Link>
