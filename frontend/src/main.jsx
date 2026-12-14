@@ -27,6 +27,7 @@ const SellLand = lazy(() => import('./pages/land/SellLand'))
 const RentLand = lazy(() => import('./pages/land/RentLand'))
 const LeaseLand = lazy(() => import('./pages/land/LeaseLand'))
 const LandDetail = lazy(() => import('./pages/land/LandDetail'))
+const VerifyBuyer = lazy(() => import('./pages/land/VerifyBuyer'))
 const BuyerDashboard = lazy(() => import('./pages/buyer/BuyerDashboard'))
 const Browse = lazy(() => import('./pages/buyer/Browse'))
 const Wallet = lazy(() => import('./pages/buyer/Wallet'))
@@ -116,6 +117,7 @@ function App() {
           <Route path="land/sell" element={<SellLand />} />
           <Route path="land/rent" element={<RentLand />} />
           <Route path="land/lease" element={<LeaseLand />} />
+          <Route path="land/verify" element={<VerifyBuyer />} />
           <Route path="land/:id" element={<LandDetail />} />
           <Route path="browse" element={<Browse />} />
           <Route path="wallet" element={<Only roles={['buyer']}><Wallet /></Only>} />

@@ -41,11 +41,28 @@ def otp_login(phone: str) -> dict:
     return r.json()
 
 
+def verify_via_api(f_hdr: dict, a_hdr: dict, owner_id: str, pid: str) -> None:
+    """Land verification steps through the API (papers registered with placeholder paths)."""
+    def doc(doc_type):
+        httpx.post(f"{API}/land/properties/{pid}/documents", headers=f_hdr, timeout=30, json={
+            "doc_type": doc_type, "doc_label": f"Test {doc_type}", "storage_path": f"{owner_id}/{pid}/test-{doc_type}.pdf"}).raise_for_status()
+    for d in ("rtc_pahani", "ownership_deed", "encumbrance_certificate", "survey_sketch"):
+        doc(d)
+    decl = {"is_owner": True, "no_dispute": True, "family_consent": True, "info_true": True}
+    httpx.post(f"{API}/land/properties/{pid}/verification/submit", headers=f_hdr, json={"declarations": decl}, timeout=30).raise_for_status()
+    httpx.post(f"{API}/land/admin/verify", headers=a_hdr, json={"property_id": pid, "verification_status": "documents_reviewed"}, timeout=30).raise_for_status()
+    doc("survey_report")
+    httpx.post(f"{API}/land/properties/{pid}/verification/survey", headers=f_hdr, timeout=30,
+               json={"survey_reference": "SR-TEST-1", "survey_office": "Taluk survey office"}).raise_for_status()
+    httpx.post(f"{API}/land/admin/verify", headers=a_hdr, json={"property_id": pid, "verification_status": "site_inspection_completed"}, timeout=30).raise_for_status()
+
+
 def run() -> None:
     farmer = otp_login("919999999991")
     buyer = otp_login("919999999992")
     admin = otp_login("919999999990")
     f_hdr = {"Authorization": f"Bearer {farmer['access_token']}"}
+    a_hdr = {"Authorization": f"Bearer {admin['access_token']}"}
 
     created_prop_ids = []
     try:
@@ -127,16 +144,22 @@ def run() -> None:
             # Step 6: Review & Publish
             f_pg.wait_for_selector("text=Pandavapura 3-Acre Red Soil Sale Plot", timeout=10000)
             f_pg.get_by_role("button", name="Publish Listing Now").click()
-            f_pg.wait_for_selector("text=Your land listing is now published!", timeout=20000)
+            # a new listing opens its page so the owner can upload papers for verification
+            f_pg.wait_for_selector("text=Land verification", timeout=20000)
+            f_pg.wait_for_selector("text=Submit for verification", timeout=10000)
             assert not f_errs, f_errs
             f_ctx.close()
-            print("  PASS Farmer completed 6-step Sell Land wizard and published listing")
+            print("  PASS Farmer completed the Sell Land wizard and landed on the verification steps")
 
             # Fetch farmer's new listing property_id for cleanup
             mine = httpx.get(f"{API}/land/listings?mine_only=true", headers=f_hdr, timeout=30).json()
             for x in mine:
                 if x["property_id"] not in created_prop_ids and "Pandavapura" in x["title"]:
                     created_prop_ids.append(x["property_id"])
+
+            # buyers only see verified land: verify all three test properties through the API
+            for pid in created_prop_ids:
+                verify_via_api(f_hdr, a_hdr, farmer["user"]["id"], pid)
 
             # 2. Buyer browses Buy / Rent / Lease, Detail, Favourites, Compare, Dashboard, Kannada
             b_ctx = browser.new_context(viewport={"width": 1366, "height": 900})

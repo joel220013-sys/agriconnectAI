@@ -16,6 +16,7 @@ import httpx
 
 from .. import config
 from ..db import service_tx
+from . import land_trust as trust
 from .land_handover import party_can_view_document
 
 LISTING_TYPES = ("sale", "rent", "lease")
@@ -24,6 +25,7 @@ VERIFICATION_STATUSES = (
     "documents_submitted",
     "under_review",
     "documents_reviewed",
+    "survey_submitted",
     "site_inspection_completed",
     "rejected",
 )
@@ -167,6 +169,7 @@ def _serialize_listing(row: dict[str, Any], viewer_id: str | None, is_admin: boo
         "is_flagged": bool(row.get("is_flagged")),
         "flag_reason": row.get("flag_reason"),
         "verification_status": ver_status,
+        "is_verified_land": ver_status == trust.VERIFIED,
         "verification_note": row.get("verification_note") if privileged else None,
         "documents_count": int(row.get("documents_count") or 0),
         "is_saved": lid in saved_ids,
@@ -206,6 +209,8 @@ def list_listings(
             conds.append("l.status <> 'removed'")
         else:
             conds.append("l.status = 'active'")
+            # other users only ever see land that passed all verification steps
+            conds.append(f"pv.verification_status = '{trust.VERIFIED}'")
     if listing_type and listing_type in LISTING_TYPES:
         conds.append("l.listing_type = %s")
         params.append(listing_type)
@@ -308,6 +313,16 @@ def get_listing_detail(listing_id: str, viewer_id: str, is_admin: bool) -> dict[
         if not row:
             return None
 
+        privileged = is_admin or str(row["owner_id"]) == viewer_id
+        if not privileged and row.get("verification_status") != trust.VERIFIED:
+            # unverified land is hidden, except from someone already in a conversation or deal about it
+            cur.execute("""select 1 from land_enquiries where listing_id = %(l)s::uuid and requester_id = %(u)s::uuid
+                           union all
+                           select 1 from land_agreements where listing_id = %(l)s::uuid and party_id = %(u)s::uuid
+                           limit 1""", {"l": listing_id, "u": viewer_id})
+            if not cur.fetchone():
+                return None
+
         cur.execute("select 1 from saved_properties where user_id = %s::uuid and listing_id = %s::uuid", (viewer_id, listing_id))
         saved_ids = {listing_id} if cur.fetchone() else set()
 
@@ -329,8 +344,10 @@ def get_listing_detail(listing_id: str, viewer_id: str, is_admin: bool) -> dict[
                 "file_size_bytes": d["file_size_bytes"],
                 "created_at": _s(d["created_at"]),
             } for d in cur.fetchall()]
+            item["verification"] = trust.verification_detail(cur, str(row["property_id"]))
         else:
             item["documents"] = []
+            item["verification"] = None
 
         # Also list other active arrangements linked to the same physical property
         cur.execute("""
@@ -382,6 +399,7 @@ def create_property_and_listing(data: dict[str, Any], owner_id: str) -> dict[str
                 raise ValueError("Referenced property not found")
             if str(ex["owner_id"]) != owner_id:
                 raise PermissionError("You do not own that property")
+            trust.check_location_lock(cur, prop_id, data)
             cur.execute("""
                 update land_properties set
                   title = %s, state = %s, district = %s, village = %s, landmark = %s,
@@ -510,6 +528,8 @@ def update_listing(listing_id: str, data: dict[str, Any], user_id: str, is_admin
                     values (%s::uuid, %s::uuid, %s, %s)
                 """, (prop_id, str(row["owner_id"]), url, idx))
 
+        if prop_fields and not is_admin:
+            trust.check_location_lock(cur, prop_id, prop_fields)
         if prop_fields:
             sets = ", ".join(f"{k} = %s" for k in prop_fields)
             cur.execute(f"update land_properties set {sets} where id = %s::uuid", [*prop_fields.values(), prop_id])
@@ -583,19 +603,9 @@ def register_document(property_id: str, doc_type: str, doc_label: str, storage_p
             returning *
         """, (property_id, user_id, doc_type, doc_label.strip(), storage_path, mime_type, file_size_bytes))
         doc = cur.fetchone()
-
-        # Transition from not_submitted -> documents_submitted cleanly (never declare legally verified!)
-        cur.execute("""
-            insert into property_verification (property_id, verification_status)
-            values (%s::uuid, 'documents_submitted')
-            on conflict (property_id) do update set
-              verification_status = case
-                when property_verification.verification_status in ('not_submitted', 'rejected') then 'documents_submitted'
-                else property_verification.verification_status
-              end
-            returning verification_status
-        """, (property_id,))
-        vstatus = cur.fetchone()["verification_status"]
+        # Uploading does not change the status: the owner submits for verification once every paper is there
+        # (services/land_trust.py), and only staff can mark land as checked or verified.
+        vstatus = trust.verification_detail(cur, property_id)["status"]
 
     return {
         "id": str(doc["id"]),
@@ -617,11 +627,15 @@ def get_document_signed_url(doc_id: str, user_id: str, is_admin: bool) -> dict[s
         raise ValueError("Document not found")
     if not is_admin and str(doc["owner_id"]) != user_id and not party_ok:
         raise PermissionError("Access denied: ownership documents are private")
+    return {"signed_url": sign_private_path(doc["storage_path"]), "doc_label": doc["doc_label"]}
 
+
+def sign_private_path(storage_path: str) -> str:
+    """A 2-minute link to a file in the private land-documents bucket (callers check access first)."""
     svc_key = os.environ.get("SUPABASE_SERVICE_ROLE_KEY", "").strip()
     if not svc_key:
         raise RuntimeError("Document signing unavailable")
-    url = f"{config.SUPABASE_URL}/storage/v1/object/sign/land-documents/{doc['storage_path'].lstrip('/')}"
+    url = f"{config.SUPABASE_URL}/storage/v1/object/sign/land-documents/{storage_path.lstrip('/')}"
     resp = httpx.post(
         url,
         headers={"apikey": svc_key, "Authorization": f"Bearer {svc_key}", "Content-Type": "application/json"},
@@ -630,20 +644,29 @@ def get_document_signed_url(doc_id: str, user_id: str, is_admin: bool) -> dict[s
     )
     resp.raise_for_status()
     signed = resp.json().get("signedURL") or ""
-    full_signed = signed if signed.startswith("http") else f"{config.SUPABASE_URL}/storage/v1{signed}"
-    return {"signed_url": full_signed, "doc_label": doc["doc_label"]}
+    return signed if signed.startswith("http") else f"{config.SUPABASE_URL}/storage/v1{signed}"
 
 
 def delete_document(doc_id: str, user_id: str, is_admin: bool) -> dict[str, str]:
     with service_tx() as cur:
-        cur.execute("select id, owner_id, storage_path from property_documents where id = %s::uuid", (doc_id,))
+        cur.execute("select id, owner_id, storage_path, property_id, doc_type from property_documents where id = %s::uuid", (doc_id,))
         doc = cur.fetchone()
         if not doc:
             raise ValueError("Document not found")
         if not is_admin and str(doc["owner_id"]) != user_id:
             raise PermissionError("Access denied")
         cur.execute("delete from property_documents where id = %s::uuid", (doc_id,))
+        trust.on_document_removed(cur, str(doc["property_id"]), doc["doc_type"])
     return {"deleted": doc_id}
+
+
+def _require_trusted(cur, lst: dict, user_id: str) -> None:
+    """Contact, visits and deals need verified land AND a verified buyer (services/land_trust.py)."""
+    if lst["status"] != "active" or not trust.property_is_verified(cur, str(lst["property_id"])):
+        raise ValueError("This land is not open for enquiries")
+    if not trust.buyer_is_verified(cur, user_id):
+        raise PermissionError("Verify yourself as a land buyer first: AgriLand → Verify to buy. "
+                              "It protects farmers and takes one staff call.")
 
 
 def create_enquiry(listing_id: str, user_id: str, user_name: str, data: dict[str, Any]) -> dict[str, Any]:
@@ -654,6 +677,7 @@ def create_enquiry(listing_id: str, user_id: str, user_name: str, data: dict[str
             raise ValueError("Listing not found")
         if str(lst["owner_id"]) == user_id:
             raise ValueError("You cannot send an enquiry on your own property")
+        _require_trusted(cur, lst, user_id)
         etype = data.get("enquiry_type") or ("buy" if lst["listing_type"] == "sale" else lst["listing_type"])
         cur.execute("""
             insert into land_enquiries (
@@ -701,12 +725,13 @@ def update_enquiry(enquiry_id: str, user_id: str, is_admin: bool, status: str, o
 
 def create_visit(listing_id: str, user_id: str, data: dict[str, Any]) -> dict[str, Any]:
     with service_tx() as cur:
-        cur.execute("select id, property_id, owner_id from land_listings where id = %s::uuid", (listing_id,))
+        cur.execute("select id, property_id, owner_id, status from land_listings where id = %s::uuid", (listing_id,))
         lst = cur.fetchone()
         if not lst:
             raise ValueError("Listing not found")
         if str(lst["owner_id"]) == user_id:
             raise ValueError("Owners do not need to schedule a site visit on their own land")
+        _require_trusted(cur, lst, user_id)
         cur.execute("""
             insert into site_visits (
               listing_id, property_id, owner_id, visitor_id, preferred_date, preferred_slot, visitor_phone, visitor_note, status
@@ -1062,6 +1087,9 @@ def admin_overview(admin_id: str) -> dict[str, Any]:
             "created_at": _s(e["created_at"]),
         } for e in cur.fetchall()]
 
+        cur.execute("select count(*) as n from land_buyer_verifications where status in ('submitted', 'under_review')")
+        pending_buyers = cur.fetchone()["n"]
+
     return {
         "listings": listings,
         "documents": docs,
@@ -1074,27 +1102,17 @@ def admin_overview(admin_id: str) -> dict[str, Any]:
             "lease": sum(1 for l in listings if l["listing_type"] == "lease"),
             "flagged": sum(1 for l in listings if l["is_flagged"]),
             "open_reports": sum(1 for r in reports if r["status"] == "open"),
-            "pending_docs": sum(1 for l in listings if l["verification_status"] in ("documents_submitted", "under_review")),
+            # one property can have several listings: count each property once
+            "pending_docs": len({l["property_id"] for l in listings
+                                 if l["verification_status"] in ("documents_submitted", "under_review", "survey_submitted")}),
+            "pending_buyers": pending_buyers,
         },
     }
 
 
 def admin_verify_property(property_id: str, verification_status: str, admin_note: str | None, admin_id: str) -> dict[str, Any]:
-    if verification_status not in VERIFICATION_STATUSES:
-        raise ValueError("Invalid verification status")
-    with service_tx() as cur:
-        cur.execute("""
-            insert into property_verification (property_id, verification_status, admin_note, reviewed_by, reviewed_at)
-            values (%s::uuid, %s, %s, %s::uuid, now())
-            on conflict (property_id) do update set
-              verification_status = excluded.verification_status,
-              admin_note = excluded.admin_note,
-              reviewed_by = excluded.reviewed_by,
-              reviewed_at = now()
-            returning *
-        """, (property_id, verification_status, (admin_note or "").strip() or None, admin_id))
-        row = cur.fetchone()
-    return {"property_id": property_id, "verification_status": row["verification_status"], "admin_note": row["admin_note"]}
+    """Staff decision on land verification; the allowed steps are enforced in land_trust.admin_set_status."""
+    return trust.admin_set_status(property_id, verification_status, admin_note, admin_id)
 
 
 def admin_moderate_listing(listing_id: str, action: str, reason: str | None, admin_id: str) -> dict[str, Any]:

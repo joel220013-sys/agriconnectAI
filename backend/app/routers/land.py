@@ -86,7 +86,7 @@ class ListingUpdateIn(BaseModel):
 class DocumentRegisterIn(BaseModel):
     doc_type: str = Field(..., pattern="^(rtc_pahani|mutation_record|survey_sketch|ownership_deed|encumbrance_certificate|other"
                                        "|conversion_order|sale_agreement|lease_agreement|stamp_duty_receipt|registered_deed"
-                                       "|mutation_order|payment_proof)$")
+                                       "|mutation_order|payment_proof|survey_report)$")
     doc_label: str = Field(..., min_length=2, max_length=160)
     storage_path: str = Field(..., min_length=3, max_length=500)
     mime_type: str = ""
@@ -134,7 +134,8 @@ class SuitabilityIn(BaseModel):
 
 class AdminVerifyIn(BaseModel):
     property_id: str
-    verification_status: str = Field(..., pattern="^(not_submitted|documents_submitted|under_review|documents_reviewed|site_inspection_completed|rejected)$")
+    # staff may only move land to these; the allowed order is enforced in services/land_trust.py
+    verification_status: str = Field(..., pattern="^(under_review|documents_reviewed|site_inspection_completed|rejected)$")
     admin_note: str | None = Field(default=None, max_length=1000)
 
 
@@ -273,6 +274,8 @@ def remove_document(doc_id: str, user: User = Depends(current_user)) -> dict[str
 def submit_enquiry(listing_id: str, body: EnquiryCreateIn, user: User = Depends(current_user)) -> dict[str, Any]:
     try:
         return svc.create_enquiry(listing_id, user.id, user.full_name, body.model_dump())
+    except PermissionError as exc:
+        raise HTTPException(403, str(exc)) from exc
     except ValueError as exc:
         raise HTTPException(400, str(exc)) from exc
 
@@ -291,6 +294,8 @@ def respond_enquiry(enquiry_id: str, body: EnquiryUpdateIn, user: User = Depends
 def schedule_visit(listing_id: str, body: VisitCreateIn, user: User = Depends(current_user)) -> dict[str, Any]:
     try:
         return svc.create_visit(listing_id, user.id, body.model_dump())
+    except PermissionError as exc:
+        raise HTTPException(403, str(exc)) from exc
     except ValueError as exc:
         raise HTTPException(400, str(exc)) from exc
 
@@ -343,7 +348,10 @@ def get_admin_overview(admin: User = Depends(require_role("admin"))) -> dict[str
 
 @router.post("/admin/verify")
 def verify_property(body: AdminVerifyIn, admin: User = Depends(require_role("admin"))) -> dict[str, Any]:
-    return svc.admin_verify_property(body.property_id, body.verification_status, body.admin_note, admin.id)
+    try:
+        return svc.admin_verify_property(body.property_id, body.verification_status, body.admin_note, admin.id)
+    except ValueError as exc:
+        raise HTTPException(400, str(exc)) from exc
 
 
 @router.post("/admin/moderate")
@@ -438,3 +446,89 @@ def review_handover_item(agreement_id: str, item_code: str, body: HandoverReview
 @router.post("/handovers/{agreement_id}/cancel")
 def cancel_handover(agreement_id: str, user: User = Depends(current_user)) -> dict[str, Any]:
     return _ho_call(ho.cancel, agreement_id, user.id, user.role == "admin")
+
+
+# ------------------------------------------------------------------ trust verification (land + buyers)
+from ..services import land_trust as trust  # noqa: E402
+
+
+class OwnerDeclarationIn(BaseModel):
+    is_owner: bool = False
+    no_dispute: bool = False
+    family_consent: bool = False
+    info_true: bool = False
+
+
+class SubmitVerificationIn(BaseModel):
+    declarations: OwnerDeclarationIn
+
+
+class SurveyIn(BaseModel):
+    survey_reference: str = Field(..., min_length=2, max_length=80)
+    survey_office: str = Field(..., min_length=2, max_length=160)
+    survey_date: _date | None = None
+
+
+class BuyerDeclarationIn(BaseModel):
+    info_true: bool = False
+    no_land_fraud_case: bool = False
+    consent_call: bool = False
+    consent_data: bool = False
+
+
+class BuyerVerificationIn(BaseModel):
+    legal_name: str = Field(..., min_length=2, max_length=120)
+    id_type: str = Field(..., pattern="^(aadhaar|voter_id|pan|passport|driving_licence)$")
+    id_last4: str = Field(..., pattern="^[0-9A-Za-z]{4}$")
+    home_state: str = Field(..., min_length=2, max_length=100)
+    home_district: str = Field(default="", max_length=100)
+    is_agriculturist: bool = False
+    purpose: str = Field(default="cultivation", pattern="^(cultivation|investment|rent_or_lease|other)$")
+    declarations: BuyerDeclarationIn
+    pcc_document_path: str | None = Field(default=None, max_length=500)
+
+
+class BuyerReviewIn(BaseModel):
+    action: str = Field(..., pattern="^(start_review|record_call|verify|reject)$")
+    note: str = Field(default="", max_length=600)
+
+
+@router.post("/properties/{property_id}/verification/submit")
+def submit_land_verification(property_id: str, body: SubmitVerificationIn, user: User = Depends(current_user)) -> dict[str, Any]:
+    """Step 1 -> 2: owner sends the title papers + declaration for the staff check."""
+    return _ho_call(trust.submit_for_review, property_id, user.id, body.declarations.model_dump())
+
+
+@router.post("/properties/{property_id}/verification/survey")
+def submit_land_survey(property_id: str, body: SurveyIn, user: User = Depends(current_user)) -> dict[str, Any]:
+    """Step 3: owner sends the official survey report's details (the report is uploaded as a 'survey_report' paper)."""
+    return _ho_call(trust.submit_survey, property_id, user.id, body.survey_reference, body.survey_office, body.survey_date)
+
+
+@router.get("/buyer-verification/me")
+def my_buyer_verification(user: User = Depends(current_user)) -> dict[str, Any]:
+    return trust.get_buyer(user.id)
+
+
+@router.put("/buyer-verification/me")
+def submit_buyer_verification(body: BuyerVerificationIn, user: User = Depends(current_user)) -> dict[str, Any]:
+    data = body.model_dump()
+    data["declarations"] = body.declarations.model_dump()
+    return _ho_call(trust.submit_buyer, user.id, data)
+
+
+@router.get("/admin/buyer-verifications")
+def admin_buyer_verifications(status: str | None = Query(default=None, pattern="^(submitted|under_review|verified|rejected)$"),
+                              admin: User = Depends(require_role("admin"))) -> list[dict[str, Any]]:
+    return trust.admin_list_buyers(status)
+
+
+@router.post("/admin/buyer-verifications/{user_id}")
+def admin_review_buyer(user_id: str, body: BuyerReviewIn, admin: User = Depends(require_role("admin"))) -> dict[str, Any]:
+    return _ho_call(trust.admin_review_buyer, user_id, body.action, body.note, admin.id)
+
+
+@router.get("/admin/buyer-verifications/{user_id}/pcc-url")
+def admin_buyer_pcc(user_id: str, admin: User = Depends(require_role("admin"))) -> dict[str, str]:
+    path = _ho_call(trust.buyer_pcc_path, user_id)
+    return {"signed_url": svc.sign_private_path(path)}

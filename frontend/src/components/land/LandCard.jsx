@@ -7,7 +7,8 @@ const VERIFY_TONE = {
   not_submitted: 'stone',
   documents_submitted: 'amber',
   under_review: 'sky',
-  documents_reviewed: 'green',
+  documents_reviewed: 'sky',
+  survey_submitted: 'sky',
   site_inspection_completed: 'green',
   rejected: 'red',
 }

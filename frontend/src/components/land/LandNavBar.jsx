@@ -7,6 +7,7 @@ const LINKS = [
   ['/land/sell', 'land.navSell', '📢'],
   ['/land/rent', 'land.navRent', '🌱'],
   ['/land/lease', 'land.navLease', '📜'],
+  ['/land/verify', 'land.trust.navVerify', '✅'],
 ]
 
 /**

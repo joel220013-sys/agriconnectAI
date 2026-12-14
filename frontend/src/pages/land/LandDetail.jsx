@@ -10,9 +10,10 @@ import LandNavBar from '../../components/land/LandNavBar'
 import LandMap from '../../components/land/LandMap'
 import LandSmartTools from '../../components/land/LandSmartTools'
 import HandoverPanel from '../../components/land/HandoverPanel'
+import LandVerificationPanel from '../../components/land/LandVerificationPanel'
 import { LandEnquiryModal, ReportListingModal, SiteVisitModal } from '../../components/land/LandActionModals'
 
-const DOC_TYPES = ['rtc_pahani', 'mutation_record', 'survey_sketch', 'ownership_deed', 'encumbrance_certificate',
+const DOC_TYPES = ['rtc_pahani', 'mutation_record', 'survey_sketch', 'ownership_deed', 'encumbrance_certificate', 'survey_report',
   'conversion_order', 'sale_agreement', 'lease_agreement', 'stamp_duty_receipt', 'registered_deed', 'mutation_order', 'payment_proof', 'other']
 
 /**
@@ -51,9 +52,33 @@ export default function LandDetail() {
 
   useEffect(() => { load() }, [load])
 
+  // only verified buyers may contact the owner or visit (the server enforces this too)
+  const [buyerStatus, setBuyerStatus] = useState(null)
+  useEffect(() => {
+    if (item && !item.is_owner) api('/land/buyer-verification/me').then((b) => setBuyerStatus(b.status)).catch(() => {})
+  }, [item])
+
   const toggleSave = async () => {
     const res = await api(`/land/saved/${id}`, { method: 'POST' })
     setItem((prev) => ({ ...prev, is_saved: res.is_saved }))
+  }
+
+  // upload a paper to the private bucket, then register it (used by the documents card and the verification panel)
+  const uploadFile = async (type, label, file) => {
+    const ext = (file.name.split('.').pop() || 'pdf').toLowerCase()
+    const storagePath = `${profile.id}/${item.property_id}/${Date.now()}.${ext}`
+    const { error: upErr } = await supabase.storage.from('land-documents').upload(storagePath, file)
+    if (upErr) throw upErr
+    await api(`/land/properties/${item.property_id}/documents`, {
+      method: 'POST',
+      body: {
+        doc_type: type,
+        doc_label: label || file.name,
+        storage_path: storagePath,
+        mime_type: file.type || '',
+        file_size_bytes: file.size || 0,
+      },
+    })
   }
 
   const uploadDocument = async (e) => {
@@ -63,20 +88,7 @@ export default function LandDetail() {
     setError(null)
     setMsg(null)
     try {
-      const ext = (file.name.split('.').pop() || 'pdf').toLowerCase()
-      const storagePath = `${profile.id}/${item.property_id}/${Date.now()}.${ext}`
-      const { error: upErr } = await supabase.storage.from('land-documents').upload(storagePath, file)
-      if (upErr) throw upErr
-      await api(`/land/properties/${item.property_id}/documents`, {
-        method: 'POST',
-        body: {
-          doc_type: docType,
-          doc_label: docLabel.trim() || file.name,
-          storage_path: storagePath,
-          mime_type: file.type || '',
-          file_size_bytes: file.size || 0,
-        },
-      })
+      await uploadFile(docType, docLabel.trim(), file)
       setDocLabel('')
       setMsg(t('land.docUploadedOk'))
       await load()
@@ -136,6 +148,9 @@ export default function LandDetail() {
 
         {/* Full Specifications & Actions */}
         <div className="lg:col-span-3 space-y-4 min-w-0">
+          {isPrivileged && (
+            <LandVerificationPanel item={item} onUpload={(type, file) => uploadFile(type, '', file)} onChanged={load} />
+          )}
           <HandoverPanel listing={item} onChanged={load} />
           <Card className="p-5 space-y-4">
             <div className="flex flex-wrap items-start justify-between gap-2">
@@ -143,7 +158,7 @@ export default function LandDetail() {
                 <div className="flex flex-wrap gap-1.5 mb-2">
                   <Badge tone="green">{t(`land.type_${item.listing_type}`)}</Badge>
                   <Badge tone={item.status === 'active' ? 'green' : 'stone'}>{item.status}</Badge>
-                  <Badge tone={item.verification_status === 'site_inspection_completed' || item.verification_status === 'documents_reviewed' ? 'green' : 'amber'}>
+                  <Badge tone={item.is_verified_land ? 'green' : 'amber'}>
                     {t(`land.verify_${item.verification_status}`)}
                   </Badge>
                 </div>
@@ -198,7 +213,16 @@ export default function LandDetail() {
               <div className="mt-1 text-[11px] text-stone-500">{t('land.legalTitleDisclaimer')}</div>
             </div>
 
-            {!item.is_owner && (
+            {!item.is_owner && buyerStatus && buyerStatus !== 'verified' && role !== 'admin' && (
+              <div className="rounded-xl bg-amber-50 border border-amber-200 p-4 space-y-2">
+                <div className="font-bold text-amber-950">{t('land.trust.needVerifyTitle')}</div>
+                <p className="text-sm text-amber-900">{t('land.trust.needVerifyBody')}</p>
+                <Link to="/land/verify" className="inline-flex px-4 py-2.5 rounded-xl bg-green-800 text-white text-sm font-bold hover:bg-green-900">
+                  {t('land.trust.needVerifyBtn')} · {t(`land.trust.bstatus_${buyerStatus}`)}
+                </Link>
+              </div>
+            )}
+            {!item.is_owner && buyerStatus === 'verified' && (
               <div className="flex flex-wrap gap-3 pt-1">
                 <Button type="button" className="min-h-[46px] flex-1" onClick={() => setShowContact(true)}>
                   {t('land.contactOwner')}

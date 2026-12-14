@@ -15,6 +15,7 @@ import re
 from typing import Any
 
 from ..db import service_tx
+from . import land_trust
 
 # (item_code, required, document type that proves it — None = checked by admin, no file)
 SALE = [
@@ -26,6 +27,8 @@ SALE = [
     ("conversion_order", False, "conversion_order"),
     ("seller_id_verified", True, None),
     ("buyer_id_verified", True, None),
+    # some states allow only farmers / residents to buy farmland: staff check the land's state rules
+    ("buyer_eligibility_checked", True, None),
     ("sale_agreement", False, "sale_agreement"),
     ("payment_proof", True, "payment_proof"),
     ("stamp_duty_receipt", True, "stamp_duty_receipt"),
@@ -168,6 +171,10 @@ def start_handover(enquiry_id: str, user_id: str) -> dict[str, Any]:
             raise ValueError("Accept the enquiry first, then start the handover")
         if e["listing_status"] != "active":
             raise ValueError("This listing is not active")
+        if not land_trust.property_is_verified(cur, str(e["property_id"])):
+            raise ValueError("The land must be verified before a handover can start")
+        if not land_trust.buyer_is_verified(cur, str(e["requester_id"])):
+            raise ValueError("The buyer/tenant must be a verified land buyer before a handover can start")
         cur.execute("select 1 from land_agreements where listing_id = %s and status = any(%s)", (e["listing_id"], list(OPEN)))
         if cur.fetchone():
             raise ValueError("A handover is already in progress for this listing")

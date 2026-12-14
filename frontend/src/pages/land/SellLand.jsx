@@ -103,11 +103,14 @@ export default function SellLand() {
         <PropertyWizard
           key={editing?.id || 'new'}
           editing={editing}
-          onSaved={() => {
+          onSaved={(saved) => {
+            const wasNew = !editing
             setEditing(null)
             setShowWizard(false)
             setMsg(t('land.publishedOk'))
-            load()
+            // a new listing is hidden until verified: go straight to its page to upload the papers
+            if (wasNew && saved?.id && !saved.is_verified_land) nav(`/land/${saved.id}`)
+            else load()
           }}
           onCancel={myListings.length > 0 ? () => { setEditing(null); setShowWizard(false) } : null}
         />
@@ -127,8 +130,11 @@ export default function SellLand() {
                     <Link to={`/land/${l.id}`} className="font-bold text-green-900 hover:underline text-base">{l.title}</Link>
                     <Badge tone={l.listing_type === 'sale' ? 'green' : l.listing_type === 'rent' ? 'amber' : 'sky'}>{t(`land.type_${l.listing_type}`)}</Badge>
                     <Badge tone={l.status === 'active' ? 'green' : 'stone'}>{l.status}</Badge>
-                    <Badge tone="stone">{t(`land.verify_${l.verification_status}`)}</Badge>
+                    <Badge tone={l.is_verified_land ? 'green' : 'stone'}>{t(`land.verify_${l.verification_status}`)}</Badge>
                   </div>
+                  {!l.is_verified_land && (
+                    <div className="text-xs font-semibold text-amber-800">{t('land.trust.notVisible')}</div>
+                  )}
                   <div className="text-xs text-stone-600">
                     {[l.village, l.district, l.state].filter(Boolean).join(', ')} · {l.total_area_acres} {t('land.acres')} ·{' '}
                     <b>{l.price_total ? rupees(l.price_total) : l.rent_amount ? rupees(l.rent_amount) : rupees(l.lease_amount)}</b>

@@ -1,6 +1,6 @@
 """End-to-end test of the AgriLand handover checklist against the running backend + database.
 
-  owner lists land -> buyer enquires -> owner accepts -> owner starts handover -> listing cannot be
+  owner lists land -> land verified (papers, staff check, survey report) -> verified buyer enquires -> owner accepts -> owner starts handover -> listing cannot be
   marked sold directly -> buyer confirms -> owner uploads papers -> admin verifies (Aadhaar numbers
   refused) -> registration details -> handover completed -> listing sold; outsiders see nothing.
 
@@ -52,6 +52,31 @@ def upload_doc(u, prop_id, doc_type):
     return d["id"]
 
 
+def verify_land(O, A, pid):
+    """The 4 land verification steps: papers + declaration -> staff check -> survey report -> verified."""
+    for d in ("rtc_pahani", "ownership_deed", "encumbrance_certificate", "survey_sketch"):
+        upload_doc(O, pid, d)
+    decl = {"is_owner": True, "no_dispute": True, "family_consent": True, "info_true": True}
+    steps = [api(O, "POST", f"/land/properties/{pid}/verification/submit", {"declarations": decl})[0],
+             api(A, "POST", "/land/admin/verify", {"property_id": pid, "verification_status": "documents_reviewed"})[0]]
+    upload_doc(O, pid, "survey_report")
+    steps += [api(O, "POST", f"/land/properties/{pid}/verification/survey", {"survey_reference": "E2E-SR-1", "survey_office": "E2E survey office"})[0],
+              api(A, "POST", "/land/admin/verify", {"property_id": pid, "verification_status": "site_inspection_completed"})[0]]
+    return steps
+
+
+def ensure_verified_buyer(B, A):
+    """The test buyer applies once; staff record the call and verify (kept verified between runs)."""
+    if api(B, "GET", "/land/buyer-verification/me")[1].get("status") == "verified":
+        return True
+    api(B, "PUT", "/land/buyer-verification/me", {
+        "legal_name": "Test Buyer", "id_type": "aadhaar", "id_last4": "0000", "home_state": "Karnataka",
+        "declarations": {"info_true": True, "no_land_fraud_case": True, "consent_call": True, "consent_data": True}})
+    api(A, "POST", f"/land/admin/buyer-verifications/{B['id']}", {"action": "record_call", "note": "E2E test call"})
+    s, r = api(A, "POST", f"/land/admin/buyer-verifications/{B['id']}", {"action": "verify", "note": "E2E ID ••••0000 checked"})
+    return s == 200 and r.get("status") == "verified"
+
+
 def main():
     O, B, X, A = (login(p) for p in ("919999999991", "919999999992", "919999999993", "919999999990"))
     s, lst = api(O, "POST", "/land/listings", {
@@ -60,6 +85,10 @@ def main():
     check("owner listed land for sale", s == 201, s)
     lid, pid = lst["id"], lst["property_id"]
     try:
+        check("unverified land is hidden from buyers", api(B, "GET", f"/land/listings/{lid}")[0] == 404)
+        steps = verify_land(O, A, pid)
+        check("land verified in 4 steps", steps == [200, 200, 200, 200], steps)
+        check("buyer is a verified land buyer", ensure_verified_buyer(B, A))
         s, enq = api(B, "POST", f"/land/listings/{lid}/enquiries", {"enquiry_type": "buy", "message": "E2E test: interested", "offered_amount": 1400000})
         check("buyer sent an enquiry", s == 201, s)
         check("handover cannot start before the enquiry is accepted", api(O, "POST", "/land/handovers", {"enquiry_id": enq["id"]})[0] == 400)
@@ -69,7 +98,8 @@ def main():
         check("owner started the handover; buyer recorded", s == 201 and ho["party_id"] == B["id"] and ho["status"] == "awaiting_buyer", s)
         codes = {i["item_code"] for i in ho["items"]}
         check("sale checklist has title papers, EC, IDs, payment, registration and mutation",
-              {"rtc_pahani", "encumbrance_certificate", "seller_id_verified", "buyer_id_verified", "registered_deed", "mutation_order"} <= codes)
+              {"rtc_pahani", "encumbrance_certificate", "seller_id_verified", "buyer_id_verified", "buyer_eligibility_checked",
+               "registered_deed", "mutation_order"} <= codes)
         check("a second handover for the same listing is refused", api(O, "POST", "/land/handovers", {"enquiry_id": enq["id"]})[0] == 400)
         check("listing cannot be marked sold directly", api(O, "PATCH", f"/land/listings/{lid}", {"status": "sold"})[0] == 400)
         check("an outsider cannot see the handover", api(X, "GET", f"/land/handovers/{ho['id']}")[0] == 403)
