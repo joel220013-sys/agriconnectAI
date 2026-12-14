@@ -82,13 +82,23 @@
     "main": "Main menu",
     "agricollect": "AgriCollect",
     "agrishield": "AgriShield",
-    "agrifinance": "AgriFinance"
+    "agrifinance": "AgriFinance",
+    "groupTrade": "Trade",
+    "groupGrow": "Grow",
+    "groupInsights": "Insights",
+    "groupPerks": "Perks",
+    "groupAdmin": "Admin"
   },
   "landing": {
-    "hero": "Your crop. Your price.",
-    "sub": "Buyers compete for your produce in live bidding — like a stock market. Registration is free.",
-    "farmerCta": "I am a farmer",
-    "buyerCta": "I am a buyer",
+    "hero": "Sell & buy crops directly. Fair prices, zero middlemen.",
+    "sub": "AgriConnect AI connects Indian farmers directly with verified buyers. Farmers list produce for free with 0% commission, buyers compete in live bidding, and payments stay protected in escrow until delivery.",
+    "farmerCta": "I am a Farmer — Sell Crops",
+    "buyerCta": "I am a Buyer — Buy Produce",
+    "farmerCardTitle": "For Farmers",
+    "farmerCardDesc": "List produce free, get AI price advice, accept the highest live bid, and receive guaranteed escrow payouts.",
+    "buyerCardTitle": "For Buyers",
+    "buyerCardDesc": "Source graded crops directly from farms, bid transparently in real time, and pay safely after delivery.",
+    "selectLangPrompt": "Select language",
     "chooseLang": "Choose your language",
     "f1": "Free registration, no commission",
     "f2": "Live bids from many buyers",
@@ -96,19 +106,193 @@
     "f4": "Reward points for tools & seeds",
     "f5": "Talk in your language",
     "f6": "Safe payment through escrow",
-    "eyebrow": "DIRECT AGRICULTURAL MARKETPLACE",
-    "note": "Built for farmers and buyers across India · Available in 23 languages",
+    "eyebrow": "WHAT IS AGRICONNECT AI",
+    "note": "Built for farmers and buyers across India · 0% farmer commission · 23 Indian languages",
     "previewTop": "MARKETPLACE OVERVIEW",
     "liveBidding": "LIVE BIDDING",
     "previewTitle": "A clearer route from farm to market",
     "commission": "SELLER COMMISSION",
     "discovery": "PRICE DISCOVERY",
     "openBidding": "Open bidding",
-    "featuresEyebrow": "A BETTER WAY TO TRADE",
-    "featuresTitle": "Tools for a more connected food system",
+    "featuresEyebrow": "What you get",
+    "featuresTitle": "Everything a farm business needs, in one place",
     "regionEyebrow": "MADE FOR EVERY REGION",
-    "regionSub": "Use the marketplace in a language that feels familiar.",
-    "footer": "Direct trade for Indian agriculture"
+    "regionSub": "Use the marketplace in a language that feels familiar — with voice support.",
+    "footer": "Direct trade for Indian agriculture",
+    "publicNav": "Public navigation",
+    "howNav": "How it works",
+    "featuresNav": "Features",
+    "signIn": "Sign in",
+    "pillNew": "AI",
+    "heroA": "Sell your harvest directly.",
+    "heroB": "Get a fair price.",
+    "heroImgAlt": "Farmer standing in a green crop field",
+    "photoKicker": "Farm to buyer",
+    "photoTitle": "No middlemen between your field and the market",
+    "chipCommission": "Seller commission",
+    "chipLiveTitle": "Live bids",
+    "chipLive": "Buyers compete openly",
+    "chipEscrowTitle": "Escrow",
+    "chipEscrow": "Paid after delivery",
+    "factCommission": "Commission for farmers on every sale",
+    "factSignup": "To register — for farmers and buyers",
+    "factLanguages": "Indian languages, with voice support",
+    "factEscrowTitle": "Escrow",
+    "factEscrow": "Buyer money is held safely until delivery",
+    "howEyebrow": "How it works",
+    "howTitle": "From listing to payment in four steps",
+    "howSub": "A simple flow for both sides of the market — pick yours.",
+    "steps": {
+      "farmer": {
+        "1": {
+          "title": "List your harvest",
+          "text": "Pick your crop, add a photo for an AI quality check, and use AI price advice to set a fair minimum price."
+        },
+        "2": {
+          "title": "Buyers bid live",
+          "text": "Verified buyers place bids in real time. You see every offer and choose when to accept."
+        },
+        "3": {
+          "title": "Get paid safely",
+          "text": "The buyer's money is locked in escrow before dispatch and released to you once delivery is confirmed."
+        },
+        "4": {
+          "title": "Grow with AI help",
+          "text": "Ask Krishi Mitra in your language, check mandi prices, plan finance and earn reward points for seeds and tools."
+        }
+      },
+      "buyer": {
+        "1": {
+          "title": "Find graded produce",
+          "text": "Browse farm lots by crop, grade, district and quantity — or post bulk needs on AgriCollect."
+        },
+        "2": {
+          "title": "Bid transparently",
+          "text": "Compete fairly in an open order book with instant alerts when you are outbid."
+        },
+        "3": {
+          "title": "Pay through escrow",
+          "text": "Top up your wallet. Funds stay in escrow until you confirm delivery."
+        },
+        "4": {
+          "title": "Plan with market data",
+          "text": "Compare mandi prices, view official India price data and see AI price forecasts before you buy."
+        }
+      }
+    },
+    "feat": {
+      "bidding": {
+        "tag": "Farmers & buyers",
+        "title": "Live crop bidding",
+        "text": "An open, stock-market-style order book where verified buyers compete for produce. Farmers pay no commission and accept the best offer when they are ready."
+      },
+      "voice": {
+        "tag": "23 languages",
+        "title": "Krishi Mitra AI & voice",
+        "text": "Ask by voice or text in your own language and get answers about prices, crops and forms."
+      },
+      "prices": {
+        "tag": "Market data",
+        "title": "Mandi prices & forecasts",
+        "text": "Track official Agmarknet / CEDA prices and AI price trends before you trade."
+      },
+      "escrow": {
+        "tag": "Safe payments",
+        "title": "Escrow wallet",
+        "text": "Funds are held securely and released only after delivery, with a receipt for every deal."
+      },
+      "collect": {
+        "tag": "Small farmers",
+        "title": "AgriCollect group selling",
+        "text": "Pool harvests with nearby farmers to fill large bulk orders, with fair, transparent payouts."
+      },
+      "grow": {
+        "tag": "Farm planning",
+        "title": "AgriShield & AgriFinance",
+        "text": "Weather and soil insights for your fields, cultivation budgets, loan discovery and repayment planning."
+      },
+      "ecosystem": {
+        "tag": "Farm ecosystem",
+        "title": "Store, machinery & land",
+        "text": "Redeem reward points for seeds and fertiliser, rent tractors and drones nearby, and explore verified farmland."
+      }
+    },
+    "rolesEyebrow": "Choose your side",
+    "rolesTitle": "Built for the people who feed India",
+    "farmerRoleTitle": "Sell at the price your crop deserves",
+    "buyerRoleTitle": "Source fresh produce straight from farms",
+    "buyerP1": "Graded lots direct from farms",
+    "buyerP2": "Open, transparent live bidding",
+    "ctaTitle": "Your next harvest deserves a better market.",
+    "ctaSub": "Register free with your mobile number and start in minutes — in your own language.",
+    "aboutNav": "About",
+    "aboutEyebrow": "What is AgriConnect AI",
+    "aboutTitle": "One app for selling, protecting and growing your farm",
+    "aboutText1": "AgriConnect AI is a digital marketplace that connects Indian farmers directly with verified buyers. Farmers list their harvest for free, buyers bid openly, and the money is held safely in escrow until delivery.",
+    "aboutText2": "Around the marketplace, AI tools help with prices, weather risks, farm finance, machinery and land — in your own language, by voice or text.",
+    "pillars": {
+      "sell": {
+        "title": "Sell better",
+        "short": "Free listing, live bids",
+        "text": "List your harvest in a few steps and let verified buyers compete for it. You decide which bid to accept.",
+        "c1": "Live, open bidding from verified buyers",
+        "c2": "AI price advice and photo quality check",
+        "c3": "Group selling with AgriCollect for small farms",
+        "cta": "Start selling"
+      },
+      "buy": {
+        "title": "Buy direct",
+        "short": "Graded lots from farms",
+        "text": "Source produce straight from farms, compare prices and pay only through escrow.",
+        "c1": "Search lots by crop, grade and district",
+        "c2": "Mandi prices and AI forecasts before you bid",
+        "c3": "Wallet and escrow — pay after delivery",
+        "cta": "Start buying"
+      },
+      "protect": {
+        "title": "Protect your farm",
+        "short": "Weather & crop risks",
+        "text": "AgriShield watches the weather and your crops' growth stage and warns you about risks early.",
+        "c1": "Local weather forecasts and rain outlook",
+        "c2": "Alerts for crop-specific risks",
+        "c3": "Soil records and satellite insights",
+        "cta": "Try AgriShield"
+      },
+      "grow": {
+        "title": "Grow & plan",
+        "short": "Finance, machines, land",
+        "text": "Plan costs, find credit, rent machinery and explore land — all from the same account.",
+        "c1": "Cultivation budgets and loan discovery",
+        "c2": "Rent tractors, drones and operators nearby",
+        "c3": "Buy, sell, rent or lease farmland",
+        "cta": "Explore tools"
+      }
+    },
+    "faqEyebrow": "Questions",
+    "faqTitle": "Good to know",
+    "faqSub": "Short answers to what farmers and buyers ask most.",
+    "faq": {
+      "q1": {
+        "q": "What is AgriConnect AI?",
+        "a": "A marketplace where farmers sell crops directly to verified buyers through open bidding, with AI tools for prices, weather risk, finance, machinery and land."
+      },
+      "q2": {
+        "q": "Does it cost anything to join?",
+        "a": "No. Registration is free for farmers and buyers, and farmers pay no commission on their sales."
+      },
+      "q3": {
+        "q": "How do I get paid safely?",
+        "a": "When you accept a bid, the buyer's money is locked in escrow. It is released to you after the buyer confirms delivery, and every deal gets a receipt."
+      },
+      "q4": {
+        "q": "Can I use it in my language?",
+        "a": "Yes. The app works in 23 Indian languages, and you can speak to Krishi Mitra or hear pages read aloud where your device supports it."
+      },
+      "q5": {
+        "q": "I have a small farm. Can I still sell to big buyers?",
+        "a": "Yes. With AgriCollect, nearby farmers combine their lots to fill bulk orders, and each farmer is paid for their share."
+      }
+    }
   },
   "auth": {
     "title": "Login with mobile number",
@@ -2103,5 +2287,48 @@
     "note": "Numbers come from platform data. The final choice is yours.",
     "photoNote": "AI estimate from a photo. It can be wrong. Ask an agriculture officer about any disease.",
     "photoBasic": "Rough check of colour and marks only. It can be wrong."
+  },
+  "stages": {
+    "progress": "Progress",
+    "stepOf": "Step {{step}} of {{total}}",
+    "next": "Next",
+    "needCrop": "Choose a crop to continue.",
+    "needQuantity": "Enter how much you want to sell.",
+    "needPrice": "Enter both the expected price and the minimum price.",
+    "minAboveExpected": "The minimum price cannot be higher than the expected price.",
+    "needDelivery": "Choose at least one delivery option.",
+    "addPhotos": "Add crop photos",
+    "photosChosen": "{{count}} photo(s) chosen — tap to change",
+    "photosHelp": "Clear photos get better bids. Up to 5.",
+    "suggestHelp": "Uses current mandi prices for this crop and grade",
+    "sell": {
+      "crop": "Crop",
+      "details": "Details",
+      "price": "Price",
+      "delivery": "Delivery",
+      "cropTitle": "Which crop are you selling?",
+      "cropSub": "Search or tap a photo to choose.",
+      "detailsTitle": "How much, and what quality?",
+      "detailsSub": "Quantity, grade, harvest date and photos.",
+      "priceTitle": "Set your price",
+      "priceSub": "Prices are per {{unit}}. Buyers can’t bid below your minimum.",
+      "deliveryTitle": "Delivery and bidding",
+      "deliverySub": "How the crop reaches the buyer and when bidding closes."
+    },
+    "shield": {
+      "farm": "Farm & crops",
+      "alerts": "Alerts",
+      "risks": "Crop risks",
+      "weather": "Weather",
+      "soil": "Soil & satellite"
+    },
+    "land": {
+      "purpose": "Purpose",
+      "location": "Location",
+      "details": "Details",
+      "price": "Price",
+      "photos": "Photos",
+      "review": "Review"
+    }
   }
 }

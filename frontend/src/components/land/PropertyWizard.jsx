@@ -1,3 +1,4 @@
+import { StageFooter, StageHead, StageNav } from '../Stages'
 import { useState } from 'react'
 import { useTranslation } from 'react-i18next'
 import { api } from '../../lib/api'
@@ -188,7 +189,10 @@ export default function PropertyWizard({ initialType = 'sale', editing = null, o
     }
   }
 
-  const steps = [1, 2, 3, 4, 5, 6]
+  const STEP_ICONS = ['bullseye', 'round-pushpin', 'memo', 'coin', 'camera-with-flash', 'check-mark-button']
+  const STEP_KEYS = ['purpose', 'location', 'details', 'price', 'photos', 'review']
+  const stageSteps = STEP_KEYS.map((k, i) => ({ key: String(i + 1), icon: STEP_ICONS[i], label: t(`stages.land.${k}`) }))
+  const jump = (n) => { setError(null); setStep(n) }
 
   return (
     <Card className="p-4 sm:p-6 space-y-5 min-w-0">
@@ -202,18 +206,7 @@ export default function PropertyWizard({ initialType = 'sale', editing = null, o
         {onCancel && <Button type="button" variant="ghost" size="sm" onClick={onCancel}>{t('common.cancel')}</Button>}
       </div>
 
-      {/* Step progress strip */}
-      <div className="grid grid-cols-6 gap-1.5">
-        {steps.map((n) => (
-          <button
-            key={n}
-            type="button"
-            onClick={() => (n < step ? setStep(n) : null)}
-            className={`h-2.5 rounded-full transition ${n <= step ? 'bg-green-700' : 'bg-stone-200'}`}
-            aria-label={`${t('land.stepWord')} ${n}`}
-          />
-        ))}
-      </div>
+      <StageNav steps={stageSteps} current={String(step)} onSelect={(k) => jump(Number(k))} reachable={(i) => i + 1 < step} />
 
       <Success>{msg}</Success>
       <ErrorBox error={error} />
@@ -221,7 +214,7 @@ export default function PropertyWizard({ initialType = 'sale', editing = null, o
       {/* STEP 1: Choose purpose */}
       {step === 1 && (
         <div className="space-y-3">
-          <h3 className="font-bold text-base text-stone-900">{t('land.step1Title')}</h3>
+          <StageHead icon="bullseye" title={t('land.step1Title').replace(/^[^:]*:\s*/, '')} />
           <div className="grid sm:grid-cols-3 gap-3">
             {[
               ['sale', '🏡', t('land.optSell'), t('land.optSellDesc')],
@@ -248,7 +241,7 @@ export default function PropertyWizard({ initialType = 'sale', editing = null, o
       {/* STEP 2: Location */}
       {step === 2 && (
         <div className="space-y-4">
-          <h3 className="font-bold text-base text-stone-900">{t('land.step2Title')}</h3>
+          <StageHead icon="round-pushpin" title={t('land.step2Title').replace(/^[^:]*:\s*/, '')} />
           <div className="grid sm:grid-cols-2 gap-3">
             <Field label={t('profile.state')}><input className={inputCls} value={form.state} onChange={(e) => set('state', e.target.value)} required /></Field>
             <Field label={t('profile.district')}><input className={inputCls} value={form.district} onChange={(e) => set('district', e.target.value)} required /></Field>
@@ -271,7 +264,7 @@ export default function PropertyWizard({ initialType = 'sale', editing = null, o
       {/* STEP 3: Land information */}
       {step === 3 && (
         <div className="space-y-4">
-          <h3 className="font-bold text-base text-stone-900">{t('land.step3Title')}</h3>
+          <StageHead icon="memo" title={t('land.step3Title').replace(/^[^:]*:\s*/, '')} />
           <div className="grid sm:grid-cols-2 gap-3">
             <Field label={t('land.landTitle')} className="sm:col-span-2">
               <input className={inputCls} value={form.title} onChange={(e) => set('title', e.target.value)} placeholder={t('land.titlePlaceholder')} required />
@@ -334,7 +327,7 @@ export default function PropertyWizard({ initialType = 'sale', editing = null, o
       {/* STEP 4: Price and availability */}
       {step === 4 && (
         <div className="space-y-4">
-          <h3 className="font-bold text-base text-stone-900">{t('land.step4Title')}</h3>
+          <StageHead icon="coin" title={t('land.step4Title').replace(/^[^:]*:\s*/, '')} />
           <div className="grid sm:grid-cols-2 gap-3">
             {form.listing_type === 'sale' && (
               <>
@@ -402,7 +395,7 @@ export default function PropertyWizard({ initialType = 'sale', editing = null, o
       {/* STEP 5: Upload photos */}
       {step === 5 && (
         <div className="space-y-4">
-          <h3 className="font-bold text-base text-stone-900">{t('land.step5Title')}</h3>
+          <StageHead icon="camera-with-flash" title={t('land.step5Title').replace(/^[^:]*:\s*/, '')} />
           <p className="text-xs text-stone-600">{t('land.photoHelp')}</p>
           <input type="file" accept="image/jpeg,image/png,image/webp" multiple onChange={uploadPhotos} className="block text-sm" />
           {uploading && <p className="text-xs text-green-800">{t('common.loading')}</p>}
@@ -429,7 +422,7 @@ export default function PropertyWizard({ initialType = 'sale', editing = null, o
       {/* STEP 6: Review & Publish */}
       {step === 6 && (
         <div className="space-y-4">
-          <h3 className="font-bold text-base text-stone-900">{t('land.step6Title')}</h3>
+          <StageHead icon="check-mark-button" title={t('land.step6Title').replace(/^[^:]*:\s*/, '')} />
           <div className="rounded-2xl border border-stone-200 bg-stone-50 p-4 space-y-2 text-sm">
             <div className="flex flex-wrap items-center justify-between gap-2">
               <div className="font-bold text-lg text-stone-900">{form.title}</div>
@@ -455,24 +448,12 @@ export default function PropertyWizard({ initialType = 'sale', editing = null, o
         </div>
       )}
 
-      {/* Navigation Buttons (Large Farmer-Friendly Tap Targets) */}
-      <div className="flex flex-wrap justify-between gap-3 pt-2 border-t border-stone-100">
-        {step > 1 ? (
-          <Button type="button" variant="secondary" className="min-h-[46px] px-5" onClick={() => setStep((s) => s - 1)}>
-            ← {t('land.backStep')}
-          </Button>
-        ) : <div />}
-
-        {step < 6 ? (
-          <Button type="button" className="min-h-[46px] px-6" onClick={next}>
-            {t('land.nextStep')} →
-          </Button>
-        ) : (
-          <Button type="button" className="min-h-[46px] px-6" loading={busy} onClick={publish}>
-            {editing ? t('land.saveChanges') : t('land.publishNow')}
-          </Button>
-        )}
-      </div>
+      <StageFooter
+        onBack={step > 1 ? () => jump(step - 1) : undefined}
+        onNext={step < 6 ? next : publish}
+        nextLabel={step < 6 ? t('land.nextStep') : (editing ? t('land.saveChanges') : t('land.publishNow'))}
+        loading={step === 6 && busy}
+      />
     </Card>
   )
 }

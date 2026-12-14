@@ -4,6 +4,7 @@ import { useTranslation } from 'react-i18next'
 import { supabase } from '../lib/supabase'
 import { Button, Card, ErrorBox, Field, inputCls, Success } from '../components/ui'
 import LanguagePicker from '../components/LanguagePicker'
+import { Icon3D } from '../components/Stages'
 
 const BUYER_TYPES = ['retailer', 'wholesaler', 'company', 'consumer', 'exporter', 'processor']
 
@@ -50,29 +51,37 @@ export default function Login() {
   }
 
   return (
-    <div className="auth-page min-h-screen grid place-items-center p-4">
-      <div className="w-full max-w-md">
-        <div className="auth-brand-row flex justify-between items-center mb-4">
-          <Link to="/" className="auth-brand-lockup flex items-center gap-2 font-extrabold text-lg"><img src="/favicon.svg" alt="" className="w-8 h-8" />{t('app.name')}</Link>
-          <LanguagePicker compact />
+    <div className="auth-page min-h-screen flex flex-col p-4 sm:p-6">
+      <div className="auth-brand-row w-full max-w-6xl mx-auto flex justify-between items-center">
+        <Link to="/" className="auth-brand-lockup flex items-center gap-2.5 font-extrabold text-lg"><img src="/favicon.svg" alt="" className="w-9 h-9" />{t('app.name')}</Link>
+        <LanguagePicker compact />
+      </div>
+      <div className="flex-1 w-full max-w-6xl mx-auto grid lg:grid-cols-[1.1fr_minmax(0,460px)] items-center gap-12 py-8">
+        <div className="auth-pitch hidden lg:block">
+          <p className="eyebrow !text-lime-300">{t('landing.eyebrow')}</p>
+          <h2>{t('landing.hero')}</h2>
+          <ul className="mt-8 grid gap-3.5 list-none p-0">
+            {[['f1', 'rupee'], ['f2', 'market'], ['f6', 'shield'], ['f5', 'chat']].map(([k, icon]) => <li key={k}><Icon3D name={icon} size={44} hot />{t(`landing.${k}`)}</li>)}
+          </ul>
         </div>
-        <Card className="p-6">
-          <h1 className="text-xl font-bold mb-4">{t('auth.title')}</h1>
+        <Card className="p-6 sm:p-8 w-full max-w-md mx-auto lg:max-w-none">
+          <p className="eyebrow">{t(`auth.${role}`)}</p>
+          <h1 className="text-2xl sm:text-[1.75rem] font-extrabold text-stone-950 mb-6">{t('auth.title')}</h1>
           {step === 'phone' ? (
             <form onSubmit={send} className="space-y-4">
               <Field label={t('auth.phone')}>
                 <div className="flex">
-                  <span className="px-3 grid place-items-center rounded-s-xl border border-e-0 border-stone-300 bg-stone-100">+91</span>
+                  <span className="px-3.5 grid place-items-center rounded-s-xl border border-e-0 border-stone-200 bg-stone-100 font-bold text-stone-700">+91</span>
                   <input className={`${inputCls} rounded-s-none`} inputMode="numeric" autoComplete="tel-national" maxLength={10}
                     value={phone} onChange={(e) => setPhone(e.target.value.replace(/\D/g, ''))} placeholder="98XXXXXXXX" required />
                 </div>
               </Field>
-              <fieldset className="rounded-xl bg-stone-50 border border-stone-200 p-4 space-y-3">
+              <fieldset className="rounded-2xl bg-stone-50 border border-stone-200 p-4 space-y-3">
                 <legend className="text-sm font-semibold px-1">{t('auth.newHere')}</legend>
                 <div className="grid grid-cols-2 gap-2" role="radiogroup" aria-label={t('auth.iam')}>
                   {['farmer', 'buyer'].map((r) => (
                     <button type="button" key={r} onClick={() => setRole(r)} role="radio" aria-checked={role === r}
-                      className={`rounded-xl border-2 py-3 font-semibold ${role === r ? 'border-green-700 bg-green-50 text-green-800' : 'border-stone-200 bg-white'}`}>
+                      className={`rounded-xl border-2 py-3 font-bold transition ${role === r ? 'border-green-500 bg-green-50 text-green-800 shadow-sm' : 'border-stone-200 bg-white text-stone-600 hover:border-stone-300'}`}>
                       {t(`auth.${r}`)}
                     </button>
                   ))}

@@ -38,7 +38,7 @@ export default function LandMap({ listings = [] }) {
               url="https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png"
             />
             {mapped.map((l) => {
-              const color = l.listing_type === 'sale' ? '#166534' : l.listing_type === 'rent' ? '#b45309' : '#0369a1'
+              const color = l.listing_type === 'sale' ? '#068e67' : l.listing_type === 'rent' ? '#b45309' : '#0369a1'
               const priceTxt = l.listing_type === 'sale'
                 ? rupees(l.price_total)
                 : l.listing_type === 'rent'

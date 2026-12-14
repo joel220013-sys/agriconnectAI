@@ -7,6 +7,9 @@ import FarmAndCropSetup from '../../components/agrishield/FarmAndCropSetup'
 import SoilAndSatellitePanel from '../../components/agrishield/SoilAndSatellitePanel'
 import WeatherIntelligencePanel from '../../components/agrishield/WeatherIntelligencePanel'
 import { Badge, Button, Card, Empty, ErrorBox, Loading, PhotoBanner, Stat, Success } from '../../components/ui'
+import { StageFooter, StageNav } from '../../components/Stages'
+
+const STAGES = [['farm', 'round-pushpin'], ['alerts', 'warning'], ['risks', 'shield'], ['weather', 'sun-behind-rain-cloud'], ['soil', 'seedling']]
 
 const SEV_TONE = {
   Critical: 'red',
@@ -34,6 +37,7 @@ export default function AgriShield() {
   const [soilBusy, setSoilBusy] = useState(false)
   const [err, setErr] = useState(null)
   const [msg, setMsg] = useState('')
+  const [stageSel, setStageSel] = useState('alerts')
 
   const load = useCallback(async (farmId = selectedFarmId, cropId = selectedCropId) => {
     setErr(null)
@@ -193,6 +197,11 @@ export default function AgriShield() {
     />
   )
 
+  const stageSteps = STAGES.map(([key, icon]) => ({ key, icon, label: t(`stages.shield.${key}`) }))
+  const stage = farms.length === 0 ? 'farm' : stageSel
+  const stageIdx = STAGES.findIndex(([k]) => k === stage)
+  const goStage = (i) => { setStageSel(STAGES[i][0]); window.scrollTo({ top: 0, behavior: 'smooth' }) }
+
   return (
     <div className="space-y-6 pb-8 min-w-0">
       <PhotoBanner
@@ -214,77 +223,6 @@ export default function AgriShield() {
 
       <ErrorBox error={err} />
       <Success>{msg}</Success>
-
-      {farms.length === 0 && (
-        <Card className="p-4 sm:p-5 bg-amber-50/70 border-amber-200">
-          <div className="font-bold text-stone-900">{t('agrishield.farmLocationSoil')}</div>
-          <p className="text-sm text-stone-700 mt-1">{t('agrishield.insufficientData')}</p>
-        </Card>
-      )}
-
-      {farms.length === 0 && setupSection}
-
-      {/* Farm & Crop Selector Bar */}
-      {farms.length > 0 && (
-        <Card className="p-4 flex flex-wrap items-center justify-between gap-3 min-w-0">
-          <div className="flex flex-wrap items-center gap-3 min-w-0 w-full sm:w-auto">
-            <div className="min-w-0 w-full sm:w-auto max-w-full">
-              <label className="block text-xs font-semibold text-stone-500 mb-1" htmlFor="agrishield-farm-select">
-                {t('agrishield.activeFarm')}
-              </label>
-              <select
-                id="agrishield-farm-select"
-                className="w-full max-w-full rounded-xl border border-stone-300 bg-white px-3 py-2 text-sm font-medium text-stone-900"
-                value={selectedFarm?.id || ''}
-                onChange={(e) => {
-                  const id = e.target.value
-                  setSelectedFarmId(id)
-                  setSelectedCropId('')
-                  load(id, '')
-                }}
-              >
-                {farms.map((f) => (
-                  <option key={f.id} value={f.id}>
-                    {f.farm_name} ({f.district}, {f.state})
-                  </option>
-                ))}
-              </select>
-            </div>
-            {crops.length > 0 && (
-              <div className="min-w-0 w-full sm:w-auto max-w-full">
-                <label className="block text-xs font-semibold text-stone-500 mb-1" htmlFor="agrishield-crop-filter">
-                  {t('agrishield.filterCrop')}
-                </label>
-                <select
-                  id="agrishield-crop-filter"
-                  className="w-full max-w-full rounded-xl border border-stone-300 bg-white px-3 py-2 text-sm font-medium text-stone-900"
-                  value={selectedCropId}
-                  onChange={(e) => {
-                    const cid = e.target.value
-                    setSelectedCropId(cid)
-                    load(selectedFarm?.id || '', cid)
-                  }}
-                >
-                  <option value="">{t('agrishield.allFarmCrops')}</option>
-                  {crops.map((c) => (
-                    <option key={c.id} value={c.id}>
-                      {c.crop_name} ({t(`agrishield.stages.${c.growth_stage}`, { defaultValue: c.growth_stage })})
-                    </option>
-                  ))}
-                </select>
-              </div>
-            )}
-          </div>
-          {selectedFarm && (
-            <div className="text-xs text-stone-600 flex flex-wrap items-center gap-2">
-              <Badge tone={selectedFarm.gps_permission_granted ? 'green' : 'stone'}>
-                {selectedFarm.gps_permission_granted ? t('agrishield.gpsActiveBadge') : t('agrishield.districtFallbackBadge')}
-              </Badge>
-              <span>{locationLabel}</span>
-            </div>
-          )}
-        </Card>
-      )}
 
       {/* Top KPI Summary */}
       <div className="grid grid-cols-2 lg:grid-cols-4 gap-3 sm:gap-4">
@@ -313,174 +251,270 @@ export default function AgriShield() {
         />
       </div>
 
-      {/* Actionable Weather Risk Alerts */}
-      <section aria-labelledby="agrishield-alerts-heading" className="space-y-3 min-w-0">
-        <div className="flex flex-wrap items-center justify-between gap-2">
-          <div>
-            <h2 id="agrishield-alerts-heading" className="text-lg sm:text-xl font-bold text-stone-900">
-              {t('agrishield.alertsTitle')}
-            </h2>
-            <p className="text-xs text-stone-500">{t('agrishield.alertsSub')}</p>
-          </div>
-          {allAlerts.length > 0 && (
-            <Button
-              type="button"
-              size="sm"
-              variant="secondary"
-              onClick={() => setShowAckedAlerts((v) => !v)}
-            >
-              {showAckedAlerts ? t('agrishield.hideAcknowledged') : t('agrishield.showHistory', { count: allAlerts.length })}
-            </Button>
-          )}
-        </div>
+      <StageNav steps={stageSteps} current={stage} onSelect={(k) => farms.length > 0 && setStageSel(k)} reachable={() => farms.length > 0} />
+      <div key={stage} className="stage-panel space-y-5 min-w-0">
+        {stage === 'farm' && (
+          <>
+              {farms.length === 0 && (
+                <Card className="p-4 sm:p-5 bg-amber-50/70 border-amber-200">
+                  <div className="font-bold text-stone-900">{t('agrishield.farmLocationSoil')}</div>
+                  <p className="text-sm text-stone-700 mt-1">{t('agrishield.insufficientData')}</p>
+                </Card>
+              )}
 
-        {visibleAlerts.length === 0 ? (
-          <Card className="p-4 text-sm text-stone-600">
-            {unackedAlerts.length === 0 ? t('agrishield.noActiveAlerts') : t('agrishield.noAlertsMatch')}
-          </Card>
-        ) : (
-          <div className="space-y-3">
-            {visibleAlerts.map((a) => (
-              <Card
-                key={a.id}
-                className={`p-4 border-l-4 ${
-                  a.severity === 'Critical'
-                    ? 'border-l-red-600'
-                    : a.severity === 'High'
-                      ? 'border-l-amber-500'
-                      : 'border-l-sky-500'
-                }`}
-              >
-                <div className="flex flex-wrap items-start justify-between gap-3">
-                  <div className="space-y-1 min-w-0 flex-1">
-                    <div className="flex flex-wrap items-center gap-2">
-                      <Badge tone={SEV_TONE[a.severity] || 'stone'}>
-                        {t(`agrishield.severity.${a.severity}`, { defaultValue: a.severity })}
-                      </Badge>
-                      <Badge tone="stone">{a.affected_crop}</Badge>
-                      {a.acknowledged && <Badge tone="green">{t('agrishield.acknowledgedBadge')}</Badge>}
-                      <span className="text-xs text-stone-500">{a.forecast_period}</span>
+              {farms.length === 0 && setupSection}
+
+              {/* Farm & Crop Selector Bar */}
+              {farms.length > 0 && (
+                <Card className="p-4 flex flex-wrap items-center justify-between gap-3 min-w-0">
+                  <div className="flex flex-wrap items-center gap-3 min-w-0 w-full sm:w-auto">
+                    <div className="min-w-0 w-full sm:w-auto max-w-full">
+                      <label className="block text-xs font-semibold text-stone-500 mb-1" htmlFor="agrishield-farm-select">
+                        {t('agrishield.activeFarm')}
+                      </label>
+                      <select
+                        id="agrishield-farm-select"
+                        className="w-full max-w-full rounded-xl border border-stone-300 bg-white px-3 py-2 text-sm font-medium text-stone-900"
+                        value={selectedFarm?.id || ''}
+                        onChange={(e) => {
+                          const id = e.target.value
+                          setSelectedFarmId(id)
+                          setSelectedCropId('')
+                          load(id, '')
+                        }}
+                      >
+                        {farms.map((f) => (
+                          <option key={f.id} value={f.id}>
+                            {f.farm_name} ({f.district}, {f.state})
+                          </option>
+                        ))}
+                      </select>
                     </div>
-                    <h3 className="font-bold text-stone-900">{a.title}</h3>
-                    <p className="text-sm text-stone-700">{a.reason}</p>
-                    {a.recommended_actions?.length > 0 && (
-                      <ul className="mt-2 list-disc list-inside text-xs sm:text-sm text-stone-700 space-y-1">
-                        {a.recommended_actions.map((step, idx) => <li key={idx}>{step}</li>)}
-                      </ul>
+                    {crops.length > 0 && (
+                      <div className="min-w-0 w-full sm:w-auto max-w-full">
+                        <label className="block text-xs font-semibold text-stone-500 mb-1" htmlFor="agrishield-crop-filter">
+                          {t('agrishield.filterCrop')}
+                        </label>
+                        <select
+                          id="agrishield-crop-filter"
+                          className="w-full max-w-full rounded-xl border border-stone-300 bg-white px-3 py-2 text-sm font-medium text-stone-900"
+                          value={selectedCropId}
+                          onChange={(e) => {
+                            const cid = e.target.value
+                            setSelectedCropId(cid)
+                            load(selectedFarm?.id || '', cid)
+                          }}
+                        >
+                          <option value="">{t('agrishield.allFarmCrops')}</option>
+                          {crops.map((c) => (
+                            <option key={c.id} value={c.id}>
+                              {c.crop_name} ({t(`agrishield.stages.${c.growth_stage}`, { defaultValue: c.growth_stage })})
+                            </option>
+                          ))}
+                        </select>
+                      </div>
                     )}
-                    <div className="pt-1 text-xs text-stone-500 flex flex-wrap gap-3">
-                      <span>{a.farm_location}</span>
-                      <span>{a.forecast_source}</span>
-                      {a.issued_at && <span>{dateTime(a.issued_at)}</span>}
-                    </div>
                   </div>
-                  {!a.acknowledged && (
+                  {selectedFarm && (
+                    <div className="text-xs text-stone-600 flex flex-wrap items-center gap-2">
+                      <Badge tone={selectedFarm.gps_permission_granted ? 'green' : 'stone'}>
+                        {selectedFarm.gps_permission_granted ? t('agrishield.gpsActiveBadge') : t('agrishield.districtFallbackBadge')}
+                      </Badge>
+                      <span>{locationLabel}</span>
+                    </div>
+                  )}
+                </Card>
+              )}
+              {/* Farm Plot & Crop Growth Stage Management */}
+              {farms.length > 0 && setupSection}
+          </>
+        )}
+        {stage === 'alerts' && (
+          <>
+              {/* Actionable Weather Risk Alerts */}
+              <section aria-labelledby="agrishield-alerts-heading" className="space-y-3 min-w-0">
+                <div className="flex flex-wrap items-center justify-between gap-2">
+                  <div>
+                    <h2 id="agrishield-alerts-heading" className="text-lg sm:text-xl font-bold text-stone-900">
+                      {t('agrishield.alertsTitle')}
+                    </h2>
+                    <p className="text-xs text-stone-500">{t('agrishield.alertsSub')}</p>
+                  </div>
+                  {allAlerts.length > 0 && (
                     <Button
                       type="button"
                       size="sm"
                       variant="secondary"
-                      disabled={busy}
-                      onClick={() => handleAckAlert(a.id)}
+                      onClick={() => setShowAckedAlerts((v) => !v)}
                     >
-                      {t('agrishield.acknowledge')}
+                      {showAckedAlerts ? t('agrishield.hideAcknowledged') : t('agrishield.showHistory', { count: allAlerts.length })}
                     </Button>
                   )}
                 </div>
-              </Card>
-            ))}
-          </div>
-        )}
-      </section>
 
-      {/* Crop-Specific Risk Assessments */}
-      <section aria-labelledby="agrishield-risks-heading" className="space-y-3 min-w-0">
-        <div>
-          <h2 id="agrishield-risks-heading" className="text-lg sm:text-xl font-bold text-stone-900">
-            {t('agrishield.cropRisksTitle')}
-          </h2>
-          <p className="text-xs text-stone-500">{t('agrishield.cropRisksSub')}</p>
-        </div>
-
-        {assessments.length === 0 ? (
-          <Card className="p-5">
-            <Empty>{t('agrishield.noCropAssessments')}</Empty>
-          </Card>
-        ) : (
-          <div className="grid grid-cols-1 lg:grid-cols-2 gap-4">
-            {assessments.map((asmt) => (
-              <Card key={asmt.crop_record_id} className="p-4 sm:p-5 space-y-3 min-w-0">
-                <div className="flex flex-wrap items-center justify-between gap-2">
-                  <div>
-                    <h3 className="text-base font-bold text-stone-900">{asmt.crop_name}</h3>
-                    <div className="text-xs text-stone-500">
-                      {t('agrishield.growthStage')}: {t(`agrishield.stages.${asmt.growth_stage}`, { defaultValue: asmt.growth_stage })}
-                    </div>
-                  </div>
-                  <Badge tone={SEV_TONE[asmt.overall_severity] || 'stone'}>
-                    {t('agrishield.overallLabel')}: {t(`agrishield.severity.${asmt.overall_severity}`, { defaultValue: asmt.overall_severity })}
-                  </Badge>
-                </div>
-
-                {!asmt.sufficient_data ? (
-                  <p className="text-sm text-amber-800 bg-amber-50 rounded-xl p-3 border border-amber-200">
-                    {asmt.message || t('agrishield.insufficientData')}
-                  </p>
+                {visibleAlerts.length === 0 ? (
+                  <Card className="p-4 text-sm text-stone-600">
+                    {unackedAlerts.length === 0 ? t('agrishield.noActiveAlerts') : t('agrishield.noAlertsMatch')}
+                  </Card>
                 ) : (
                   <div className="space-y-3">
-                    {asmt.risks.map((r, i) => (
-                      <div key={`${r.risk_type}-${i}`} className="rounded-xl border border-stone-200 p-3 space-y-1.5 bg-stone-50/50">
-                        <div className="flex flex-wrap items-center justify-between gap-2">
-                          <span className="font-semibold text-sm text-stone-900">{r.title}</span>
-                          <Badge tone={SEV_TONE[r.severity] || 'stone'}>
-                            {t(`agrishield.severity.${r.severity}`, { defaultValue: r.severity })}
-                          </Badge>
-                        </div>
-                        <div className="text-xs font-mono text-stone-500">{r.forecast_period}</div>
-                        <p className="text-xs sm:text-sm text-stone-700">{r.reason}</p>
-                        {r.recommended_actions?.length > 0 && (
-                          <div className="pt-1">
-                            <div className="text-xs font-semibold text-green-900 mb-1">
-                              {t('agrishield.preventiveActions')}:
+                    {visibleAlerts.map((a) => (
+                      <Card
+                        key={a.id}
+                        className={`p-4 border-l-4 ${
+                          a.severity === 'Critical'
+                            ? 'border-l-red-600'
+                            : a.severity === 'High'
+                              ? 'border-l-amber-500'
+                              : 'border-l-sky-500'
+                        }`}
+                      >
+                        <div className="flex flex-wrap items-start justify-between gap-3">
+                          <div className="space-y-1 min-w-0 flex-1">
+                            <div className="flex flex-wrap items-center gap-2">
+                              <Badge tone={SEV_TONE[a.severity] || 'stone'}>
+                                {t(`agrishield.severity.${a.severity}`, { defaultValue: a.severity })}
+                              </Badge>
+                              <Badge tone="stone">{a.affected_crop}</Badge>
+                              {a.acknowledged && <Badge tone="green">{t('agrishield.acknowledgedBadge')}</Badge>}
+                              <span className="text-xs text-stone-500">{a.forecast_period}</span>
                             </div>
-                            <ul className="list-disc list-inside text-xs text-stone-700 space-y-0.5">
-                              {r.recommended_actions.map((act, idx) => <li key={idx}>{act}</li>)}
-                            </ul>
+                            <h3 className="font-bold text-stone-900">{a.title}</h3>
+                            <p className="text-sm text-stone-700">{a.reason}</p>
+                            {a.recommended_actions?.length > 0 && (
+                              <ul className="mt-2 list-disc list-inside text-xs sm:text-sm text-stone-700 space-y-1">
+                                {a.recommended_actions.map((step, idx) => <li key={idx}>{step}</li>)}
+                              </ul>
+                            )}
+                            <div className="pt-1 text-xs text-stone-500 flex flex-wrap gap-3">
+                              <span>{a.farm_location}</span>
+                              <span>{a.forecast_source}</span>
+                              {a.issued_at && <span>{dateTime(a.issued_at)}</span>}
+                            </div>
                           </div>
-                        )}
-                      </div>
+                          {!a.acknowledged && (
+                            <Button
+                              type="button"
+                              size="sm"
+                              variant="secondary"
+                              disabled={busy}
+                              onClick={() => handleAckAlert(a.id)}
+                            >
+                              {t('agrishield.acknowledge')}
+                            </Button>
+                          )}
+                        </div>
+                      </Card>
                     ))}
                   </div>
                 )}
-
-                {asmt.disclaimer && (
-                  <p className="text-[11px] text-stone-500 border-t border-stone-100 pt-2">
-                    {asmt.disclaimer}
-                  </p>
-                )}
-              </Card>
-            ))}
-          </div>
+              </section>
+          </>
         )}
-      </section>
+        {stage === 'risks' && (
+          <>
+              {/* Crop-Specific Risk Assessments */}
+              <section aria-labelledby="agrishield-risks-heading" className="space-y-3 min-w-0">
+                <div>
+                  <h2 id="agrishield-risks-heading" className="text-lg sm:text-xl font-bold text-stone-900">
+                    {t('agrishield.cropRisksTitle')}
+                  </h2>
+                  <p className="text-xs text-stone-500">{t('agrishield.cropRisksSub')}</p>
+                </div>
 
-      {/* Weather & Historical Baseline */}
-      <WeatherIntelligencePanel
-        weather={weather}
-        historical={historical}
-        locationLabel={locationLabel}
-      />
+                {assessments.length === 0 ? (
+                  <Card className="p-5">
+                    <Empty>{t('agrishield.noCropAssessments')}</Empty>
+                  </Card>
+                ) : (
+                  <div className="grid grid-cols-1 lg:grid-cols-2 gap-4">
+                    {assessments.map((asmt) => (
+                      <Card key={asmt.crop_record_id} className="p-4 sm:p-5 space-y-3 min-w-0">
+                        <div className="flex flex-wrap items-center justify-between gap-2">
+                          <div>
+                            <h3 className="text-base font-bold text-stone-900">{asmt.crop_name}</h3>
+                            <div className="text-xs text-stone-500">
+                              {t('agrishield.growthStage')}: {t(`agrishield.stages.${asmt.growth_stage}`, { defaultValue: asmt.growth_stage })}
+                            </div>
+                          </div>
+                          <Badge tone={SEV_TONE[asmt.overall_severity] || 'stone'}>
+                            {t('agrishield.overallLabel')}: {t(`agrishield.severity.${asmt.overall_severity}`, { defaultValue: asmt.overall_severity })}
+                          </Badge>
+                        </div>
 
-      {/* Soil Observations & Public Satellite Insights */}
-      <SoilAndSatellitePanel
-        farm={selectedFarm}
-        soil={soil}
-        satellite={satellite}
-        onLogSoil={handleLogSoil}
-        submittingSoil={soilBusy}
-      />
+                        {!asmt.sufficient_data ? (
+                          <p className="text-sm text-amber-800 bg-amber-50 rounded-xl p-3 border border-amber-200">
+                            {asmt.message || t('agrishield.insufficientData')}
+                          </p>
+                        ) : (
+                          <div className="space-y-3">
+                            {asmt.risks.map((r, i) => (
+                              <div key={`${r.risk_type}-${i}`} className="rounded-xl border border-stone-200 p-3 space-y-1.5 bg-stone-50/50">
+                                <div className="flex flex-wrap items-center justify-between gap-2">
+                                  <span className="font-semibold text-sm text-stone-900">{r.title}</span>
+                                  <Badge tone={SEV_TONE[r.severity] || 'stone'}>
+                                    {t(`agrishield.severity.${r.severity}`, { defaultValue: r.severity })}
+                                  </Badge>
+                                </div>
+                                <div className="text-xs font-mono text-stone-500">{r.forecast_period}</div>
+                                <p className="text-xs sm:text-sm text-stone-700">{r.reason}</p>
+                                {r.recommended_actions?.length > 0 && (
+                                  <div className="pt-1">
+                                    <div className="text-xs font-semibold text-green-900 mb-1">
+                                      {t('agrishield.preventiveActions')}:
+                                    </div>
+                                    <ul className="list-disc list-inside text-xs text-stone-700 space-y-0.5">
+                                      {r.recommended_actions.map((act, idx) => <li key={idx}>{act}</li>)}
+                                    </ul>
+                                  </div>
+                                )}
+                              </div>
+                            ))}
+                          </div>
+                        )}
 
-      {/* Farm Plot & Crop Growth Stage Management */}
-      {farms.length > 0 && setupSection}
+                        {asmt.disclaimer && (
+                          <p className="text-[11px] text-stone-500 border-t border-stone-100 pt-2">
+                            {asmt.disclaimer}
+                          </p>
+                        )}
+                      </Card>
+                    ))}
+                  </div>
+                )}
+              </section>
+          </>
+        )}
+        {stage === 'weather' && (
+          <>
+              {/* Weather & Historical Baseline */}
+              <WeatherIntelligencePanel
+                weather={weather}
+                historical={historical}
+                locationLabel={locationLabel}
+              />
+          </>
+        )}
+        {stage === 'soil' && (
+          <>
+              {/* Soil Observations & Public Satellite Insights */}
+              <SoilAndSatellitePanel
+                farm={selectedFarm}
+                soil={soil}
+                satellite={satellite}
+                onLogSoil={handleLogSoil}
+                submittingSoil={soilBusy}
+              />
+          </>
+        )}
+      </div>
+      {farms.length > 0 && (
+        <StageFooter
+          onBack={stageIdx > 0 ? () => goStage(stageIdx - 1) : undefined}
+          onNext={stageIdx < STAGES.length - 1 ? () => goStage(stageIdx + 1) : undefined}
+          nextLabel={stageIdx < STAGES.length - 1 ? stageSteps[stageIdx + 1].label : undefined}
+        />
+      )}
 
       {/* Responsible Risk & Data Disclaimer */}
       <Card className="p-4 bg-stone-50 border-stone-200 text-xs text-stone-600 space-y-1">

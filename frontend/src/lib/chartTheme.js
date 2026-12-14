@@ -8,21 +8,21 @@ import {
 Chart.register(LineElement, PointElement, BarElement, LinearScale, CategoryScale, Tooltip, Filler, Legend)
 
 export const C = {
-  series1: '#245441',          // primary series (forest moss) — matches app surface system
-  series1Soft: 'rgba(36,84,65,0.12)',
-  series2: '#b45309',          // secondary series (harvest amber) when comparing two curves
-  reference: '#788279',        // neutral reference lines (min price, average)
-  grid: '#e2e7df',
-  axis: '#68736b',
-  text: '#202720',
+  series1: '#068e67',          // primary series (jade) — matches app surface system
+  series1Soft: 'rgba(16,176,126,0.14)',
+  series2: '#dc6a03',          // secondary series (marigold) when comparing two curves
+  reference: '#98a2b7',        // neutral reference lines (min price, average)
+  grid: '#e2e6ef',
+  axis: '#6b768c',
+  text: '#151a27',
   surface: '#ffffff',
 }
 
-Chart.defaults.font.family = getComputedStyle(document.documentElement).fontFamily || 'DM Sans, system-ui'
+Chart.defaults.font.family = getComputedStyle(document.documentElement).fontFamily || 'Plus Jakarta Sans, system-ui'
 Chart.defaults.color = C.axis
 Chart.defaults.borderColor = C.grid
 Chart.defaults.plugins.legend.display = false     // single series: the title names it
-Chart.defaults.plugins.tooltip.backgroundColor = '#1b3d31'
+Chart.defaults.plugins.tooltip.backgroundColor = '#0b1220'
 Chart.defaults.plugins.tooltip.padding = 10
 Chart.defaults.plugins.tooltip.cornerRadius = 8
 Chart.defaults.plugins.tooltip.displayColors = false

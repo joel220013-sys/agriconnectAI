@@ -1,3 +1,4 @@
+import { Icon3D } from '../../components/Stages'
 import { useEffect, useState } from 'react'
 import { Link, useSearchParams } from 'react-router-dom'
 import { useTranslation } from 'react-i18next'
@@ -50,10 +51,10 @@ export default function LandMarketplace() {
   }
 
   const actions = [
-    ['/land/buy', '🏡', t('land.navBuy'), t('land.hubBuyDesc'), 'border-green-300 bg-green-50/70'],
-    ['/land/sell', '📢', t('land.navSell'), t('land.hubSellDesc'), 'border-emerald-300 bg-emerald-50/70'],
-    ['/land/rent', '🌱', t('land.navRent'), t('land.hubRentDesc'), 'border-amber-300 bg-amber-50/70'],
-    ['/land/lease', '📜', t('land.navLease'), t('land.hubLeaseDesc'), 'border-sky-300 bg-sky-50/70'],
+    ['/land/buy', 'house-with-garden', t('land.navBuy'), t('land.hubBuyDesc')],
+    ['/land/sell', 'money-bag', t('land.navSell'), t('land.hubSellDesc')],
+    ['/land/rent', 'seedling', t('land.navRent'), t('land.hubRentDesc')],
+    ['/land/lease', 'scroll', t('land.navLease'), t('land.hubLeaseDesc')],
   ]
 
   const compareItems = items.filter((x) => compareIds.includes(x.id))
@@ -71,19 +72,14 @@ export default function LandMarketplace() {
       <LandNavBar savedCount={savedCount} compareCount={compareItems.length} onOpenCompare={() => setShowCompare(true)} />
 
       {/* 4 Big Simple Farmer-Friendly Option Cards */}
-      <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
-        {actions.map(([to, icon, title, desc, cls]) => (
-          <Link
-            key={to}
-            to={to}
-            className={`rounded-2xl border-2 p-5 transition hover:shadow-md flex flex-col justify-between min-h-[140px] ${cls}`}
-          >
+      <div className="grid grid-cols-2 lg:grid-cols-4 gap-3 sm:gap-4">
+        {actions.map(([to, icon, title, desc]) => (
+          <Link key={to} to={to} className="hub-card">
+            <Icon3D name={icon} size={60} />
             <div>
-              <div className="text-3xl mb-2" aria-hidden="true">{icon}</div>
-              <h2 className="text-lg font-extrabold text-stone-900">{title}</h2>
-              <p className="text-xs text-stone-700 mt-1">{desc}</p>
+              <h2 className="text-base sm:text-lg font-extrabold text-stone-950">{title}</h2>
+              <p className="hidden sm:block text-xs text-stone-500 mt-1 leading-relaxed">{desc}</p>
             </div>
-            <div className="text-xs font-bold text-green-900 mt-3">{t('land.openOption')} →</div>
           </Link>
         ))}
       </div>

@@ -9,6 +9,9 @@ import FinanceDiscoveryAndMatchPanel from '../../components/agrifinance/FinanceD
 import PlanningAndAwarenessPanel from '../../components/agrifinance/PlanningAndAwarenessPanel'
 import RepaymentCalculatorPanel from '../../components/agrifinance/RepaymentCalculatorPanel'
 import { Button, Card, ErrorBox, Loading, PhotoBanner, Stat, Success } from '../../components/ui'
+import { StageFooter, StageNav } from '../../components/Stages'
+
+const TAB_ICONS = { calculator: 'abacus', explore: 'bank', repayment: 'spiral-calendar', documents: 'file-folder', planning: 'clipboard', awareness: 'light-bulb' }
 
 const TABS = [
   'calculator',
@@ -102,21 +105,14 @@ export default function AgriFinance() {
         />
       </div>
 
-      {/* Section Navigation Bar */}
-      <nav aria-label={t('agrifinance.sectionsAria')} className="flex flex-wrap gap-2">
-        {TABS.map((k) => (
-          <Button
-            key={k}
-            type="button"
-            size="sm"
-            variant={tab === k ? 'primary' : 'secondary'}
-            onClick={() => setTab(k)}
-          >
-            {t(`agrifinance.tabs.${k}`)}
-          </Button>
-        ))}
-      </nav>
+      <StageNav
+        ariaLabel={t('agrifinance.sectionsAria')}
+        steps={TABS.map((k) => ({ key: k, icon: TAB_ICONS[k], label: t(`agrifinance.tabs.${k}`) }))}
+        current={tab}
+        onSelect={(k) => { setTab(k); window.scrollTo({ top: 0, behavior: 'smooth' }) }}
+      />
 
+      <div key={tab} className="stage-panel min-w-0">
       {tab === 'calculator' && (
         <CultivationBudgetPanel
           profileDefaults={data?.profile_defaults}
@@ -227,6 +223,13 @@ export default function AgriFinance() {
           })}
         />
       )}
+      </div>
+
+      <StageFooter
+        onBack={TABS.indexOf(tab) > 0 ? () => { setTab(TABS[TABS.indexOf(tab) - 1]); window.scrollTo({ top: 0, behavior: 'smooth' }) } : undefined}
+        onNext={TABS.indexOf(tab) < TABS.length - 1 ? () => { setTab(TABS[TABS.indexOf(tab) + 1]); window.scrollTo({ top: 0, behavior: 'smooth' }) } : undefined}
+        nextLabel={TABS.indexOf(tab) < TABS.length - 1 ? t(`agrifinance.tabs.${TABS[TABS.indexOf(tab) + 1]}`) : undefined}
+      />
 
       <Card className="p-4 bg-stone-50 border-stone-200 text-xs text-stone-600 space-y-1">
         <div className="font-semibold text-stone-800">{t('agrifinance.complianceTitle')}</div>

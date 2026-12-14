@@ -69,9 +69,15 @@ export default function LanguagePicker({ compact, onPick }) {
   if (!compact) return grid
   return (
     <>
-      <button onClick={() => setOpen(true)} className="inline-flex items-center gap-1.5 px-2.5 py-1.5 rounded-lg hover:bg-stone-100 text-stone-700 text-sm font-semibold" aria-label={t('common.language')}>
+      <button
+        onClick={() => setOpen(true)}
+        className="lang-compact inline-flex items-center gap-2 h-[38px] px-3 rounded-xl border border-stone-200 bg-white hover:border-green-400 text-stone-800 text-xs sm:text-sm font-bold shadow-sm transition-colors"
+        aria-label={t('common.language')}
+      >
         <GlobeIcon size={16} />
-        <span className="hidden sm:inline">{langInfo(i18n.language).native}</span>
+        <span className="hidden xl:inline text-stone-500 font-medium">{t('landing.selectLangPrompt', 'Select language')}:</span>
+        <span>{langInfo(i18n.language).native}</span>
+        <span className="text-[10px] opacity-70" aria-hidden="true">▾</span>
       </button>
       <Modal open={open} onClose={() => setOpen(false)} title={t('landing.chooseLang')} wide>{grid}</Modal>
     </>

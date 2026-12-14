@@ -6,6 +6,9 @@ import Notifications from './Notifications'
 import LanguagePicker from './LanguagePicker'
 import VoiceFab, { MicIcon } from './VoiceFab'
 import { rupees, num } from '../lib/format'
+import { Icon3D } from './Stages'
+
+const PageIcon = ({ name, size, hot }) => <Icon3D name={name} size={size} hot={hot} />
 
 // Simple line icons: every menu item shows an icon AND its name (easier for first-time users)
 const ICON_PATHS = {
@@ -35,11 +38,11 @@ export function NavIcon({ name, size = 20 }) {
 }
 
 const ITEMS = {
-  '/': ['nav.home', 'home'], '/sell': ['nav.sell', 'tag'], '/deals': ['nav.deals', 'deals'],
-  '/market': ['nav.market', 'chart'], '/india-prices': ['nav.indiaPrices', 'live'], '/machinery': ['nav.machinery', 'tractor'],
-  '/land': ['nav.land', 'land'], '/store': ['nav.store', 'bag'], '/rewards': ['nav.rewards', 'gift'],
+  '/': ['nav.home', 'home'], '/sell': ['nav.sell', 'sell'], '/deals': ['nav.deals', 'deals'],
+  '/market': ['nav.market', 'market'], '/india-prices': ['nav.indiaPrices', 'rupee'], '/machinery': ['nav.machinery', 'tractor'],
+  '/land': ['nav.land', 'land'], '/store': ['nav.store', 'store'], '/rewards': ['nav.rewards', 'gift'],
   '/assistant': ['nav.assistant', 'chat'], '/browse': ['nav.browse', 'search'], '/wallet': ['nav.wallet', 'wallet'],
-  '/admin': ['nav.admin', 'shield'], '/profile': ['nav.profile', 'user'], '/agricollect': ['nav.agricollect', 'group'], '/agrishield': ['nav.agrishield', 'shield'], '/agrifinance': ['nav.agrifinance', 'wallet'],
+  '/admin': ['nav.admin', 'admin'], '/profile': ['nav.profile', 'user'], '/agricollect': ['nav.agricollect', 'group'], '/agrishield': ['nav.agrishield', 'shield'], '/agrifinance': ['nav.agrifinance', 'finance'],
 }
 const NAV = {
   farmer: ['/', '/sell', '/deals', '/agricollect', '/agrishield', '/agrifinance', '/market', '/india-prices', '/machinery', '/land', '/store', '/rewards', '/assistant'],
@@ -49,6 +52,23 @@ const NAV = {
 // phone bottom bar: the most-used pages + "More" (everything else, in big tiles)
 const BOTTOM = { farmer: ['/', '/sell', '/deals', '/assistant'], buyer: ['/', '/browse', '/deals', '/wallet'], admin: ['/admin', '/browse', '/land'] }
 
+// sidebar groups (desktop): keeps a long menu easy to scan
+const GROUPS = {
+  farmer: [['nav.groupTrade', ['/', '/sell', '/deals', '/agricollect']], ['nav.groupGrow', ['/agrishield', '/agrifinance', '/machinery', '/land']],
+    ['nav.groupInsights', ['/market', '/india-prices', '/assistant']], ['nav.groupPerks', ['/store', '/rewards']]],
+  buyer: [['nav.groupTrade', ['/', '/browse', '/deals', '/agricollect', '/wallet']], ['nav.groupInsights', ['/market', '/india-prices', '/assistant']],
+    ['nav.groupGrow', ['/land']]],
+  admin: [['nav.groupAdmin', ['/admin', '/browse', '/land']], ['nav.groupInsights', ['/market', '/india-prices']]],
+}
+
+function LogoutIcon() {
+  return (
+    <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" strokeWidth="1.9" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+      <path d="M15 4h3a2 2 0 0 1 2 2v12a2 2 0 0 1-2 2h-3M10 17l5-5-5-5M15 12H3" />
+    </svg>
+  )
+}
+
 export default function Layout() {
   const { t } = useTranslation()
   const { profile, signOut } = useAuth()
@@ -57,6 +77,7 @@ export default function Layout() {
   const role = profile?.role || 'farmer'
   const items = NAV[role] || NAV.farmer
   const bottom = BOTTOM[role] || BOTTOM.farmer
+  const groups = GROUPS[role] || GROUPS.farmer
 
   useEffect(() => { setMoreOpen(false) }, [pathname])
   useEffect(() => {
@@ -66,80 +87,107 @@ export default function Layout() {
     return () => window.removeEventListener('keydown', onKey)
   }, [moreOpen])
 
-  const link = (to, cls) => (
+  // the page we are on (longest matching menu path), shown in the top bar
+  const current = Object.keys(ITEMS).filter((p) => (p === '/' ? pathname === '/' : pathname.startsWith(p)))
+    .sort((a, b) => b.length - a.length)[0]
+  const initial = (profile?.full_name || '?').slice(0, 1).toUpperCase()
+
+  const link = (to, cls, size) => (
     <NavLink key={to} to={to} end={to === '/'} className={({ isActive }) => `${cls} ${isActive ? 'is-active' : ''}`}>
-      <NavIcon name={ITEMS[to][1]} size={cls === 'nav-link' ? 17 : 22} />
-      <span>{t(ITEMS[to][0])}</span>
+      {({ isActive }) => (<><PageIcon name={ITEMS[to][1]} size={size} hot={isActive} /><span>{t(ITEMS[to][0])}</span></>)}
     </NavLink>
   )
 
   return (
-    <div className="app-shell min-h-screen flex flex-col">
-      <header className="app-header sticky top-0 z-30">
-        <div className="app-header-inner max-w-7xl mx-auto px-4 sm:px-6 min-h-16 flex items-center gap-x-3 sm:gap-x-4">
-          <Link to="/" className="brand-lockup flex items-center gap-2 font-bold shrink-0">
-            <img src="/favicon.svg" alt="" className="w-8 h-8" />
-            <span>{t('app.name')}</span>
-          </Link>
-          <div className="header-tools ms-auto flex items-center gap-1.5 sm:gap-2 shrink-0">
-            {role === 'farmer' && profile?.farmer && (
-              <Link to="/rewards" className="account-chip tabular-nums whitespace-nowrap"><span className="account-chip-label">{t('farmer.points')}</span>{num(profile.farmer.reward_points)}</Link>
-            )}
-            {role === 'buyer' && profile?.wallet && (
-              <Link to="/wallet" className="account-chip tabular-nums whitespace-nowrap"><span className="account-chip-label">{t('wallet.balance')}</span>{rupees(profile.wallet.balance)}</Link>
-            )}
-            {!pathname.startsWith('/assistant') && (
-              <button type="button" onClick={() => window.dispatchEvent(new Event('agri:voice'))}
-                className="hidden lg:inline-flex items-center gap-1.5 rounded-full bg-amber-400 hover:bg-amber-300 text-stone-900 text-sm font-bold px-3.5 py-2">
-                <MicIcon size={17} /> {t('voice.fab')}
-              </button>
-            )}
-            <LanguagePicker compact />
-            <Notifications />
-            <Link to="/profile" className="profile-avatar shrink-0" aria-label={t('nav.profile')}>
-              {(profile?.full_name || '?').slice(0, 1).toUpperCase()}
-            </Link>
-            <button onClick={signOut} className="logout-button hidden sm:block whitespace-nowrap">{t('common.logout')}</button>
-          </div>
-        </div>
-        {/* laptop/desktop: every page on its own row, nothing cut off */}
-        <nav className="hidden lg:flex flex-wrap items-center gap-1 max-w-7xl mx-auto px-6 pb-2" aria-label={t('nav.main')}>
-          {items.map((to) => link(to, 'nav-link'))}
+    <div className="app-shell">
+      {/* desktop: dark sidebar with every page, grouped */}
+      <aside className="app-sidebar hidden lg:flex" aria-label={t('nav.main')}>
+        <Link to="/" className="sidebar-brand">
+          <img src="/favicon.svg" alt="" />
+          <span>{t('app.name')}<small>{t(`auth.${role}`, role)}</small></span>
+        </Link>
+        <nav className="sidebar-nav">
+          {groups.map(([label, paths]) => (
+            <div key={label}>
+              <div className="sidebar-section">{t(label)}</div>
+              {paths.filter((p) => items.includes(p)).map((to) => link(to, 'side-link', 42))}
+            </div>
+          ))}
         </nav>
-      </header>
+        <div className="sidebar-user">
+          <Link to="/profile" className="profile-avatar" aria-label={t('nav.profile')}>{initial}</Link>
+          <Link to="/profile" className="min-w-0">
+            <b>{profile?.full_name || t('nav.profile')}</b>
+            <span>{t(`auth.${role}`, role)}</span>
+          </Link>
+          <button onClick={signOut} className="sidebar-logout" aria-label={t('common.logout')} title={t('common.logout')}><LogoutIcon /></button>
+        </div>
+      </aside>
 
-      <VoiceFab />
-      <main className="app-main flex-1 max-w-7xl w-full mx-auto px-4 sm:px-6 py-6 sm:py-8 pb-32 lg:pb-12">
-        <Outlet />
-      </main>
+      <div className="app-body">
+        <header className="app-header">
+          <div className="app-header-inner max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 flex items-center gap-x-3">
+            <Link to="/" className="brand-lockup lg:hidden flex items-center gap-2 font-extrabold shrink-0">
+              <img src="/favicon.svg" alt="" className="w-8 h-8" />
+              <span className="hidden min-[400px]:inline">{t('app.name')}</span>
+            </Link>
+            {current && (
+              <div className="topbar-title hidden lg:flex">
+                <PageIcon name={ITEMS[current][1]} size={38} />
+                <span>{t(ITEMS[current][0])}</span>
+              </div>
+            )}
+            <div className="header-tools ms-auto flex items-center gap-1.5 sm:gap-2 shrink-0">
+              {role === 'farmer' && profile?.farmer && (
+                <Link to="/rewards" className="account-chip tabular-nums whitespace-nowrap"><span className="account-chip-label">{t('farmer.points')}</span>{num(profile.farmer.reward_points)}</Link>
+              )}
+              {role === 'buyer' && profile?.wallet && (
+                <Link to="/wallet" className="account-chip tabular-nums whitespace-nowrap"><span className="account-chip-label">{t('wallet.balance')}</span>{rupees(profile.wallet.balance)}</Link>
+              )}
+              {!pathname.startsWith('/assistant') && (
+                <button type="button" onClick={() => window.dispatchEvent(new Event('agri:voice'))} className="voice-pill hidden lg:inline-flex">
+                  <MicIcon size={17} /> {t('voice.fab')}
+                </button>
+              )}
+              <LanguagePicker compact />
+              <Notifications />
+              <Link to="/profile" className="profile-avatar lg:hidden" aria-label={t('nav.profile')}>{initial}</Link>
+            </div>
+          </div>
+        </header>
 
-      {/* phone/tablet: most-used pages + More */}
-      <nav className="mobile-bottom-nav lg:hidden fixed bottom-0 inset-x-0 z-30 grid" aria-label={t('nav.main')}
+        <VoiceFab />
+        <main className="app-main flex-1 max-w-7xl w-full mx-auto px-4 sm:px-6 lg:px-8 py-6 sm:py-8 pb-32 lg:pb-14">
+          <Outlet />
+        </main>
+      </div>
+
+      {/* phone/tablet: floating dock with the most-used pages + More */}
+      <nav className="mobile-bottom-nav lg:hidden" aria-label={t('nav.main')}
         style={{ gridTemplateColumns: `repeat(${bottom.length + 1}, 1fr)` }}>
-        {bottom.map((to) => link(to, 'mobile-nav-link'))}
+        {bottom.map((to) => link(to, 'mobile-nav-link', 34))}
         <button type="button" onClick={() => setMoreOpen(true)} aria-expanded={moreOpen} className={`mobile-nav-link ${moreOpen ? 'is-active' : ''}`}>
-          <NavIcon name="grid" size={22} /><span>{t('nav.more')}</span>
+          <PageIcon name="grid" size={34} hot={moreOpen} /><span>{t('nav.more')}</span>
         </button>
       </nav>
 
       {moreOpen && (
-        <div className="lg:hidden fixed inset-0 z-40 bg-black/40 grid place-items-end" onClick={() => setMoreOpen(false)}>
+        <div className="lg:hidden fixed inset-0 z-40 bg-stone-950/50 backdrop-blur-sm grid place-items-end" onClick={() => setMoreOpen(false)}>
           <div role="dialog" aria-modal="true" aria-label={t('nav.more')} onClick={(e) => e.stopPropagation()}
-            className="w-full bg-white rounded-t-3xl p-4 pb-[max(1rem,env(safe-area-inset-bottom))] max-h-[80vh] overflow-auto">
-            <div className="flex items-center justify-between mb-3">
-              <b className="text-stone-900">{t('nav.allPages')}</b>
-              <button onClick={() => setMoreOpen(false)} className="w-10 h-10 rounded-full hover:bg-stone-100 text-2xl leading-none" aria-label={t('common.close')}>×</button>
+            className="more-sheet w-full p-5 pb-[max(1.25rem,env(safe-area-inset-bottom))] max-h-[82vh] overflow-auto">
+            <div className="mx-auto mb-4 h-1.5 w-12 rounded-full bg-stone-200" aria-hidden="true" />
+            <div className="flex items-center justify-between mb-4">
+              <b className="font-heading text-xl text-stone-950">{t('nav.allPages')}</b>
+              <button onClick={() => setMoreOpen(false)} className="w-10 h-10 rounded-xl bg-stone-100 text-2xl leading-none" aria-label={t('common.close')}>×</button>
             </div>
-            <div className="grid grid-cols-3 gap-2">
+            <div className="grid grid-cols-3 gap-2.5">
               {[...items, '/profile'].map((to) => (
-                <NavLink key={to} to={to} end={to === '/'}
-                  className={({ isActive }) => `flex flex-col items-center justify-center gap-1.5 rounded-2xl border p-3 min-h-[84px] text-center text-xs font-semibold ${isActive ? 'border-green-700 bg-green-50 text-green-900' : 'border-stone-200 text-stone-700'}`}>
-                  <NavIcon name={ITEMS[to][1]} size={26} />
-                  <span className="leading-tight">{t(ITEMS[to][0])}</span>
+                <NavLink key={to} to={to} end={to === '/'} className={({ isActive }) => `more-tile ${isActive ? 'is-active' : ''}`}>
+                  {({ isActive }) => (<><PageIcon name={ITEMS[to][1]} size={52} hot={isActive} /><span className="leading-tight">{t(ITEMS[to][0])}</span></>)}
                 </NavLink>
               ))}
             </div>
-            <button onClick={signOut} className="mt-3 w-full rounded-xl border border-stone-300 py-2.5 text-sm font-semibold text-stone-700">{t('common.logout')}</button>
+            <button onClick={signOut} className="mt-4 w-full rounded-2xl border border-stone-200 py-3 text-sm font-bold text-stone-700 inline-flex items-center justify-center gap-2"><LogoutIcon />{t('common.logout')}</button>
           </div>
         </div>
       )}

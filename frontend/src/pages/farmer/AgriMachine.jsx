@@ -6,6 +6,7 @@ import { api } from '../../lib/api'
 import { useAuth } from '../../context/AuthContext'
 import { date, rupees } from '../../lib/format'
 import { StarIcon } from '../../components/Icons'
+import { StageFooter, StageNav } from '../../components/Stages'
 import { Badge, Button, Card, Empty, ErrorBox, Field, inputCls, Loading, Modal, PhotoBanner, Stat, Success } from '../../components/ui'
 import MachineryMap from '../../components/machinery/MachineryMap'
 import EquipmentBookingPanel from '../../components/machinery/EquipmentBookingModal'
@@ -20,6 +21,8 @@ const CATS = [
 
 const RENTER_TABS = ['find', 'nearby', 'book', 'operators', 'bookings']
 const OWNER_TABS = ['my-equipment', 'earnings', 'maintenance']
+const TAB_ICONS = { find: 'magnifying-glass-tilted-left', nearby: 'round-pushpin', book: 'calendar', operators: 'wrench', bookings: 'clipboard',
+  'my-equipment': 'tractor', earnings: 'money-bag', maintenance: 'hammer-and-wrench' }
 
 /**
  * AgriMachine Sharing Network — EXCLUSIVELY FOR FARMER PORTAL.
@@ -31,6 +34,8 @@ export default function AgriMachine() {
   const [params, setParams] = useSearchParams()
   const tab = params.get('tab') || 'find'
   const portalMode = OWNER_TABS.includes(tab) ? 'owner' : 'renter'
+  const modeTabs = portalMode === 'owner' ? OWNER_TABS : RENTER_TABS
+  const tabIdx = Math.max(0, modeTabs.indexOf(tab))
   const isFarmer = role === 'farmer'
 
   const [machines, setMachines] = useState([])
@@ -184,33 +189,17 @@ export default function AgriMachine() {
         )}
       />
 
-      {/* Farmer Portal AgriMachine Navigation */}
-      <nav className="flex flex-wrap gap-2 max-w-full" aria-label={t('machine.title')}>
-        {[...RENTER_TABS, ...OWNER_TABS].map((k) => {
-          const isOwnerTab = OWNER_TABS.includes(k)
-          const active = tab === k
-          return (
-            <button
-              key={k}
-              type="button"
-              onClick={() => setParams({ tab: k })}
-              className={`px-3.5 py-2 rounded-xl text-sm font-semibold whitespace-nowrap border transition ${
-                active
-                  ? 'bg-green-800 text-white border-green-800 shadow-sm'
-                  : isOwnerTab
-                    ? 'bg-amber-50/70 text-amber-950 border-amber-200 hover:bg-amber-100/70'
-                    : 'bg-white text-stone-700 border-stone-200 hover:border-green-700'
-              }`}
-            >
-              {t(`machine.tab_${k}`)}
-            </button>
-          )
-        })}
-      </nav>
+      <StageNav
+        ariaLabel={t('machine.title')}
+        steps={modeTabs.map((k) => ({ key: k, icon: TAB_ICONS[k], label: t(`machine.tab_${k}`) }))}
+        current={tab}
+        onSelect={(k) => { setParams({ tab: k }); window.scrollTo({ top: 0, behavior: 'smooth' }) }}
+      />
 
       {msg && <Success>{msg}</Success>}
       <ErrorBox error={error} />
 
+      <div key={tab} className="stage-panel min-w-0">
       {OWNER_TABS.includes(tab) ? (
         <OwnerEquipmentManager activeSection={tab} />
       ) : tab === 'nearby' ? (
@@ -423,6 +412,13 @@ export default function AgriMachine() {
           <MachineryInsights userLoc={userLoc} onBook={(id) => setBookModalId(id)} />
         </div>
       )}
+      </div>
+
+      <StageFooter
+        onBack={tabIdx > 0 ? () => { setParams({ tab: modeTabs[tabIdx - 1] }); window.scrollTo({ top: 0, behavior: 'smooth' }) } : undefined}
+        onNext={tabIdx < modeTabs.length - 1 ? () => { setParams({ tab: modeTabs[tabIdx + 1] }); window.scrollTo({ top: 0, behavior: 'smooth' }) } : undefined}
+        nextLabel={tabIdx < modeTabs.length - 1 ? t(`machine.tab_${modeTabs[tabIdx + 1]}`) : undefined}
+      />
 
       <EquipmentBookingPanel
         modal

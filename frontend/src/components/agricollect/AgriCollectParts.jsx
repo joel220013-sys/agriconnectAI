@@ -161,7 +161,7 @@ export function NearbyMap({ farmers, me }) {
           </CircleMarker>
         )}
         {pts.map((f, i) => (
-          <CircleMarker key={i} center={[f.lat, f.lng]} radius={10} pathOptions={{ color: '#ffffff', weight: 2, fillColor: '#214a39', fillOpacity: 0.95 }}>
+          <CircleMarker key={i} center={[f.lat, f.lng]} radius={10} pathOptions={{ color: '#ffffff', weight: 2, fillColor: '#068e67', fillOpacity: 0.95 }}>
             <MapTip>
               <div className="text-xs">
                 <b>{f.farmer}</b> · {f.village || f.district}<br />

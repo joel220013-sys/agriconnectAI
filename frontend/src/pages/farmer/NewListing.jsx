@@ -10,7 +10,9 @@ import { cropName, getCrop } from '../../lib/crops'
 import CropPicker from '../../components/CropPicker'
 import CropImage from '../../components/CropImage'
 import SpeakButton from '../../components/SpeakButton'
+import { Icon3D, StageFooter, StageHead, StageNav } from '../../components/Stages'
 
+const STEPS = [['crop', 'sheaf-of-rice'], ['details', 'balance-scale'], ['price', 'coin'], ['delivery', 'delivery-truck']]
 const DELIVERY = [['farm_pickup', 'farmPickup'], ['deliver_to_buyer', 'deliverToBuyer'], ['mandi_handover', 'mandiHandover']]
 export default function NewListing() {
   const { t } = useTranslation()
@@ -29,6 +31,8 @@ export default function NewListing() {
   const [busy, setBusy] = useState(false)
   const [aiBusy, setAiBusy] = useState(false)
   const [error, setError] = useState(null)
+  const [step, setStep] = useState(state?.prefill?.crop_id ? 1 : 0)
+  const [reached, setReached] = useState(state?.prefill?.crop_id ? 1 : 0)
 
   useEffect(() => {
     const urls = files.map((fl) => URL.createObjectURL(fl))
@@ -65,8 +69,29 @@ export default function NewListing() {
     } catch (e) { setError(e) } finally { setAiBusy(false) }
   }
 
+  // what must be filled before moving on from each stage
+  const stepError = (i) => {
+    if (i === 0 && !f.crop_id) return t('stages.needCrop')
+    if (i === 1 && !(Number(f.quantity) > 0)) return t('stages.needQuantity')
+    if (i === 2 && !(Number(f.expected_price) > 0 && Number(f.min_price) > 0)) return t('stages.needPrice')
+    if (i === 2 && Number(f.min_price) > Number(f.expected_price)) return t('stages.minAboveExpected')
+    if (i === 3 && !f.delivery_options.length) return t('stages.needDelivery')
+    return null
+  }
+  const go = (i) => { setError(null); setStep(i); setReached((r) => Math.max(r, i)); window.scrollTo({ top: 0, behavior: 'smooth' }) }
+  const next = () => {
+    const msg = stepError(step)
+    if (msg) { setError(new Error(msg)); return }
+    go(step + 1)
+  }
+
   const submit = async (e) => {
     e.preventDefault()
+    if (step < STEPS.length - 1) { next(); return }      // Enter key on an earlier stage = Next
+    for (let i = 0; i < STEPS.length; i++) {
+      const msg = stepError(i)
+      if (msg) { setError(new Error(msg)); go(i); return }
+    }
     if (f.bid_end_at && new Date(f.bid_end_at) < new Date(Date.now() + 15 * 60 * 1000)) {
       setError(new Error(t('listing.deadlineTooSoon'))); return
     }
@@ -88,118 +113,146 @@ export default function NewListing() {
     } catch (err) { setError(err) } finally { setBusy(false) }
   }
 
+  const steps = STEPS.map(([key, icon]) => ({ key, icon, label: t(`stages.sell.${key}`) }))
+  const unitLabel = t(`common.${f.unit}`)
+
   return (
     <div>
       <PageTitle>{t('listing.new')}</PageTitle>
-      <form onSubmit={submit} className="grid gap-6 lg:grid-cols-[minmax(0,1fr)_22rem] items-start">
-        <div className="space-y-4 min-w-0">
-        <Card className="p-5 space-y-4">
-          <Field group label={t('listing.crop')}>
-            <CropPicker value={f.crop_id} onChange={(c) => setF({ ...f, crop_id: c?.id || '', unit: c?.default_unit || f.unit })} />
-          </Field>
-          <div className="grid sm:grid-cols-3 gap-4">
-            <Field label={t('listing.quantity')}><input className={inputCls} type="number" min="0.01" step="0.01" value={f.quantity} onChange={set('quantity')} required /></Field>
-            <Field label={t('listing.unit')}>
-              <select className={inputCls} value={f.unit} onChange={set('unit')}>{(getCrop(f.crop_id)?.units?.length ? getCrop(f.crop_id).units : ['kg', 'quintal', 'tonne']).map((u) => <option key={u} value={u}>{t(`common.${u}`)}</option>)}</select>
-            </Field>
-            <Field label={t('listing.variety')}><input className={inputCls} value={f.variety} onChange={set('variety')} placeholder={t('common.optional')} /></Field>
-          </div>
-          <div className="grid sm:grid-cols-2 gap-4">
-            <Field group label={t('listing.grade')}>
-              <div className="grid grid-cols-3 gap-2">
-                {['A', 'B', 'C'].map((g) => (
-                  <button type="button" key={g} aria-pressed={f.quality_grade === g} onClick={() => setF({ ...f, quality_grade: g })}
-                    className={`rounded-xl border-2 py-2 text-sm font-semibold ${f.quality_grade === g ? 'border-green-700 bg-green-50' : 'border-stone-200'}`}>{t(`listing.grade${g}`)}</button>
-                ))}
+      <StageNav steps={steps} current={STEPS[step][0]} onSelect={(_, i) => go(i)} reachable={(i) => i <= reached} />
+      <form onSubmit={submit} className="grid gap-6 lg:grid-cols-[minmax(0,1fr)_20rem] items-start">
+        <div className="min-w-0">
+          <Card key={step} className="stage-panel p-4 sm:p-6">
+            {step === 0 && (
+              <>
+                <StageHead icon="sheaf-of-rice" title={t('stages.sell.cropTitle')} sub={t('stages.sell.cropSub')} />
+                <CropPicker value={f.crop_id} onChange={(c) => {
+                  setF({ ...f, crop_id: c?.id || '', unit: c?.default_unit || f.unit })
+                  if (c) setTimeout(() => go(1), 350)      // picked: move on by itself
+                }} />
+              </>
+            )}
+
+            {step === 1 && (
+              <div className="space-y-5">
+                <StageHead icon="balance-scale" title={t('stages.sell.detailsTitle')} sub={t('stages.sell.detailsSub')} />
+                <div className="grid grid-cols-2 gap-3 sm:gap-4">
+                  <Field label={t('listing.quantity')}><input className={inputCls} type="number" inputMode="decimal" min="0.01" step="0.01" value={f.quantity} onChange={set('quantity')} autoFocus /></Field>
+                  <Field label={t('listing.unit')}>
+                    <select className={inputCls} value={f.unit} onChange={set('unit')}>{(getCrop(f.crop_id)?.units?.length ? getCrop(f.crop_id).units : ['kg', 'quintal', 'tonne']).map((u) => <option key={u} value={u}>{t(`common.${u}`)}</option>)}</select>
+                  </Field>
+                </div>
+                <Field group label={t('listing.grade')}>
+                  <div className="grid grid-cols-3 gap-2">
+                    {['A', 'B', 'C'].map((g) => (
+                      <button type="button" key={g} aria-pressed={f.quality_grade === g} onClick={() => setF({ ...f, quality_grade: g })} className="choice !px-2 text-center">{t(`listing.grade${g}`)}</button>
+                    ))}
+                  </div>
+                </Field>
+                <div className="grid sm:grid-cols-2 gap-3 sm:gap-4">
+                  <Field label={t('listing.variety')}><input className={inputCls} value={f.variety} onChange={set('variety')} placeholder={t('common.optional')} /></Field>
+                  <Field label={t('listing.harvestDate')}><input className={inputCls} type="date" value={f.harvest_date} onChange={set('harvest_date')} /></Field>
+                </div>
+                <Field label={t('listing.photos')}>
+                  <label className="flex items-center gap-3 rounded-2xl border-2 border-dashed border-stone-300 bg-stone-50 p-4 cursor-pointer hover:border-green-400 hover:bg-green-50/40 transition">
+                    <Icon3D name="camera-with-flash" size={48} />
+                    <span className="min-w-0">
+                      <b className="block text-stone-900">{files.length ? t('stages.photosChosen', { count: files.length }) : t('stages.addPhotos')}</b>
+                      <span className="block text-xs text-stone-500">{t('stages.photosHelp')}</span>
+                    </span>
+                    <input type="file" accept="image/*" capture="environment" multiple className="sr-only"
+                      onChange={(e) => { setFiles([...e.target.files]); setQuality(null) }} />
+                  </label>
+                </Field>
+                {previews.length > 0 && (
+                  <div className="flex gap-2 overflow-x-auto">{previews.map((src) => <img key={src} src={src} alt="" className="w-20 h-20 shrink-0 object-cover rounded-xl" />)}</div>
+                )}
+                {files.length > 0 && <Button type="button" variant="secondary" size="sm" onClick={checkQuality} loading={aiBusy}>{t('listing.checkQuality')}</Button>}
+                {quality && (
+                  <div className="rounded-2xl bg-amber-50 border border-amber-200 p-3 text-sm text-amber-950">
+                    {quality.grade ? t('listing.qualityResult', { grade: quality.grade, score: quality.score }) : quality.message}
+                    {quality.tips?.map((tip) => <div key={tip}>• {tip}</div>)}
+                  </div>
+                )}
               </div>
-            </Field>
-            <Field label={t('listing.harvestDate')}><input className={inputCls} type="date" value={f.harvest_date} onChange={set('harvest_date')} /></Field>
-          </div>
-        </Card>
+            )}
 
-        <Card className="p-5 space-y-3">
-          <Field label={t('listing.photos')}>
-            <input type="file" accept="image/*" capture="environment" multiple className={inputCls}
-              onChange={(e) => { setFiles([...e.target.files]); setQuality(null) }} />
-          </Field>
-          {previews.length > 0 && (
-            <div className="flex gap-2 overflow-x-auto">{previews.map((src, i) => <img key={src} src={src} alt="" className="w-20 h-20 object-cover rounded-lg" />)}</div>
-          )}
-          {files.length > 0 && <Button type="button" variant="secondary" size="sm" onClick={checkQuality} loading={aiBusy}>{t('listing.checkQuality')}</Button>}
-          {quality && (
-            <div className="rounded-xl bg-amber-50 border border-amber-200 p-3 text-sm text-amber-950">
-              {quality.grade ? t('listing.qualityResult', { grade: quality.grade, score: quality.score }) : quality.message}
-              {quality.tips?.map((tip) => <div key={tip}>• {tip}</div>)}
-            </div>
-          )}
-        </Card>
-
-        <Card className="p-5 space-y-4">
-          <div className="flex flex-wrap items-center justify-between gap-2">
-            <b>{t('common.price')}</b>
-            <Button type="button" variant="secondary" size="sm" onClick={suggest} loading={aiBusy} disabled={!f.crop_id || !unitFactor}> {t('listing.suggest')}</Button>
-          </div>
-          {hint && <Success>{hint}</Success>}
-          <div className="grid sm:grid-cols-2 gap-4">
-            <Field label={t('listing.expectedPrice', { unit: t(`common.${f.unit}`) })}>
-              <input className={inputCls} type="number" min="1" step="0.01" value={f.expected_price} onChange={set('expected_price')} required />
-            </Field>
-            <Field label={t('listing.minPrice', { unit: t(`common.${f.unit}`) })} hint={t('listing.minHelp')}>
-              <input className={inputCls} type="number" min="1" step="0.01" max={f.expected_price || undefined} value={f.min_price} onChange={set('min_price')} required />
-            </Field>
-          </div>
-          {f.quantity && f.expected_price && <p className="text-sm text-stone-600">{t('common.total')}: <b className="tabular-nums">{rupees(f.quantity * f.expected_price)}</b></p>}
-        </Card>
-
-        <Card className="p-5 space-y-4">
-          <Field label={t('listing.delivery')}>
-            <div className="flex flex-wrap gap-2">
-              {DELIVERY.map(([v, k]) => {
-                const on = f.delivery_options.includes(v)
-                return (
-                  <button type="button" key={v} aria-pressed={on}
-                    onClick={() => setF({ ...f, delivery_options: on ? f.delivery_options.filter((x) => x !== v) : [...f.delivery_options, v] })}
-                    className={`px-3 py-2 rounded-xl border text-sm ${on ? 'bg-green-700 text-white border-green-700' : 'border-stone-300'}`}>{t(`listing.${k}`)}</button>
-                )
-              })}
-            </div>
-          </Field>
-          <div className="grid sm:grid-cols-2 gap-4">
-            <Field label={t('listing.deadline')} hint={t('listing.deadlineHelp')}>
-              <div className="flex flex-wrap gap-1.5 mb-2">
-                {[[0, 'noDeadline'], [1, 'in1Day'], [3, 'in3Days'], [7, 'in7Days']].map(([days, k]) => {
-                  const v = days ? localInput(days * 24) : ''
-                  const on = days ? f.bid_end_at?.slice(0, 10) === v.slice(0, 10) : !f.bid_end_at
-                  return (
-                    <button type="button" key={k} aria-pressed={on} onClick={() => setF({ ...f, bid_end_at: v })}
-                      className={`px-3 py-1.5 rounded-full border text-xs font-semibold ${on ? 'bg-green-800 text-white border-green-800' : 'bg-white border-stone-300 text-stone-700'}`}>
-                      {t(`listing.${k}`)}
-                    </button>
-                  )
-                })}
+            {step === 2 && (
+              <div className="space-y-5">
+                <StageHead icon="coin" title={t('stages.sell.priceTitle')} sub={t('stages.sell.priceSub', { unit: unitLabel })} />
+                <button type="button" onClick={suggest} disabled={aiBusy || !f.crop_id || !unitFactor}
+                  className="w-full flex items-center gap-3 rounded-2xl p-4 text-start text-white shadow-md transition hover:-translate-y-0.5 disabled:opacity-60" style={{ background: 'var(--grad-night)' }}>
+                  <Icon3D name="light-bulb" size={44} hot />
+                  <span className="min-w-0 flex-1">
+                    <b className="block">{t('listing.suggest')}</b>
+                    <span className="block text-xs text-stone-300">{t('stages.suggestHelp')}</span>
+                  </span>
+                  {aiBusy ? <span className="inline-block w-5 h-5 animate-spin rounded-full border-2 border-white border-r-transparent" /> : <span aria-hidden="true">→</span>}
+                </button>
+                {hint && <Success>{hint}</Success>}
+                <div className="grid sm:grid-cols-2 gap-3 sm:gap-4">
+                  <Field label={t('listing.expectedPrice', { unit: unitLabel })}>
+                    <input className={`${inputCls} text-lg font-bold`} type="number" inputMode="decimal" min="1" step="0.01" value={f.expected_price} onChange={set('expected_price')} />
+                  </Field>
+                  <Field label={t('listing.minPrice', { unit: unitLabel })} hint={t('listing.minHelp')}>
+                    <input className={`${inputCls} text-lg font-bold`} type="number" inputMode="decimal" min="1" step="0.01" value={f.min_price} onChange={set('min_price')} />
+                  </Field>
+                </div>
+                {f.quantity && f.expected_price && (
+                  <div className="flex items-baseline justify-between gap-3 rounded-2xl bg-green-50 border border-green-200 px-4 py-3">
+                    <span className="text-sm font-semibold text-green-900">{t('listing.totalValue')}</span>
+                    <b className="font-heading text-2xl text-green-900 tabular-nums">{rupees(f.quantity * f.expected_price)}</b>
+                  </div>
+                )}
               </div>
-              <input className={inputCls} type="datetime-local" min={localInput(1)} value={f.bid_end_at} onChange={set('bid_end_at')} />
-            </Field>
-            <Field label={t('listing.description')}><textarea className={inputCls} rows={2} value={f.description} onChange={set('description')} /></Field>
-          </div>
-        </Card>
+            )}
+
+            {step === 3 && (
+              <div className="space-y-5">
+                <StageHead icon="delivery-truck" title={t('stages.sell.deliveryTitle')} sub={t('stages.sell.deliverySub')} />
+                <Field group label={t('listing.delivery')}>
+                  <div className="grid sm:grid-cols-3 gap-2">
+                    {DELIVERY.map(([v, k]) => {
+                      const on = f.delivery_options.includes(v)
+                      return (
+                        <button type="button" key={v} aria-pressed={on} className="choice"
+                          onClick={() => setF({ ...f, delivery_options: on ? f.delivery_options.filter((x) => x !== v) : [...f.delivery_options, v] })}>
+                          {on && <span aria-hidden="true">✓</span>}{t(`listing.${k}`)}
+                        </button>
+                      )
+                    })}
+                  </div>
+                </Field>
+                <Field group label={t('listing.deadline')} hint={t('listing.deadlineHelp')}>
+                  <div className="grid grid-cols-2 sm:grid-cols-4 gap-2 mb-2">
+                    {[[0, 'noDeadline'], [1, 'in1Day'], [3, 'in3Days'], [7, 'in7Days']].map(([days, k]) => {
+                      const v = days ? localInput(days * 24) : ''
+                      const on = days ? f.bid_end_at?.slice(0, 10) === v.slice(0, 10) : !f.bid_end_at
+                      return <button type="button" key={k} aria-pressed={on} onClick={() => setF({ ...f, bid_end_at: v })} className="choice !min-h-11 !text-sm">{t(`listing.${k}`)}</button>
+                    })}
+                  </div>
+                  <input className={inputCls} type="datetime-local" min={localInput(1)} value={f.bid_end_at} onChange={set('bid_end_at')} aria-label={t('listing.deadline')} />
+                </Field>
+                <Field label={t('listing.description')}><textarea className={inputCls} rows={3} value={f.description} onChange={set('description')} placeholder={t('common.optional')} /></Field>
+                <div className="lg:hidden"><ListingPreview f={f} /></div>
+              </div>
+            )}
+          </Card>
+
+          {error && <div className="mt-4"><ErrorBox error={error} /></div>}
+          <StageFooter
+            onBack={step > 0 ? () => go(step - 1) : undefined}
+            onNext={step < STEPS.length - 1 ? next : () => {}}
+            nextType={step === STEPS.length - 1 ? 'submit' : 'button'}
+            nextLabel={step === STEPS.length - 1 ? (busy ? t('listing.publishing') : t('listing.publish')) : undefined}
+            nextDisabled={step === 0 && !f.crop_id}
+            loading={busy}
+            hint={f.crop_id ? cropName(f.crop_id) : undefined}
+          />
         </div>
 
-        <aside className="space-y-4 lg:sticky lg:top-24">
+        <aside className="hidden lg:block lg:sticky lg:top-24">
           <ListingPreview f={f} />
-          <ErrorBox error={error} />
-          <Button type="submit" size="lg" className="w-full" loading={busy} disabled={!f.crop_id}>{busy ? t('listing.publishing') : `${t('listing.publish')}`}</Button>
-          <Card className="p-5">
-            <h2 className="font-semibold text-stone-900 mb-3">{t('listing.howTitle')}</h2>
-            <ol className="space-y-3 text-sm text-stone-600">
-              {[1, 2, 3].map((n) => (
-                <li key={n} className="flex gap-3">
-                  <span className="shrink-0 w-6 h-6 rounded-full bg-green-100 text-green-900 text-xs font-bold grid place-items-center">{n}</span>
-                  <span>{t(`listing.how${n}`)}</span>
-                </li>
-              ))}
-            </ol>
-          </Card>
         </aside>
       </form>
     </div>

@@ -52,7 +52,7 @@ export default function MachineryMap({ machines, userLoc, onSelect }) {
                 pathOptions={{
                   color: '#ffffff',
                   weight: 2,
-                  fillColor: m.is_available ? '#214a39' : '#788279',
+                  fillColor: m.is_available ? '#068e67' : '#788279',
                   fillOpacity: 0.95,
                 }}
               >

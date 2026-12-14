@@ -32,13 +32,13 @@ export default function CropPicker({ value, onChange }) {
   return (
     <div ref={root} className="space-y-3">
       {selected && (
-        <div className="flex items-center gap-3 rounded-xl border-2 border-green-700 bg-green-50 p-2">
-          <CropImage id={selected.id} className="w-14 h-14 shrink-0" />
+        <div className="flex items-center gap-3 rounded-2xl border-2 border-green-400 bg-green-50 p-2.5">
+          <CropImage id={selected.id} className="w-16 h-16 shrink-0" />
           <div className="min-w-0 flex-1">
-            <div className="font-semibold">{cropName(selected.id)}</div>
+            <div className="font-heading text-lg font-bold text-stone-950">{cropName(selected.id)}</div>
             <div className="text-xs text-stone-500">{t(`cropCat.${selected.category}`)}{selected.aliases?.length ? ` · ${selected.aliases.slice(0, 3).join(', ')}` : ''}</div>
           </div>
-          <button type="button" className="text-sm text-green-800 font-semibold px-2" onClick={() => onChange(null)}>{t('listing.change')}</button>
+          <button type="button" className="shrink-0 rounded-xl bg-white border border-stone-200 text-sm text-green-800 font-bold px-3 py-2" onClick={() => onChange(null)}>{t('listing.change')}</button>
         </div>
       )}
       {selected && <CropWarnings crop={selected} />}
@@ -47,10 +47,10 @@ export default function CropPicker({ value, onChange }) {
         <>
           <input className={inputCls} type="search" value={q} autoComplete="off" placeholder={t('listing.searchCrop')}
             onChange={(e) => { setQ(e.target.value); setShown(PAGE) }} aria-label={t('listing.searchCrop')} />
-          <div className="flex flex-wrap gap-1.5" role="tablist">
+          <div className="chip-row" role="tablist">
             {['', ...CATEGORIES].map((c) => (
               <button type="button" key={c || 'all'} role="tab" aria-selected={cat === c} onClick={() => { setCat(c); setShown(PAGE) }}
-                className={`px-3 py-1.5 rounded-full border text-xs font-semibold whitespace-nowrap ${cat === c ? 'bg-green-800 text-white border-green-800' : 'bg-white border-stone-300 text-stone-700'}`}>
+                className={`px-3.5 py-2 rounded-full border text-xs font-bold whitespace-nowrap transition ${cat === c ? 'bg-stone-900 text-white border-stone-900' : 'bg-white border-stone-200 text-stone-600 hover:border-stone-300'}`}>
                 {c ? t(`cropCat.${c}`) : t('common.all')}
               </button>
             ))}
@@ -60,19 +60,19 @@ export default function CropPicker({ value, onChange }) {
             <p className="text-xs text-stone-600">{t('listing.notInCategory', { q: q.trim(), cat: t(`cropCat.${cat}`) })}</p>
           )}
           {results.length === 0 ? <p className="text-sm text-stone-500 py-4 text-center">{t('listing.noCropMatch')}</p> : (
-            <div className="grid grid-cols-3 sm:grid-cols-5 gap-2 max-h-[26rem] overflow-auto p-0.5">
+            <div className="grid grid-cols-2 min-[420px]:grid-cols-3 md:grid-cols-4 xl:grid-cols-5 gap-2.5 sm:gap-3 p-0.5">
               {results.slice(0, shown).map((c) => (
                 <button type="button" key={c.id} onClick={() => { tapped.current = true; onChange(c) }}
-                  className="rounded-xl border border-stone-200 bg-white p-1.5 text-center hover:border-green-700 focus-visible:border-green-700">
-                  <CropImage id={c.id} className="w-full aspect-square" rounded="rounded-lg" />
-                  <span className="block text-xs font-medium leading-tight mt-1.5 line-clamp-2">{cropName(c.id)}</span>
+                  className="group rounded-2xl border border-stone-200 bg-white p-1.5 pb-2 text-center shadow-sm transition hover:-translate-y-0.5 hover:border-green-400 hover:shadow-md focus-visible:border-green-500">
+                  <CropImage id={c.id} className="w-full aspect-square" rounded="rounded-xl" />
+                  <span className="block text-[13px] font-bold text-stone-800 leading-tight mt-2 line-clamp-2">{cropName(c.id)}</span>
                   {widened && <span className="block text-[10px] text-stone-500 leading-tight mt-0.5">{t(`cropCat.${c.category}`)}</span>}
                 </button>
               ))}
             </div>
           )}
           {results.length > shown && (
-            <button type="button" className="w-full text-sm font-semibold text-green-800 py-2" onClick={() => setShown((n) => n + PAGE)}>
+            <button type="button" className="w-full rounded-2xl border border-dashed border-stone-300 text-sm font-bold text-green-800 py-3 hover:bg-white" onClick={() => setShown((n) => n + PAGE)}>
               {t('listing.showMore', { count: results.length - shown })}
             </button>
           )}

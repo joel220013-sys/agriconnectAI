@@ -15,7 +15,7 @@ import { cropName } from '../lib/crops'
 
 const DEMAND_TONE = { strong: 'green', weak: 'red', steady: 'stone', unknown: 'stone' }
 // sequential forest-moss ramp (light -> dark = low -> high price)
-const SEQ = ['#d8e6da', '#b0cfb5', '#7fb08a', '#4c8a5e', '#2a6744', '#1b3d31']
+const SEQ = ['#d0f9e7', '#a4f2d2', '#67e3b6', '#2ccb96', '#068e67', '#074b3b']
 
 /** Module 8 — AI market intelligence dashboard. */
 export default function Market() {

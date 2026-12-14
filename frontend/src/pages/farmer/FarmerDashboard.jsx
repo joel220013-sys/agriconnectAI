@@ -74,7 +74,7 @@ export default function FarmerDashboard() {
       </section>
 
       {!profile.profile_completed && (
-        <Link to="/profile" className="block rounded-2xl bg-amber-50 border border-amber-200 px-4 py-3 text-amber-900 font-medium">{t('profile.complete', { points: 100 })} →</Link>
+        <Link to="/profile" className="block rounded-2xl bg-amber-50 border border-amber-200 px-5 py-4 text-amber-900 font-semibold hover:border-amber-300">{t('profile.complete', { points: 100 })} →</Link>
       )}
 
       <div className="grid grid-cols-2 lg:grid-cols-4 gap-3">
@@ -84,21 +84,23 @@ export default function FarmerDashboard() {
         <Stat label={t('farmer.points')} value={num(profile.farmer?.reward_points)} tone="amber" />
       </div>
 
-      <Link to="/sell" className="block rounded-2xl bg-green-700 text-white p-6 hover:bg-green-800">
-        <div className="text-2xl font-bold">{t('farmer.sellNow')}</div>
-        <div className="text-green-100">{t('farmer.sellNowSub')}</div>
+      <Link to="/sell" className="group relative overflow-hidden flex items-center justify-between gap-4 rounded-3xl p-6 sm:p-7 text-white shadow-lg shadow-green-900/20 transition hover:-translate-y-0.5" style={{ background: 'var(--grad-primary)' }}>
+        <div>
+          <div className="font-heading text-2xl sm:text-3xl font-extrabold tracking-tight">{t('farmer.sellNow')}</div>
+          <div className="mt-1 text-green-50/90 font-medium">{t('farmer.sellNowSub')}</div>
+        </div>
+        <span className="grid place-items-center w-14 h-14 shrink-0 rounded-2xl bg-white/15 text-2xl font-bold transition group-hover:translate-x-1 rtl:group-hover:-translate-x-1" aria-hidden="true">→</span>
       </Link>
 
       <section>
-        <h2 className="text-lg font-bold mb-3">{t('nav.myListings')}</h2>
+        <h2 className="text-xl font-extrabold text-stone-950 mb-4">{t('nav.myListings')}</h2>
         {listings.length === 0
           ? <Card><Empty>{t('farmer.noListings')}</Empty></Card>
           : <div className="grid sm:grid-cols-2 lg:grid-cols-3 gap-4">{listings.map((l) => <ListingCard key={l.id} l={l} flash={flashId === l.id} />)}</div>}
       </section>
-
       <section>
         <div className="flex items-center justify-between mb-3">
-          <h2 className="text-lg font-bold">{t('farmer.recentTransactions')}</h2>
+          <h2 className="text-xl font-extrabold text-stone-950">{t('farmer.recentTransactions')}</h2>
           {txns.length > 0 && <Link to="/deals" className="text-sm font-semibold text-green-800 hover:underline">{t('common.seeAll')}</Link>}
         </div>
         {txns.length === 0 ? (
@@ -123,7 +125,7 @@ export default function FarmerDashboard() {
 
       {ledger.length > 0 && (
         <section>
-          <h2 className="text-lg font-bold mb-3">{t('farmer.recentActivity')}</h2>
+          <h2 className="text-xl font-extrabold text-stone-950 mb-4">{t('farmer.recentActivity')}</h2>
           <Card className="divide-y divide-stone-100">
             {ledger.map((r) => (
               <div key={r.id} className="px-4 py-3 flex justify-between gap-3">

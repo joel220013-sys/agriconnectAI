@@ -56,12 +56,12 @@ export default function BuyerDashboard() {
       )}
 
       <div className="flex gap-3">
-        <Link to="/browse" className="flex-1 rounded-2xl bg-green-700 text-white p-5 font-bold text-lg hover:bg-green-800">{t('buyer.find')}</Link>
-        <Link to="/wallet" className="flex-1 rounded-2xl bg-white border border-stone-200 p-5 font-bold text-lg hover:border-green-700">{t('wallet.add')}</Link>
+        <Link to="/browse" className="flex-1 flex items-center justify-between gap-3 rounded-3xl text-white p-6 font-heading font-extrabold text-xl shadow-lg shadow-green-900/20 transition hover:-translate-y-0.5" style={{ background: 'var(--grad-primary)' }}>{t('buyer.find')}<span aria-hidden="true">→</span></Link>
+        <Link to="/wallet" className="flex-1 flex items-center justify-between gap-3 rounded-3xl bg-white border border-stone-200 p-6 font-heading font-extrabold text-xl text-stone-900 shadow-sm transition hover:-translate-y-0.5 hover:border-green-400">{t('wallet.add')}<span aria-hidden="true" className="text-green-600">+</span></Link>
       </div>
 
       <section>
-        <h2 className="text-lg font-bold mb-3">{t('buyer.myBids')}</h2>
+        <h2 className="text-xl font-extrabold text-stone-950 mb-4">{t('buyer.myBids')}</h2>
         {bids.length === 0 ? <Card><Empty>{t('common.none')}</Empty></Card> : (
           <Card className="divide-y divide-stone-100">
             {bids.map((b) => {
